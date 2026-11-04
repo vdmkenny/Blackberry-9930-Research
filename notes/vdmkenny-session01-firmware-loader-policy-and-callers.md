@@ -8,7 +8,29 @@ The supplier of the native PBL policy buffer is still unknown.
 Scope: offline 9900 releases 7.1.0.342/7.1.0.1033, 9930 7.0.0.374, and the
 matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device trace.
 
-## Hermes continuation — 2026-11-04, part 13 (download-mode command map, memory read, dumper payload)
+## Hermes continuation — 2026-11-04, part 14 (final decode: cmds 0x0e / 0x10)
+
+- **cmd 0x0e = protocol reboot** (`40005954`): status-0 ACK, optional
+  TX-drain for transport mode 2, then branches to the reset routine
+  `0x40003f40` (same one the password-failure path uses). Clean device
+  reset without battery pull — useful between ladder flashes.
+- **cmd 0x10 = region-registry dump** (`40005cf8`): gated IDENTICALLY to
+  the memory read (session flag + `b8000958` fuse bit via 400178fc).
+  Iterates the runtime registry (count `400171e0`/`400173b8`, IDs, u32
+  pairs via `400173e8`/`40017410`, name strings via `40017438`/`40017460`),
+  streams everything framed with 0x7e. This is the registry the 0x12
+  range-check consults — one packet answers "which regions are registered,
+  with what ranges and names" (gate 3), IF the fuse bit allows.
+- Net effect: the b8000958 bit is THE master key for the download-mode
+  information commands (0x10 registry dump AND 0x12 memory read). Its
+  value on a retail 9930 is the single most interesting byte on the
+  device. Device-day probe order: 0x0b(ff×8) → 0x10 (registry) →
+  0x12 (small read) — all before any flashing.
+- Download-loop command map is now COMPLETE: 0-4 (sub-dispatch; 1=RAM
+  write 24-bit), 5=auth+exec, 6-10 transport ops, 0xb=password, 0xe=reboot,
+  0xf=RAM write 32-bit, 0x10=registry dump, 0x12=memory read, 0x14, 0x3a.
+
+
 
 - **OSBL download-loop full command map (9900 .342, `40005ef4` loop):**
   0–4 sub-dispatched (1 = RAM write 24-bit @40006400), 5 = auth+execute,
