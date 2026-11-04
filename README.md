@@ -138,6 +138,10 @@ tools/        scripts written for this research (Python / PowerShell)
 - `notes/session28-sfi-boot-elf-loader.md` — **[key result]** SFI boot ELF loader mapped (structural checks; verification via an indirect callback); exact-build (7.1.0.1066) Loader Files extraction
 - `notes/session29-loader-cfp-verify-decision.md` — **[key result]** `Loader.exe` RAM-flash command set (`CMD_WRITE_RAM*`/`CMD_EXECUTE_RAM`) + OS signature-verify decision (verifier `0x5e0f60`; caller flag / insecure-mode `3` bypass)
 
+### Contributor research
+
+- [vdmkenny session 1 — firmware loader policy and callers](notes/vdmkenny-session01-firmware-loader-policy-and-callers.md): 9900/9930 comparison, corrected initial SFI mapping, resolved authentication methods, and bounded getter-caller analysis.
+
 ### Toolchain (NOT committed — re-create per machine)
 
 - **JavaLoader** — `JavaLoader.exe` from the BlackBerry JDE 7.1.0 installer.
