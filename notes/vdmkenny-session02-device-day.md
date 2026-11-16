@@ -821,3 +821,19 @@ Error 104 on junk modules). Signature chain runs AFTER (0x33/RBA/CTPC
 NEXT: craft structurally-valid module with hostile name-table length
 — COD format reference = bb-tools/cod2jar Rust source (complete
 parser). Then live PUT_MODULE crash test → controlled overflow.
+
+**COD header layout CONFIRMED (bb-cod crate, from RIM Codfile.java):**
++0x00 i32 magic 0xFFFFC0DE · +0x0C i32 timestamp (= the parser's
+>0x2fffffff check) · +0x1C data_section_ptr · +0x20 module_info_ptr ·
++0x24 u16 version (>=74) · **+0x26 u16 code_size · +0x28 u16 data_size**
+(= the two 4-alignment checks) · +0x2A u16 flags (&0x37) · header len
+0x2C; then code segment [0x2C, 0x2C+code_size), data segment follows.
+Names = NUL-terminated token identifiers in the data-section pool
+(bb-cod names.rs: 0xFF-escape literals + char tokens; NO length
+fields). **Consequence: get_name_128's memcpy length is DERIVED from
+the decoded identifier (bounded by pool decode), not a raw hostile u32
+— the signed-compare candidate is WEAKENED.** Remaining audit targets:
+the deep parse engine FUN_100d0ee0 (walker core) + the stream-extractor
+copies (FUN_1005cc20/FUN_1005d850) + the device-side name accessor
+FUN_1006e8b0. Crafting base: any valid small .cod (simulator corpus)
++ targeted field mutation, delivered via the proven PUT_MODULE path.
