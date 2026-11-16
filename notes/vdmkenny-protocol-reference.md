@@ -62,15 +62,20 @@ Entry: **battery out + USB in** — device parks indefinitely (📖 Sachesi, ✅
 | 0x11 | *Unkn1* | 0x12 | ❓ never probed — undocumented |
 | 0x13 | ReadyForDataTransfer (device→host) | — | must be READ; flow signal ✅ |
 
-**The upload flow (static synthesis, part 35):**
+**The upload flow (Sachesi boot.cpp, byte-exact + live-corrected):**
 
-1. SetMode(1) → GetPasswordInfo → read ready 0x13
-2. `startSend` (the 16 magic bytes `01 00 10 00 7b 09 2b 96 0c 00 00 00 00 00 01 f0` 📖)
-3. info burst (drain fully)
-4. **raw image bytes streamed on EP 0x02**
-5. 0x0B → 0x0C → image runs
+1. SetMode(1)
+2. **Password flow ×2** (required before the loader — SendPass, then SendPass again; each must reply 0x10):
+   - 0x0A GetPasswordInfo → 0x0E challenge packet; parse challenge `@payload+4` (4 B), salt `@payload+12` (8 B), iterations `LE32 @payload+20`
+   - hash loop: `state = password bytes (empty for no-password)`; for count = 0..iterations−1: `state = SHA512(LE32(count) + salt + state)`; at count == iterations−1 (first pass): prepend the 4-B challenge to state, reset count = −1, run the full loop once more
+   - final blob = `00 00 40 00` + state = **68 B**; send as 0x0F → expect reply cmd 0x10
+3. device pushes 0x13 ready (control frame on 0x82) — wait for it
+4. **`startSend` = the 16 magic bytes `01 00 10 00 7b 09 2b 96 0c 00 00 00 00 00 01 f0` as a RAW bulk write on EP 0x02 — NO frame header** (framing it = malformed, stalls the pipe — live-proven wrong-way)
+5. exactly one info reply arrives — read it
+6. **raw image bytes streamed on EP 0x02** (raw bulk writes, no framing)
+7. 0x0B → 0x0C → image runs
 
-Validated live to the 0x0C commit ✅.
+Validated live to the 0x0C commit (empty load) ✅; full-image stream in flight.
 
 ---
 
