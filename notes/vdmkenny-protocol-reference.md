@@ -93,6 +93,11 @@ send/recv loop → tag 0xD0.
 
 ---
 
+### 3.3 fledge oracle plumbing
+RIM_NO_RTAS and BOOTROM_LINK_ADDRESS are SIMULATOR OPTION FLAGS
+(cPlatform option table) — bootrom/RTAS emulation is config-gated.
+Version-report site @0x100187ca.
+
 ## 4. F-frame sendrecv tier (serial/COM world) — 🔓
 
 Builders verified against FUN_1002d4e0 (F004 loop) and FUN_1002c910
@@ -135,6 +140,37 @@ acceptance, writable via the FD path itself.
 
 ---
 
+### 5.4 RAM-loader library (55 images from Loader-2012.exe)
+
+**RAM-loader library (extracted from Loader-2012.exe, 55 gzip images
+→ recon/loader-family/):** every loader is an ARM vector-table image
+(head `02 00 00 EA`), sizes 55,744–201,264 B. Identification map:
+`986ae8` = **9900 loader, byte-identical to our standalone copy**;
+`90d9e0` = **9930 loader, byte-identical**; `86a4e8` = near-9930
+(789-byte delta); `9247a8`/`96fd38` = 9930-family variants (~1,051);
+`6d3918`/`6ea6b0` = other-chip families (~50 KB deltas). Extraction:
+zlib streams (wbits 31, trailing-data tolerant) at 55 gzip sites in
+the exe. Every loader carries the session-1 underflow window (byte-
+identical 0x2c80-0x2d60 across 9900/9930 per part 5) — the E1 bug is
+family-wide.
+**CE.dll = RIM's cryptographic primitive library** (from desktop
+cab): exports AES_CBC/ECB Encode/Decode, SHA1/224/256/384/512,
+TDES_CBC/ECB — the layer every signature/password/integrity check
+above calls. Self-integrity string: "Could not verify the BlackBerry
+Cryptographic DLL module's integrity" (anti-tamper on the crypto
+DLL itself). Ghidra project `cedll` (1,188 fns).
+**deviceupdate.dll**: 8,665 fns, ModelNames table + same crypto
+imports — the update orchestration layer.
+**fledge oracle plumbing resolved:** RIM_NO_RTAS and
+BOOTROM_LINK_ADDRESS are SIMULATOR OPTION FLAGS (cPlatform option
+table) — the bootrom/RTAS emulation is config-gated. Version-report
+site @0x100187ca. The oracle's emulation code path is behind the
+option dispatcher.
+**RimUsb.sys:** 123-fn kernel driver; ioctl dispatch decode pending
+(structural, not string-driven).
+
+---
+
 ## 6. The SB/composite world (PID 0x8004) — ✅ extensively live-proven
 
 SB packet: `[u16 socket][u16 size=len+8][u8 cmd][u8 target][u8 unk][u8 seq][data]`
@@ -172,6 +208,34 @@ boot; phone keeps running) ✅; commands need attach ❓.
 
 ---
 
+### 6.9 OSS cross-validation + on-device file:// install route
+
+**CODExtract (sc0ty, 2011; recon/oss/):** COD header struct matches
+our live-derived layout VERBATIM (flashid/section/vtable/timestamp/
+user_version/fieldref/maxtype+reserved/data_section=0xFFFF/
+module_info=0xFFFF/version/code_size/data_size/flags) — triple-sourced
+now (RIM parser + live fuzzer + independent OSS). COD v5+ variants
+are ZIP-wrapped (0x04034B50); sibling-COD resources {type_ptr,size,
+data_ptr} u16s into the data segment.
+**On-device install route (2026 gist, recon/oss/jad-local-install-\
+gist.md):** the MIDlet installer accepts JADs with
+`RIM-COD-URL: file:///SDCard/...` or `file:///store/home/user/...` —
+LOCAL FILE installs, no desktop/USB. JAD integrity = RIM-COD-SHA1
+per module (transport-level); the CMM court presumably still applies
+at install — but the route is the OTASL pipeline (JL 0x8a-0x8c)
+reached from the device UI, gated by the third-party-downloads
+IT-policy (same policy-bit family as the CMM third-party bit).
+Multi-module apps = sibling CODs (.cod-1..N) with per-file SHA1+size.
+**SFI container (validated round-trip):** header magic 0x59AB797D +
+ARM vectors = the initial image (6,816,632 B on the 9900 SFI);
+record stream from 0x68038c — {u32 dest, u32 len, u16 flags} +
+payload + FF pad; 5,637 records; dest bases 46/49/4a/4c/4d/4e/4f/ff
+(2133/370/1014/28/1043/406/640/3); flags 0x20=data, 0x21=fill
+(zero-payload); tail 17,545,164 B = manifest clusters (session-1
+anchors). rebuild() round-trip IDENTICAL — parser is exact.
+
+---
+
 ## 7. BbDevMgr service + driver layer — 🔓 (part 20) + ❓ ioctls
 
 COM classes IVSP/IVSPMgr/IVSPConnection; handshake: SB 0x01 echo w/
@@ -180,6 +244,91 @@ channel opens. Password: SB 0x0f + 0x44-byte HCRYPTKEY blob.
 BbUsbDevice writes via overlapped WriteFile to `\\.\{SetupAPI}\MAIN` +
 **ioctl cluster 0x222038/3c/44/48/4e/54 (RimUsb.sys)** ❓ — semantics
 never decoded; the layer BELOW every Windows-side protocol.
+
+---
+
+### 7.4 loaderclient.dll — RPC options client
+
+**Verdict:** RPC *client* only — no reset command lives here.
+`LoaderRpcConnectionSpec/Result` + `LoaderRpcVersionCheckOptions`
+structs marshal a property bag over COM to the Loader RPC SERVICE:
+connect_device / disconnect_device / connection_type /
+max_attempts / tries_left / device_pin + version-check properties
+(upd_msg, imei, bundle_ver, os_ver...). **`bootrom_secure` and
+`connection_no_bootrom` are property NAMES in the spec** (consumers
+@100106b0/100108c0/10012330) — the actual bootrom-mode trigger is
+server-side: the Loader RPC service implementation.
+**Next hop:** decode the RPC service in Loader.exe — the cab's 2012
+build (Loader.exe.24CE78C0..., 11 MB) is now in recon/desktop-cab;
+part-20's hunt moves there. Connection handler GUID
+{c9f38a56-449f-e694-1fd9-c3a6cd76461c}.
+
+---
+
+
+### 7.5 Loader.exe-2012 — RPC server + reset trigger anatomy
+
+**Loader.exe 2012 (39,041 fns analyzed):** hosts the RPC SERVER
+(`LoaderRpcServer::ConnectDevice/DisconnectDevice/SecurityWipe`,
+CLI flags `/rpcservermode` `/resettofactory`); connection ladder
+BuiltIn→ARM→Intel→QNX-ARM bootrom connections
+(`LoaderRpcServer::...BuiltInConnection` @0x4d5c50, 20.6K-char
+orchestrator); reports "Bootrom Version: %s (%ssecure)".
+**connectTimeoutProc @0x4a9fe0 (DownloadServer.cpp, COM thread
+proc):** CoInitializeEx → reads timeout/step fields (this+0x58/
++0x5c) → logs "cfp: timeout=%d sec currentstep %d/%d" →
+**decision branch fires "device reset" → dispatches virtual call
+[connection_vtable+0x14]** (matches session-27 vtchase target).
+The actual reset wire-command lives in the +0x14 method of each
+connection class (ARM-bootrom connection = the bootrom reset path).
+**loaderclient.dll ↔ Loader.exe** = RPC client/server pair
+(loaderclient's ConnectionSpec properties consumed here).
+Next hop when needed: decompile the ARM-bootrom connection class's
++0x14 method for the reset command encoding.
+
+---
+
+
+### 7.6 RimUsb.sys ioctl surface
+
+IRP dispatch @0x1fdaa; the CTL codes (FILE_DEVICE_UNKNOWN 0x22,
+function 6..19, both methods) map to:
+- **0x222018** GET USB device descriptor (0x12 B: ctx+4..+0x14 =
+  bcd/pid/vid fields)
+- **0x222020** READ pipe (memcpy from ctx+0x18 buffer, clamped to
+  its u16 length @+0x18+2)
+- **0x222034** get string descriptor (langid-aware, wide)
+- **0x222038** READ rx-buffer (ctx+0xb8 ptr / +0xbc len)
+- **0x22203c** get usb-version byte @+0x18+8 ×2
+- **0x222040** reset/abort (FUN_00012ae4)
+- **0x222044** get symbolic-link/device path (from ctx+0xac)
+- **0x222048** **PASSWORD / channel claim**: pool alloc tag
+  `0x704d4952` ("RIMp"), password → wide chars @ctx+0xb0; frees old
+  rx buffer; then set-config (FUN_00012644) and **branch on channel
+  byte @+0x18+8 == '2'** → FUN_00012858 vs FUN_00013fc8 (two channel
+  classes), finish FUN_00013480. = host side of the bootrom password
+  handshake before any data phase.
+- **0x22204e** channel select guarded by magic **0x55aa1230**
+  (ctx+8 must equal it — internal handle validation, else
+  0xC0000008-style deny); reads [+0x60]+4.
+Host stack complete: BbDevMgr → these ioctls → wire.
+
+---
+
+
+### 7.7 deviceupdate.dll — IDevice layer
+
+**deviceupdate.dll (8,665 fns)** = the desktop device abstraction:
+`IDeviceImpl::initialize/add_transport` (hwid, PIN, VendorId via
+rdm/BbDevMgr; "Device pin reported as 0 → updating with..."),
+`bootrom_metrics` property reads (the metrics family from part 18),
+`IDeviceMonitorImpl::DeviceAttached` transport registration.
+Update endpoints: `https://cs.sl.blackberry.com/cse/ping/1.0.0/`,
+`blackberry.com/Desktop/Download/XML/MediaManager.xml`,
+MediaManager/Rhapsody/VZW legacy URLs. **Crypto = CE.dll imports**
+(SHA1/224/256/384/512_Update) — confirms CE.dll as the shared
+crypto primitive layer across the desktop stack (loaderclient,
+deviceupdate, Loader.exe).
 
 ---
 
@@ -199,6 +348,71 @@ never decoded; the layer BELOW every Windows-side protocol.
    requested be caller" 🔓).
 
 ---
+
+### 8.6 COD signature-trailer layout
+
+Trailer structure (min form, 132 B): **{u16 type=0x0003, u16
+len=0x0084, KEYID u32, RSA-1024 signature 128 B}** — len
+self-describes; the 128-B block is exactly the court verifier's
+0x80-byte input (FUN_10052ad0). KEYID values seen on real modules:
+0x33 (LE `33 00 00 00`), "RBA\0", "CTPC" — matching the three-key
+court. Larger trailers (300/404/540 B) extend the sig region (single
+KEYID at +0). **Unfilled signature slots are 0xF5-padded**: sim9900
+CODs (simulator set — never pass the device court) carry empty
+placeholders (e.g. RimGanInjector: 0x33 KEYID + 128×F5).
+**Exploit lens:** (a) audit FUN_10052ad0 for empty-slot/padding
+confusion vs verified state; (b) KEYID-selects-key means forged
+KEYIDs don't bypass — unless key lookup can be made to miss all
+three and fall through to the 3rd-party bit path; (c) trailer
+self-length (u16 len) — check the device parser clamps it against
+file size (length-confusion = the 507 overflow class).
+
+---
+
+
+### 8.7 SFI security envelope
+
+Tail = three signed sections, each closing with a **triple
+manifest**: `RIMOS-ECC-SHA512\0`+pad+`OSEH`+u32 136+**136 B ECC-512
+sig block**; `RIMOS-ECC-SHA256\0`+pad+`OSEL`+136+**136 B ECC-256
+sig**; `RIMOSSA1`+136 (RSA-SHA1 legacy tier). Section boundaries at
+tail+8, tail+591,892, tail+17,544,588 — covering (1) sig/manifest
+section (2) ELF cluster — real ELFs embedded: NFC_java.elf etc.
+with source paths (nfc_bridge/ClientOperation.c) (3) final cluster.
+**Tier map:** BootROM verifies the loader (session 1); these
+OSEH/OSEL/RIMOSSA1 manifests are the OS-image signature tier
+(verified at flash/boot by the OS image path — b8000958 gate
+family). All three algorithms per region = redundant signing
+across device-era crypto tiers (ECC-512 modern, RSA-SHA1 legacy).
+**Exploit lens:** the three sigs are independent — if any device
+verifier accepts the RSA-SHA1 tier alone (SHA-1 collision era),
+signature forgery drops to SHA-1 collision work (≈2^63 classic,
+broken-prefix practical). Audit which tier OSBL actually enforces.
+
+---
+
+
+### 8.8 CE.dll — RIM crypto primitive library
+
+**RAM-loader library (extracted from Loader-2012.exe, 55 gzip images
+→ recon/loader-family/):** every loader is an ARM vector-table image
+(head `02 00 00 EA`), sizes 55,744–201,264 B. Identification map:
+`986ae8` = **9900 loader, byte-identical to our standalone copy**;
+`90d9e0` = **9930 loader, byte-identical**; `86a4e8` = near-9930
+(789-byte delta); `9247a8`/`96fd38` = 9930-family variants (~1,051);
+`6d3918`/`6ea6b0` = other-chip families (~50 KB deltas). Extraction:
+zlib streams (wbits 31, trailing-data tolerant) at 55 gzip sites in
+the exe. Every loader carries the session-1 underflow window (byte-
+identical 0x2c80-0x2d60 across 9900/9930 per part 5) — the E1 bug is
+family-wide.
+**CE.dll = RIM's cryptographic primitive library** (from desktop
+cab): exports AES_CBC/ECB Encode/Decode, SHA1/224/256/384/512,
+TDES_CBC/ECB — the layer every signature/password/integrity check
+above calls. Self-integrity string: "Could not verify the BlackBerry
+Cryptographic DLL module's integrity" (anti-tamper on the crypto
+DLL itself).
+
+Ghidra project `cedll` (1,188 fns).
 
 ## 9. Exploit investigation (full static)
 
@@ -238,243 +452,7 @@ corrupted the module store (the 507)**. Heap-grooming ladder designed
 
 ---
 
-## 10. Gap Register (with decompile anchors)
-
-| # | gap | anchor |
-|---|---|---|
-| 1 | BootROM verify scope (does it hash stage 1?) | session-1 L3; bootrom.bin inaccessible (mask ROM) |
-| 2 | F-frame acceptance on raw USB post-rate-set | FUN_1001a7f0 sequence vs. ep-matrix negatives |
-| 3 | RTAS upload command set on USB (is there one beyond raw-stream?) | FUN_10030eb0 callers |
-| 4 | RimUsb ioctl semantics | BbDevMgr BbUsbDevice (part 20 anchors) |
-| 5 | E8 persistent-write frame layout | OSBL 0x40005ef4 loop, E8 handler |
-| 6 | Loader cmd-tail semantics | cfp_host builders + loop |
-| 7 | MFGAUX surface | file absent from corpus (needs MML re-acquire) |
-| 8 | secure-flavor source | metrics producer trace (part 11) |
-
-**Live-test plan when USB returns** (both recovery + E2/E1 gates):
-0x0001 handshake → raw stream loader-9900-2012.bin → 0x0B → 0x0C →
-RTAS 0xD0 → metrics/MCT → E5 backup → FD flash rim0x07001204.sfi →
-battery in. Alt path: 0x8004 RIM Bypass F001. Then E8→type24→F4/F5.
-
----
-
-## Addendum A — loaderclient.dll (decoded; corpus: desktop-cab)
-
-**Verdict:** RPC *client* only — no reset command lives here.
-`LoaderRpcConnectionSpec/Result` + `LoaderRpcVersionCheckOptions`
-structs marshal a property bag over COM to the Loader RPC SERVICE:
-connect_device / disconnect_device / connection_type /
-max_attempts / tries_left / device_pin + version-check properties
-(upd_msg, imei, bundle_ver, os_ver...). **`bootrom_secure` and
-`connection_no_bootrom` are property NAMES in the spec** (consumers
-@100106b0/100108c0/10012330) — the actual bootrom-mode trigger is
-server-side: the Loader RPC service implementation.
-**Next hop:** decode the RPC service in Loader.exe — the cab's 2012
-build (Loader.exe.24CE78C0..., 11 MB) is now in recon/desktop-cab;
-part-20's hunt moves there. Connection handler GUID
-{c9f38a56-449f-e694-1fd9-c3a6cd76461c}.
-
----
-
-## Addendum B — Loader family + crypto layer + oracle plumbing
-
-**RAM-loader library (extracted from Loader-2012.exe, 55 gzip images
-→ recon/loader-family/):** every loader is an ARM vector-table image
-(head `02 00 00 EA`), sizes 55,744–201,264 B. Identification map:
-`986ae8` = **9900 loader, byte-identical to our standalone copy**;
-`90d9e0` = **9930 loader, byte-identical**; `86a4e8` = near-9930
-(789-byte delta); `9247a8`/`96fd38` = 9930-family variants (~1,051);
-`6d3918`/`6ea6b0` = other-chip families (~50 KB deltas). Extraction:
-zlib streams (wbits 31, trailing-data tolerant) at 55 gzip sites in
-the exe. Every loader carries the session-1 underflow window (byte-
-identical 0x2c80-0x2d60 across 9900/9930 per part 5) — the E1 bug is
-family-wide.
-**CE.dll = RIM's cryptographic primitive library** (from desktop
-cab): exports AES_CBC/ECB Encode/Decode, SHA1/224/256/384/512,
-TDES_CBC/ECB — the layer every signature/password/integrity check
-above calls. Self-integrity string: "Could not verify the BlackBerry
-Cryptographic DLL module's integrity" (anti-tamper on the crypto
-DLL itself). Ghidra project `cedll` (1,188 fns).
-**deviceupdate.dll**: 8,665 fns, ModelNames table + same crypto
-imports — the update orchestration layer.
-**fledge oracle plumbing resolved:** RIM_NO_RTAS and
-BOOTROM_LINK_ADDRESS are SIMULATOR OPTION FLAGS (cPlatform option
-table) — the bootrom/RTAS emulation is config-gated. Version-report
-site @0x100187ca. The oracle's emulation code path is behind the
-option dispatcher.
-**RimUsb.sys:** 123-fn kernel driver; ioctl dispatch decode pending
-(structural, not string-driven).
-
----
-
-## Addendum C — OSS cross-validation + the on-device install route
-
-**CODExtract (sc0ty, 2011; recon/oss/):** COD header struct matches
-our live-derived layout VERBATIM (flashid/section/vtable/timestamp/
-user_version/fieldref/maxtype+reserved/data_section=0xFFFF/
-module_info=0xFFFF/version/code_size/data_size/flags) — triple-sourced
-now (RIM parser + live fuzzer + independent OSS). COD v5+ variants
-are ZIP-wrapped (0x04034B50); sibling-COD resources {type_ptr,size,
-data_ptr} u16s into the data segment.
-**On-device install route (2026 gist, recon/oss/jad-local-install-\
-gist.md):** the MIDlet installer accepts JADs with
-`RIM-COD-URL: file:///SDCard/...` or `file:///store/home/user/...` —
-LOCAL FILE installs, no desktop/USB. JAD integrity = RIM-COD-SHA1
-per module (transport-level); the CMM court presumably still applies
-at install — but the route is the OTASL pipeline (JL 0x8a-0x8c)
-reached from the device UI, gated by the third-party-downloads
-IT-policy (same policy-bit family as the CMM third-party bit).
-Multi-module apps = sibling CODs (.cod-1..N) with per-file SHA1+size.
-**SFI container (validated round-trip):** header magic 0x59AB797D +
-ARM vectors = the initial image (6,816,632 B on the 9900 SFI);
-record stream from 0x68038c — {u32 dest, u32 len, u16 flags} +
-payload + FF pad; 5,637 records; dest bases 46/49/4a/4c/4d/4e/4f/ff
-(2133/370/1014/28/1043/406/640/3); flags 0x20=data, 0x21=fill
-(zero-payload); tail 17,545,164 B = manifest clusters (session-1
-anchors). rebuild() round-trip IDENTICAL — parser is exact.
-
----
-
-## Addendum D — Carrier branding & OS-customization pipeline
-
-**How carrier mods ship (from the cab's 46 ALX manifests):**
-carriers never flash custom OS images — RIM compiles ONE OS with
-carrier-conditional package sets, and the desktop AppLoader installs
-by the device's factory-set **vendor ID**:
-- `platform.alx`: `<os series="Dakota">UMTS/rim0x07001204.sfi</os>`
-  binds the SFI to hardware; `_vendorID="~100|102"` = NOT-condition
-  (~ prefix, pipe-list).
-- **Theme CODs = the visible branding** (boot splash after the fixed
-  boot-chain screen, wallpapers, icons):
-  `net_rim_theme_tmobile_BlackBerry7_640x480_b.cod` gated on
-  `_vendorID="123|134|169|170|171|202|250|271"` (T-Mobile family);
-  att / telekom / china_unicom / china_openmark variants in the set.
-- **Carrier apps** = dedicated ALX+COD pairs (bbcequinttmo vs
-  bbcequintverizon = T-Mobile/Verizon caller-ID), installed only on
-  matching vendorID.
-- **Media packs**: net_rim_bb_medialoader backgrounds/ringtones `_t`
-  variant sets, `<self-destruct>true</self-destruct>` (installer
-  files self-remove after load).
-- **Install path = the CMM/JL pipeline we decoded** — carrier
-  content rides the same COD install court (RIM-signed, theme/media
-  under the RIM keys; carrier apps plausibly CTPC/RBA-signed —
-  matches the three-key court).
-**The pre-OS splash (BB logo on black) is fixed in the boot chain**
-(BootROM/OSBL content — not carrier-mutable). Carrier branding
-starts one screen later, from theme content.
-**Runtime carrier layer**: service books + IT policies provisioned
-over the network per SIM/carrier relationship (OTA channel).
-**Vendor ID** itself: factory-set device property (NV storage) —
-the _vendorID conditionals read it from the unit, not the SIM.
-
----
-
-## Addendum E — Loader.exe-2012 RPC server + reset trigger anatomy
-
-**Loader.exe 2012 (39,041 fns analyzed):** hosts the RPC SERVER
-(`LoaderRpcServer::ConnectDevice/DisconnectDevice/SecurityWipe`,
-CLI flags `/rpcservermode` `/resettofactory`); connection ladder
-BuiltIn→ARM→Intel→QNX-ARM bootrom connections
-(`LoaderRpcServer::...BuiltInConnection` @0x4d5c50, 20.6K-char
-orchestrator); reports "Bootrom Version: %s (%ssecure)".
-**connectTimeoutProc @0x4a9fe0 (DownloadServer.cpp, COM thread
-proc):** CoInitializeEx → reads timeout/step fields (this+0x58/
-+0x5c) → logs "cfp: timeout=%d sec currentstep %d/%d" →
-**decision branch fires "device reset" → dispatches virtual call
-[connection_vtable+0x14]** (matches session-27 vtchase target).
-The actual reset wire-command lives in the +0x14 method of each
-connection class (ARM-bootrom connection = the bootrom reset path).
-**loaderclient.dll ↔ Loader.exe** = RPC client/server pair
-(loaderclient's ConnectionSpec properties consumed here).
-Next hop when needed: decompile the ARM-bootrom connection class's
-+0x14 method for the reset command encoding.
-
----
-
-## Addendum F — RimUsb.sys ioctl surface (host driver, decoded)
-
-IRP dispatch @0x1fdaa; the CTL codes (FILE_DEVICE_UNKNOWN 0x22,
-function 6..19, both methods) map to:
-- **0x222018** GET USB device descriptor (0x12 B: ctx+4..+0x14 =
-  bcd/pid/vid fields)
-- **0x222020** READ pipe (memcpy from ctx+0x18 buffer, clamped to
-  its u16 length @+0x18+2)
-- **0x222034** get string descriptor (langid-aware, wide)
-- **0x222038** READ rx-buffer (ctx+0xb8 ptr / +0xbc len)
-- **0x22203c** get usb-version byte @+0x18+8 ×2
-- **0x222040** reset/abort (FUN_00012ae4)
-- **0x222044** get symbolic-link/device path (from ctx+0xac)
-- **0x222048** **PASSWORD / channel claim**: pool alloc tag
-  `0x704d4952` ("RIMp"), password → wide chars @ctx+0xb0; frees old
-  rx buffer; then set-config (FUN_00012644) and **branch on channel
-  byte @+0x18+8 == '2'** → FUN_00012858 vs FUN_00013fc8 (two channel
-  classes), finish FUN_00013480. = host side of the bootrom password
-  handshake before any data phase.
-- **0x22204e** channel select guarded by magic **0x55aa1230**
-  (ctx+8 must equal it — internal handle validation, else
-  0xC0000008-style deny); reads [+0x60]+4.
-Host stack complete: BbDevMgr → these ioctls → wire.
-
----
-
-## Addendum G — COD signature-trailer layout (from 200-COD survey)
-
-Trailer structure (min form, 132 B): **{u16 type=0x0003, u16
-len=0x0084, KEYID u32, RSA-1024 signature 128 B}** — len
-self-describes; the 128-B block is exactly the court verifier's
-0x80-byte input (FUN_10052ad0). KEYID values seen on real modules:
-0x33 (LE `33 00 00 00`), "RBA\0", "CTPC" — matching the three-key
-court. Larger trailers (300/404/540 B) extend the sig region (single
-KEYID at +0). **Unfilled signature slots are 0xF5-padded**: sim9900
-CODs (simulator set — never pass the device court) carry empty
-placeholders (e.g. RimGanInjector: 0x33 KEYID + 128×F5).
-**Exploit lens:** (a) audit FUN_10052ad0 for empty-slot/padding
-confusion vs verified state; (b) KEYID-selects-key means forged
-KEYIDs don't bypass — unless key lookup can be made to miss all
-three and fall through to the 3rd-party bit path; (c) trailer
-self-length (u16 len) — check the device parser clamps it against
-file size (length-confusion = the 507 overflow class).
-
----
-
-## Addendum H — SFI security envelope (the 17.5 MB tail decoded)
-
-Tail = three signed sections, each closing with a **triple
-manifest**: `RIMOS-ECC-SHA512\0`+pad+`OSEH`+u32 136+**136 B ECC-512
-sig block**; `RIMOS-ECC-SHA256\0`+pad+`OSEL`+136+**136 B ECC-256
-sig**; `RIMOSSA1`+136 (RSA-SHA1 legacy tier). Section boundaries at
-tail+8, tail+591,892, tail+17,544,588 — covering (1) sig/manifest
-section (2) ELF cluster — real ELFs embedded: NFC_java.elf etc.
-with source paths (nfc_bridge/ClientOperation.c) (3) final cluster.
-**Tier map:** BootROM verifies the loader (session 1); these
-OSEH/OSEL/RIMOSSA1 manifests are the OS-image signature tier
-(verified at flash/boot by the OS image path — b8000958 gate
-family). All three algorithms per region = redundant signing
-across device-era crypto tiers (ECC-512 modern, RSA-SHA1 legacy).
-**Exploit lens:** the three sigs are independent — if any device
-verifier accepts the RSA-SHA1 tier alone (SHA-1 collision era),
-signature forgery drops to SHA-1 collision work (≈2^63 classic,
-broken-prefix practical). Audit which tier OSBL actually enforces.
-
----
-
-## Addendum I — deviceupdate.dll (IDevice layer) + host-stack wiring
-
-**deviceupdate.dll (8,665 fns)** = the desktop device abstraction:
-`IDeviceImpl::initialize/add_transport` (hwid, PIN, VendorId via
-rdm/BbDevMgr; "Device pin reported as 0 → updating with..."),
-`bootrom_metrics` property reads (the metrics family from part 18),
-`IDeviceMonitorImpl::DeviceAttached` transport registration.
-Update endpoints: `https://cs.sl.blackberry.com/cse/ping/1.0.0/`,
-`blackberry.com/Desktop/Download/XML/MediaManager.xml`,
-MediaManager/Rhapsody/VZW legacy URLs. **Crypto = CE.dll imports**
-(SHA1/224/256/384/512_Update) — confirms CE.dll as the shared
-crypto primitive layer across the desktop stack (loaderclient,
-deviceupdate, Loader.exe).
-
----
-
-## Addendum J — exploit-surface audit (synthesis; PROVEN vs HYPOTHESIS)
+### 9.6 Exploit-surface audit — synthesis (PROVEN vs HYPOTHESIS)
 
 **E-A. COD put-parser overflow — PROVEN (destructively).** Declared
 total (BE u32 @open 0x67) vs streamed chunk accumulation: guard
@@ -517,7 +495,27 @@ bit 1 gates unsigned installs; a device with the bit set accepts
 0x2c80-0x2d60 window family-wide (all 55 loaders); exploitability
 on the wire gated behind loader-tier entry (never reached live).
 
-## Addendum K — hidden/service-feature register (living list)
+## 10. Gap Register (with decompile anchors)
+
+| # | gap | anchor |
+|---|---|---|
+| 1 | BootROM verify scope (does it hash stage 1?) | session-1 L3; bootrom.bin inaccessible (mask ROM) |
+| 2 | F-frame acceptance on raw USB post-rate-set | FUN_1001a7f0 sequence vs. ep-matrix negatives |
+| 3 | RTAS upload command set on USB (is there one beyond raw-stream?) | FUN_10030eb0 callers |
+| 4 | RimUsb ioctl semantics | BbDevMgr BbUsbDevice (part 20 anchors) |
+| 5 | E8 persistent-write frame layout | OSBL 0x40005ef4 loop, E8 handler |
+| 6 | Loader cmd-tail semantics | cfp_host builders + loop |
+| 7 | MFGAUX surface | file absent from corpus (needs MML re-acquire) |
+| 8 | secure-flavor source | metrics producer trace (part 11) |
+
+**Live-test plan when USB returns** (both recovery + E2/E1 gates):
+0x0001 handshake → raw stream loader-9900-2012.bin → 0x0B → 0x0C →
+RTAS 0xD0 → metrics/MCT → E5 backup → FD flash rim0x07001204.sfi →
+battery in. Alt path: 0x8004 RIM Bypass F001. Then E8→type24→F4/F5.
+
+---
+
+### 10.5 Hidden/service-feature register (living list)
 
 - **MFGAUX.dll** — manufacturing aux protocol (part 17): ABSENT
   from corpus (gap; needs MML re-acquisition). Highest-value hidden
@@ -534,3 +532,37 @@ on the wire gated behind loader-tier entry (never reached live).
   behavior undecoded.
 - **fledge option flags** — RIM_NO_RTAS / BOOTROM_LINK_ADDRESS:
   simulator service knobs (addendum B).
+
+## 11. Carrier branding & OS-customization pipeline
+
+**How carrier mods ship (from the cab's 46 ALX manifests):**
+carriers never flash custom OS images — RIM compiles ONE OS with
+carrier-conditional package sets, and the desktop AppLoader installs
+by the device's factory-set **vendor ID**:
+- `platform.alx`: `<os series="Dakota">UMTS/rim0x07001204.sfi</os>`
+  binds the SFI to hardware; `_vendorID="~100|102"` = NOT-condition
+  (~ prefix, pipe-list).
+- **Theme CODs = the visible branding** (boot splash after the fixed
+  boot-chain screen, wallpapers, icons):
+  `net_rim_theme_tmobile_BlackBerry7_640x480_b.cod` gated on
+  `_vendorID="123|134|169|170|171|202|250|271"` (T-Mobile family);
+  att / telekom / china_unicom / china_openmark variants in the set.
+- **Carrier apps** = dedicated ALX+COD pairs (bbcequinttmo vs
+  bbcequintverizon = T-Mobile/Verizon caller-ID), installed only on
+  matching vendorID.
+- **Media packs**: net_rim_bb_medialoader backgrounds/ringtones `_t`
+  variant sets, `<self-destruct>true</self-destruct>` (installer
+  files self-remove after load).
+- **Install path = the CMM/JL pipeline we decoded** — carrier
+  content rides the same COD install court (RIM-signed, theme/media
+  under the RIM keys; carrier apps plausibly CTPC/RBA-signed —
+  matches the three-key court).
+**The pre-OS splash (BB logo on black) is fixed in the boot chain**
+(BootROM/OSBL content — not carrier-mutable). Carrier branding
+starts one screen later, from theme content.
+**Runtime carrier layer**: service books + IT policies provisioned
+over the network per SIM/carrier relationship (OTA channel).
+**Vendor ID** itself: factory-set device property (NV storage) —
+the _vendorID conditionals read it from the unit, not the SIM.
+
+---
