@@ -490,6 +490,44 @@ custom code (Linux). Findings so far, concise:
 | Digest/RSA verifier | 4000a8c8 | 4000a8f4 |
 | Prepare/transfer to entry | 400e6c8c | 400e728c |
 
+## Part 15 — Device day 1: live JavaLoader session (2026-11-16)
+
+Device arrived (eBay, sold as 9930). First USB poll: `RIM Composite Device`
+cycling on/off every ~12 s = brown-out boot loop (dead JM-1). After ~20 min on
+a GaN wall charger it booted; user selected USB mode at the prompt.
+
+**Identity (via JavaLoader `0x71`, not the listing): this is a 9900, not a 9930.**
+HWID bytes `07 00 12 04` (BE `0x07001204`) in DEVICE_INFO and BOOTROM_METRICS;
+9930 would be `0x05001204`. PIN `0x842E1329`. OS **7.0.0.585** (module metadata,
+build date "Nov 30 2011"). 1020 modules on device (incl. prior-owner apps).
+
+USB states observed: PID `0x0004` during boot-loop phase, PID `0x8004` when
+booted with USB mode selected. Vendor interface 0 (class 255/1/255) carries the
+serial channel; **data endpoints are `0x02` OUT / `0x82` IN** (512-byte bulk),
+not `0x01`/`0x81` — the latter accept writes but are dead air for this protocol.
+
+Upstream `tools/bb_jl.py` (session 25) works on macOS/pyusb 1.3.1 as-is:
+select `RIM_JavaLoader` → socket 0x0004 → HELLO → commands. Verified this
+device: `0x71` DEVICE_INFO (40 B), `0x78` OS_METRICS (460 B), `0x79`
+BOOTROM_METRICS (732 B), `0x6d` GET_DIRECTORY (2040 B = 1020 u16 entry IDs),
+`0x6e` GET_DATA_ENTRY (module name+version strings), `0x87` screenshot → 16 B
+geometry only (`0280 01e0` = 640×480) — pixel snapshot blocked, consistent with
+SFI string "BORK snapshot not allowed on secure device; use javaloader or
+escreens". `0x92` (NvStoreDump) rejected resp `0x00` — loader-channel only, as
+session 25 found.
+
+BOOTROM_METRICS tail (novel, session 25 didn't parse): property records
+`0x0c23` ×3 with values `0x00/0x20/0x40` and bit-masks `ffffff0f/2f/4f`, a
+`0x0809` record = `0xc191b54c`, then ~800 B of `0xFF` — shape of an eFuse
+readout with sparse programmed bits. Property `0x32` (JVM secure flag root per
+session 25) present as `0f000000 3208 0000 10000000` — value reads 0x10; exact
+encoding unresolved. Raw dumps saved scratch-side (`bb9900-day/*.bin`).
+
+Next: OS image hunt for the serial-channel mode table beyond
+`RIM_JavaLoader`/`RIM_JVMDebug` (none in .sfi strings — the loader/download
+path stays a pre-OS state); boot-failure counter route into OSBL download mode;
+parse `0x0c23`/`0x0809` records against the OS handler.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
