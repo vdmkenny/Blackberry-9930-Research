@@ -954,6 +954,15 @@ reset-combo.
 `SB_CLOSE_SOCKET = 0x0B` and `SB_SEQUENCE_HANDSHAKE = 0x13` — the socket-0
 broadcasts were close/seq-handshake notifications, not new commands.
 
+**Record-region dispatcher hunt (r49):** r49 analyzed (17,013 fns,
+ARM-mode code — 19,227 push/pop markers; Thumb cmp scan found nothing
+because the region is ARM). One ARM cmp-cluster at file 0xad3a48
+(VA 0x49ad3a48): chain over r1 = 0x6e/0x70/0x66/0x65/0x67/0x61/0x69/0x64/
+0x75/0x6f/0x78/0xe9/0xe4/0xf5/0xef/0xf8 — mixed ASCII + UTF-8-lead-byte
+values = a codec/format parser, NOT the JL dispatcher. Branch targets
+exceed the region (live in other records). r4a (16.1 MB, the big kernel
+region) import running — the JL dispatcher is expected there.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
