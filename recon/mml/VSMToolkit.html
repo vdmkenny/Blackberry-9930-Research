@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Công cụ Phân tích Chuyên sâu & Chỉnh sửa VSM BlackBerry by Ann Nguyễn</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #14141b; color: #f0f0f0; padding: 24px; margin: 0; }
+    .container { max-width: 1100px; margin: auto; }
+    h2 { color: #60a5fa; margin-top: 0; }
+    .toolbar { background: #20202b; padding: 16px; border-radius: 10px; margin-bottom: 20px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; border: 1px solid #323244; }
+    .info-panel { background: #1c1c26; border: 1px solid #323244; padding: 18px; border-radius: 10px; margin-bottom: 20px; font-size: 14px; }
+    .info-panel h3 { margin-top: 0; color: #38bdf8; font-size: 16px; border-bottom: 1px solid #323244; padding-bottom: 10px; margin-bottom: 14px; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .info-box { background: #262635; padding: 12px; border-radius: 8px; border-left: 4px solid #3b82f6; }
+    .info-box .label { color: #9ca3af; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+    .info-box .val { font-size: 15px; font-weight: 700; color: #fff; word-break: break-word; }
+    .tlv-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    .tlv-table th, .tlv-table td { border: 1px solid #323244; padding: 8px 10px; text-align: left; }
+    .tlv-table th { background: #282838; color: #93c5fd; }
+    .tlv-table tr:nth-child(even) { background: #20202c; }
+    .hex-dump { font-family: monospace; font-size: 12px; background: #101016; padding: 12px; border-radius: 6px; border: 1px solid #2d2d3d; overflow-x: auto; white-space: pre; color: #a5b4fc; line-height: 1.45; max-height: 260px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card { background: #20202b; padding: 16px; border-radius: 10px; border: 1px solid #323244; text-align: center; }
+    .img-preview { height: 180px; display: flex; align-items: center; justify-content: center; background: repeating-conic-gradient(#2c2c3a 0% 25%, #1e1e28 0% 50%) 50% / 16px 16px; border-radius: 6px; margin-bottom: 12px; overflow: hidden; }
+    .img-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .meta { font-size: 13px; color: #aaa; margin-bottom: 12px; line-height: 1.6; }
+    .status-ok { color: #4ade80; font-weight: bold; }
+    .status-warn { color: #facc15; font-weight: bold; }
+    button, .btn-label { background: #3b82f6; color: #fff; border: none; padding: 9px 15px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; display: inline-block; text-decoration: none; }
+    button:hover, .btn-label:hover { background: #2563eb; }
+    .btn-save { background: #10b981; font-size: 14px; padding: 10px 18px; }
+    .btn-save:hover { background: #059669; }
+    .btn-extract { background: #8b5cf6; }
+    .btn-extract:hover { background: #7c3aed; }
+    input[type="file"].hidden { display: none; }
+    .card-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    code { background: #101016; padding: 2px 6px; border-radius: 4px; color: #fbbf24; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; background: #374151; color: #e5e7eb; margin: 2px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>Công cụ Phân tích Chuyên sâu, Trích xuất & Thay Ảnh VSM BlackBerry by Ann Nguyễn</h2>
+  <div class="toolbar">
+    <div>
+      <label class="btn-label" for="vsmInput">1. Chọn file VSM gốc</label>
+      <input type="file" id="vsmInput" class="hidden">
+    </div>
+    <button id="saveBtn" class="btn-save" style="display:none;">2. Xuất file VSM đã chỉnh sửa</button>
+    <span id="fileInfo" style="color:#aaa; font-size:14px;">Chưa chọn file nào.</span>
+  </div>
+
+  <div id="metaPanel" class="info-panel" style="display:none;">
+    <h3>Thông tin Giải mã từ Cấu trúc Nhị phân VSM</h3>
+    <div class="info-grid" id="infoGridContent"></div>
+
+    <details style="margin-top: 16px;" open>
+      <summary style="cursor:pointer; color:#60a5fa; font-weight:600;">Danh sách tất cả các phân vùng dữ liệu & chuỗi tìm thấy ngoài vùng ảnh PNG</summary>
+      <table class="tlv-table">
+        <thead>
+          <tr>
+            <th>Vị trí (Offset)</th>
+            <th>Kích thước</th>
+            <th>Loại phân vùng</th>
+            <th>Dữ liệu giải mã (Số nguyên / Chuỗi / Hex)</th>
+          </tr>
+        </thead>
+        <tbody id="nonPngTableBody"></tbody>
+      </table>
+    </details>
+
+    <details style="margin-top: 12px;">
+      <summary style="cursor:pointer; color:#fbbf24; font-weight:600;">Xem mã Hex trực tiếp vùng Header (Trước ảnh 1) & vùng Footer (Sau ảnh cuối)</summary>
+      <div id="hexDumpArea" class="hex-dump" style="margin-top:8px;"></div>
+    </details>
+  </div>
+
+  <div id="cardsContainer" class="cards"></div>
+</div>
+
+<script>
+  let originalBytes = null;
+  let originalFileName = "VSM_file";
+  let pngEntries = [];
+
+  const pngStart = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+  const pngEnd = [0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82];
+
+  // Bảng tra cứu đầy đủ mã Vendor ID của BlackBerry (1 -> 600+)
+  const BB_VENDORS = {
+0: "RIM WebSL Zero",
+    100: "T-Mobile US",
+    101: "Cingular Wireless",
+    102: "AT&T",
+    103: "Nextel / Nextel International",
+    104: "Sprint",
+    105: "Verizon Wireless",
+    106: "AllTel",
+    107: "Rogers",
+    109: "Bell Mobility",
+    111: "O2 DE",
+    113: "Telfort",
+    114: "T-Mobile Germany / Austria",
+    115: "TIM Italy",
+    116: "Hutchison",
+    117: "Bouygues",
+    118: "Vodafone SFR (France)",
+    119: "Orange France / Senegal / Ivory Coast",
+    120: "Vodafone UK / Netherlands",
+    121: "AMX Telcel Mexico",
+    122: "Telstra",
+    123: "T-Mobile UK / Croatia",
+    124: "Vodafone Germany",
+    125: "O2 UK / Ireland / IoM",
+    126: "Telus",
+    127: "SMART Philippines",
+    128: "StarHub",
+    129: "Telefonica Spain",
+    130: "Vodafone Switzerland (SwissCom)",
+    131: "Cable & Wireless",
+    132: "Vodafone Italy",
+    133: "Vodafone Spain",
+    134: "T-Mobile Netherlands",
+    135: "Cincinnati Bell Wireless",
+    136: "Telefonica (LatAm / Panama / Colombia / Chile / Argentina / Peru / ...)",
+    137: "Vodafone Austria (Mobilkom)",
+    138: "Vodafone Australia",
+    139: "Vodafone Ireland / Airtel / Bite",
+    140: "Telenor Sweden",
+    141: "CSL",
+    142: "Orange UK / Telkom",
+    143: "Vodafone New Zealand",
+    144: "SingTel",
+    145: "Globe",
+    146: "Optus",
+    147: "Orange BE (Mobistar)",
+    148: "Vodafone Hungary",
+    149: "Bharti (Airtel / Sri Lanka / Seychelles)",
+    150: "KPN",
+    151: "Wind Hellas",
+    152: "Vodafone Belgium (Proximus)",
+    153: "Vodafone Portugal",
+    154: "TIM Brazil",
+    155: "BT Mobile",
+    156: "Verizon Wireless Wholesale - EarthLink",
+    158: "E-Plus",
+    159: "BASE",
+    160: "Dobson Communications",
+    161: "Vodafone Egypt",
+    162: "Orange Switzerland",
+    164: "T-Mobile / SunCom Wireless",
+    165: "Maxis",
+    166: "Vodafone Denmark (TDC)",
+    167: "Vodafone M1 / Dialog / Celcom / XL",
+    168: "Vodacom South Africa",
+    169: "T-Mobile Poland (PTC)",
+    170: "T-Mobile Czech / Slovakia",
+    171: "T-Mobile Hungary",
+    173: "MTN (South Africa / Nigeria / Ghana / Uganda / ...)",
+    174: "Entel PCS (TIM Chile)",
+    175: "Orange Spain / Dominicana",
+    176: "Vodafone SmarTone (Hong Kong)",
+    177: "Verizon Wireless Wholesale - TCS / CloseCall",
+    178: "AVEA",
+    179: "FAST 100",
+    180: "Turkcell",
+    181: "Partner",
+    183: "Orange Poland / Romania / NL / Slovakia / Spain",
+    186: "Telkomsel",
+    188: "Vodafone Greece",
+    189: "USCC",
+    190: "Mobilink",
+    191: "Velocita Wireless",
+    194: "Vodafone Luxembourg",
+    195: "Vodafone Iceland",
+    197: "Vodafone Romania (Mobifon)",
+    198: "Vodafone Czech",
+    199: "Vodafone Bahrain",
+    202: "T-Mobile Slovakia",
+    204: "China Mobile",
+    205: "Movilnet",
+    209: "Sympac",
+    210: "Personal Argentina",
+    212: "Etisalat",
+    213: "CBeyond",
+    214: "AMX Claro / Comcel / Porta (LatAm)",
+    215: "Telefonica Venezuela",
+    216: "Telefonica Brazil",
+    217: "Orange Romania / Moldova",
+    218: "KTPowertel",
+    220: "DoCoMo",
+    222: "Vodafone Bulgaria (Mobiltel)",
+    224: "PCCW / Sunday",
+    225: "Hawaiian Telcom / Credo Mobile",
+    227: "Mobily",
+    228: "BWA",
+    229: "O2 CZ (Eurotel)",
+    230: "Hutchison India",
+    236: "Reliance",
+    237: "Verizon Wireless Wholesale",
+    238: "Vodafone Turkey",
+    239: "Meditel",
+    240: "Indosat / StarOne",
+    241: "Alcatel Shanghai Bell",
+    245: "3 (Sweden / Denmark / Italy / UK / Austria)",
+    247: "Vodafone Essar",
+    248: "Centennial Wireless",
+    250: "T-Mobile Austria",
+    254: "Oi Brazil",
+    255: "Telecom New Zealand",
+    258: "3-Australia",
+    259: "TSTT Trinidad and Tobago",
+    269: "TATA DOCOMO / INDICOM",
+    271: "T-Mobile Croatia / Macedonia",
+    273: "BT Italy",
+    274: "1&1",
+    277: "MTS Mobility",
+    278: "Virgin Mobile",
+    280: "Orange Slovakia",
+    282: "Taiwan Mobile",
+    285: "Orange Austria (ONE)",
+    286: "Vodafone Malta",
+    288: "BASE (JiM)",
+    294: "Cellular South",
+    295: "China Mobile HK",
+    296: "MTS Russia",
+    297: "VimpelCom (Beeline)",
+    298: "Digitel",
+    299: "SK Telecom",
+    300: "Solo (Bell)",
+    301: "Carphone Warehouse",
+    302: "Cable & Wireless UK / LuxGSM / Poste Mobile",
+    303: "Iusacell Mexico",
+    308: "XL Indonesia",
+    309: "Fido Solutions",
+    310: "Wind Italy",
+    315: "Metro PCS",
+    316: "Nextel International - Mexico",
+    317: "Nextel International - Peru",
+    318: "Nextel International - Brazil",
+    319: "Nextel International - Argentina",
+    322: "Vodafone Qatar",
+    324: "Etisalat Misr",
+    326: "Brightpoint Australia",
+    327: "Axis",
+    331: "Bell Mobility",
+    332: "Telus",
+    335: "STC Saudi Arabia",
+    336: "Q-Tel",
+    337: "Phone House France",
+    339: "Phone House Germany",
+    340: "Phone House Netherlands",
+    352: "3-Indonesia",
+    353: "Millicom (TIGO)",
+    369: "3-Italy",
+    370: "Globalive",
+    373: "Digicel",
+    375: "Orange Dominicana",
+    376: "DTAC",
+    377: "IDEA",
+    378: "HK Regional PRD",
+    381: "Virgin Mobile UK",
+    382: "AMX Comcel Colombia",
+    383: "AMX Porta Ecuador",
+    384: "AMX Claro Argentina",
+    385: "AMX Claro Brazil",
+    388: "3-Austria",
+    389: "Boost Mobile",
+    392: "Virgin Mobile",
+    395: "BR Regional PRD",
+    416: "VE Regional PRD",
+    600: "GeoCell / Zain / Ufone / Safaricom / Batelco / DU / ...",
+    601: "Zain Madagascar / Djezzy / Maroc",
+    602: "AzerCell",
+    603: "Gibtel / TMN / Telenor / Orange / ...",
+    604: "Sunrise / Brightpoint",
+    605: "Cosmote Greece",
+    609: "Docomo Pacific / DiGi",
+    610: "AIS Thailand / True Move",
+    611: "Aircel / BSNL / MTNL / TIGO",
+    612: "Antel / Movilnet / Telecom Personal",
+    613: "Brightpoint Singapore"
+  };
+
+  const crcTable = (() => {
+    let c, table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      table[n] = c;
+    }
+    return table;
+  })();
+
+  function crc32(buf) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) crc = crcTable[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function readUInt32BE(bytes, offset) {
+    return ((bytes[offset] << 24) | (bytes[offset+1] << 16) | (bytes[offset+2] << 8) | bytes[offset+3]) >>> 0;
+  }
+
+  function readUInt16LE(bytes, offset) {
+    return (bytes[offset] | (bytes[offset + 1] << 8)) >>> 0;
+  }
+
+  function readUInt16BE(bytes, offset) {
+    return ((bytes[offset] << 8) | bytes[offset + 1]) >>> 0;
+  }
+
+  // Tạo Hex Dump chuẩn (Offset | Hex | ASCII) để soi trực tiếp cấu trúc byte
+  function formatHexDump(bytes, baseOffset = 0) {
+    let lines = [];
+    for (let i = 0; i < bytes.length; i += 16) {
+      let hexPart = "";
+      let asciiPart = "";
+      for (let j = 0; j < 16; j++) {
+        if (i + j < bytes.length) {
+          const b = bytes[i + j];
+          hexPart += b.toString(16).toUpperCase().padStart(2, '0') + " ";
+          asciiPart += (b >= 32 && b <= 126) ? String.fromCharCode(b) : ".";
+        } else {
+          hexPart += "   ";
+        }
+        if (j === 7) hexPart += " ";
+      }
+      const addr = (baseOffset + i).toString(16).toUpperCase().padStart(6, '0');
+      lines.push(`0x${addr}  ${hexPart} |${asciiPart}|`);
+    }
+    return lines.join("\n");
+  }
+
+  // Quét cả chuỗi ASCII chuẩn và chuỗi UTF-16 (xen kẽ 0x00) trong một vùng byte
+  function extractAllStringsFromRegion(slice, baseOffset) {
+    let results = [];
+
+    // 1. Quét ASCII liên tiếp (>= 3 ký tự)
+    let cur = "";
+    let start = 0;
+    for (let i = 0; i < slice.length; i++) {
+      const b = slice[i];
+      if (b >= 32 && b <= 126) {
+        if (!cur) start = i;
+        cur += String.fromCharCode(b);
+      } else {
+        if (cur.length >= 3) {
+          results.push({ offset: baseOffset + start, len: cur.length, text: cur.trim(), encoding: "ASCII" });
+        }
+        cur = "";
+      }
+    }
+    if (cur.length >= 3) {
+      results.push({ offset: baseOffset + start, len: cur.length, text: cur.trim(), encoding: "ASCII" });
+    }
+
+    // 2. Quét UTF-16LE / UTF-16BE (ký tự ASCII xen kẽ byte 0x00)
+    for (let parity of [0, 1]) {
+      let uCur = "";
+      let uStart = 0;
+      for (let i = parity; i + 1 < slice.length; i += 2) {
+        const cByte = slice[i];
+        const zByte = slice[i === parity ? i + 1 : i - 1];
+        if (cByte >= 32 && cByte <= 126 && zByte === 0x00) {
+          if (!uCur) uStart = i;
+          uCur += String.fromCharCode(cByte);
+        } else {
+          if (uCur.length >= 4) {
+            results.push({ offset: baseOffset + uStart, len: uCur.length * 2, text: uCur.trim(), encoding: "UTF-16" });
+          }
+          uCur = "";
+        }
+      }
+      if (uCur.length >= 4) {
+        results.push({ offset: baseOffset + uStart, len: uCur.length * 2, text: uCur.trim(), encoding: "UTF-16" });
+      }
+    }
+
+    return results.filter(r => r.text.length >= 3);
+  }
+
+  // Phân tích cấu trúc VSM bằng cách lấy các bức ảnh PNG làm mỏ neo (Anchor)
+  function analyzeVsmByPngAnchors(bytes, pngList) {
+    let nonPngRegions = [];
+    let cursor = 0;
+
+    for (let i = 0; i < pngList.length; i++) {
+      const p = pngList[i];
+      if (p.start > cursor) {
+        nonPngRegions.push({
+          name: i === 0 ? "Vùng Header (Trước Ảnh PNG #1)" : `Giữa Ảnh #${i} và Ảnh #${i+1}`,
+          start: cursor,
+          end: p.start,
+          data: bytes.subarray(cursor, p.start)
+        });
+      }
+      cursor = p.end;
+    }
+    if (cursor < bytes.length) {
+      nonPngRegions.push({
+        name: "Vùng Footer & Chữ ký (Sau Ảnh PNG cuối)",
+        start: cursor,
+        end: bytes.length,
+        data: bytes.subarray(cursor, bytes.length)
+      });
+    }
+
+    // Bước 1: Kiểm tra xem 2 hoặc 4 byte ngay trước Ảnh PNG #1 lưu độ dài theo chuẩn Little-Endian hay Big-Endian
+    let endian = "LE";
+    let tlvHeaderSize = 4; // Thường là 2 byte Tag + 2 byte Length
+    if (pngList.length > 0 && pngList[0].start >= 4) {
+      const s = pngList[0].start;
+      const len = pngList[0].origLen;
+      const leLen2 = readUInt16LE(bytes, s - 2);
+      const beLen2 = readUInt16BE(bytes, s - 2);
+      const leLen4 = readUInt16LE(bytes, s - 4);
+      const beLen4 = readUInt16BE(bytes, s - 4);
+
+      if (beLen2 === len) { endian = "BE"; }
+      else if (leLen2 === len) { endian = "LE"; }
+      else if (beLen4 === len) { endian = "BE"; }
+      else if (leLen4 === len) { endian = "LE"; }
+    }
+
+    // Bước 2: Quét ngược và quét xuôi trong vùng Header (Trước Ảnh PNG #1) để tìm Mã Vendor ID
+    let detectedVendorCandidates = [];
+    if (nonPngRegions.length > 0 && nonPngRegions[0].start === 0) {
+      const hdr = nonPngRegions[0].data;
+
+      // 2a. Tìm cấu trúc TLV chuẩn của Vendor ID: Tag=1, Length=2 (cả LE và BE)
+      for (let i = 0; i <= hdr.length - 6; i++) {
+        // Little-Endian: 01 00 02 00 [V_LO] [V_HI]
+        if (hdr[i] === 0x01 && hdr[i+1] === 0x00 && hdr[i+2] === 0x02 && hdr[i+3] === 0x00) {
+          const val = readUInt16LE(hdr, i + 4);
+          detectedVendorCandidates.push({ val, offset: i + 4, method: "TLV LE (Tag 0x0001)", priority: 100 });
+        }
+        // Big-Endian: 00 01 00 02 [V_HI] [V_LO]
+        if (hdr[i] === 0x00 && hdr[i+1] === 0x01 && hdr[i+2] === 0x00 && hdr[i+3] === 0x02) {
+          const val = readUInt16BE(hdr, i + 4);
+          detectedVendorCandidates.push({ val, offset: i + 4, method: "TLV BE (Tag 0x0001)", priority: 100 });
+        }
+        // Trường hợp Length=1 byte: 01 00 01 00 [V] hoặc 00 01 00 01 [V]
+        if (hdr[i] === 0x01 && hdr[i+1] === 0x00 && hdr[i+2] === 0x01 && hdr[i+3] === 0x00) {
+          detectedVendorCandidates.push({ val: hdr[i+4], offset: i + 4, method: "TLV LE 1-byte", priority: 95 });
+        }
+        if (hdr[i] === 0x00 && hdr[i+1] === 0x01 && hdr[i+2] === 0x00 && hdr[i+3] === 0x01) {
+          detectedVendorCandidates.push({ val: hdr[i+4], offset: i + 4, method: "TLV BE 1-byte", priority: 95 });
+        }
+      }
+
+      // 2b. Quét tất cả các cặp 16-bit trong vùng Header (trừ 4 byte sát ảnh PNG #1) khớp với mã Vendor BlackBerry (100 -> 600)
+      const limit = Math.max(0, hdr.length - 4);
+      for (let i = 0; i <= limit - 2; i++) {
+        const vLE = readUInt16LE(hdr, i);
+        const vBE = readUInt16BE(hdr, i);
+
+        if (BB_VENDORS[vLE] && vLE >= 100) {
+          detectedVendorCandidates.push({
+            val: vLE,
+            offset: i,
+            method: `Header 16-bit LE @0x${i.toString(16).toUpperCase()}`,
+            priority: endian === "LE" ? 80 : 60
+          });
+        }
+        if (BB_VENDORS[vBE] && vBE >= 100 && vBE !== vLE) {
+          detectedVendorCandidates.push({
+            val: vBE,
+            offset: i,
+            method: `Header 16-bit BE @0x${i.toString(16).toUpperCase()}`,
+            priority: endian === "BE" ? 80 : 60
+          });
+        }
+      }
+    }
+
+    // Bước 3: Quét toàn bộ các vùng ngoài PNG (cả giữa các ảnh và phần Footer sau ảnh cuối) để lấy mọi chuỗi văn bản
+    let allStrings = [];
+    for (const reg of nonPngRegions) {
+      const strs = extractAllStringsFromRegion(reg.data, reg.start);
+      for (const s of strs) {
+        allStrings.push({ ...s, regionName: reg.name });
+      }
+
+      // Ngoài ra trong vùng Footer, quét xem có Tag 0x0001 (Vendor ID đặt ở cuối file) không
+      if (reg.start > 0) {
+        const d = reg.data;
+        for (let i = 0; i <= d.length - 6; i++) {
+          if (d[i] === 0x01 && d[i+1] === 0x00 && d[i+2] === 0x02 && d[i+3] === 0x00) {
+            const val = readUInt16LE(d, i + 4);
+            if (val >= 1 && val <= 999) {
+              detectedVendorCandidates.push({ val, offset: reg.start + i + 4, method: "Footer TLV LE (Tag 0x0001)", priority: 90 });
+            }
+          }
+          if (d[i] === 0x00 && d[i+1] === 0x01 && d[i+2] === 0x00 && d[i+3] === 0x02) {
+            const val = readUInt16BE(d, i + 4);
+            if (val >= 1 && val <= 999) {
+              detectedVendorCandidates.push({ val, offset: reg.start + i + 4, method: "Footer TLV BE (Tag 0x0001)", priority: 90 });
+            }
+          }
+        }
+      }
+    }
+
+    // Sắp xếp chọn ứng viên Vendor ID có độ tin cậy cao nhất
+    detectedVendorCandidates.sort((a, b) => b.priority - a.priority);
+    const bestVendor = detectedVendorCandidates.length > 0 ? detectedVendorCandidates[0] : null;
+
+    // Phân loại chuỗi tìm được thành Tên nhà mạng & Chuỗi dịch vụ/Banner
+    let carrierStrings = [];
+    let domainStrings = [];
+    for (const s of allStrings) {
+      if (s.text.includes(".") && !s.text.includes(" ")) {
+        domainStrings.push(s.text);
+      } else if (/[a-zA-Z]{3,}/.test(s.text)) {
+        carrierStrings.push(s.text);
+      }
+    }
+
+    return {
+      endian,
+      bestVendor,
+      allVendorCandidates: detectedVendorCandidates,
+      carrierStrings,
+      domainStrings,
+      allStrings,
+      nonPngRegions
+    };
+  }
+
+  function padPngToExactLength(pngBytes, targetLength) {
+    const diff = targetLength - pngBytes.length;
+    if (diff === 0) return pngBytes;
+    if (diff < 12) return null;
+
+    const dataLen = diff - 12;
+    const chunk = new Uint8Array(diff);
+    chunk[0] = (dataLen >>> 24) & 0xFF;
+    chunk[1] = (dataLen >>> 16) & 0xFF;
+    chunk[2] = (dataLen >>> 8) & 0xFF;
+    chunk[3] = dataLen & 0xFF;
+    chunk.set([0x74, 0x45, 0x58, 0x74], 4);
+    if (dataLen >= 4) chunk.set([0x70, 0x61, 0x64, 0x00], 8);
+
+    const crc = crc32(chunk.subarray(4, 8 + dataLen));
+    chunk[8 + dataLen] = (crc >>> 24) & 0xFF;
+    chunk[9 + dataLen] = (crc >>> 16) & 0xFF;
+    chunk[10 + dataLen] = (crc >>> 8) & 0xFF;
+    chunk[11 + dataLen] = crc & 0xFF;
+
+    const out = new Uint8Array(targetLength);
+    const iendOffset = pngBytes.length - 12;
+    out.set(pngBytes.subarray(0, iendOffset), 0);
+    out.set(chunk, iendOffset);
+    out.set(pngBytes.subarray(iendOffset), iendOffset + diff);
+    return out;
+  }
+
+  document.getElementById('vsmInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    originalFileName = file.name;
+    originalBytes = new Uint8Array(await file.arrayBuffer());
+    pngEntries = [];
+
+    // 1. Tìm tất cả các ảnh PNG trong file trước để làm điểm neo (Anchor)
+    let i = 0;
+    while (i <= originalBytes.length - 8) {
+      if (pngStart.every((b, idx) => originalBytes[i + idx] === b)) {
+        let endIdx = -1;
+        for (let j = i + 8; j <= originalBytes.length - 8; j++) {
+          if (pngEnd.every((b, idx) => originalBytes[j + idx] === b)) {
+            endIdx = j + 8;
+            break;
+          }
+        }
+        if (endIdx !== -1) {
+          const slice = originalBytes.slice(i, endIdx);
+          const width = readUInt32BE(slice, 16);
+          const height = readUInt32BE(slice, 20);
+          pngEntries.push({
+            index: pngEntries.length + 1,
+            start: i,
+            end: endIdx,
+            origLen: endIdx - i,
+            width,
+            height,
+            currentBytes: slice,
+            modified: false
+          });
+          i = endIdx;
+          continue;
+        }
+      }
+      i++;
+    }
+
+    // 2. Phân tích toàn bộ các phân vùng nằm ngoài ảnh PNG
+    const analysis = analyzeVsmByPngAnchors(originalBytes, pngEntries);
+
+    const vId = analysis.bestVendor ? analysis.bestVendor.val : null;
+    const lookupName = vId !== null && BB_VENDORS[vId] ? BB_VENDORS[vId] : "";
+
+    let vendorHtml = vId !== null
+      ? `<span style="color:#60a5fa;font-size:18px;">${vId}</span> <small style="color:#9ca3af;font-weight:normal;">(Hex: 0x${vId.toString(16).toUpperCase().padStart(4,'0')} — ${analysis.bestVendor.method})</small>`
+      : `<span style="color:#f87171;">Xem bảng Hex Header bên dưới</span>`;
+
+    // Hiển thị các ứng viên Vendor khác nếu có
+    if (analysis.allVendorCandidates.length > 1) {
+      const others = analysis.allVendorCandidates.slice(1, 4)
+        .map(c => `<span class="badge">${c.val} (${BB_VENDORS[c.val] || '0x'+c.val.toString(16)})</span>`).join(" ");
+      vendorHtml += `<div style="margin-top:4px;font-size:11px;color:#9ca3af;">Các giá trị 16-bit khác: ${others}</div>`;
+    }
+
+    let embeddedCarrier = analysis.carrierStrings.length > 0 ? analysis.carrierStrings.join(" | ") : "";
+    let carrierHtml = "";
+    if (embeddedCarrier && lookupName) {
+      carrierHtml = `<span style="color:#4ade80;">${embeddedCarrier}</span><br><small style="color:#93c5fd;font-weight:normal;">Tra theo Vendor ${vId}: ${lookupName}</small>`;
+    } else if (embeddedCarrier) {
+      carrierHtml = `<span style="color:#4ade80;">${embeddedCarrier}</span>`;
+    } else if (lookupName) {
+      carrierHtml = `<span style="color:#4ade80;">${lookupName}</span> <small style="color:#9ca3af;font-weight:normal;">(Tra từ mã Vendor ${vId})</small>`;
+    } else {
+      carrierHtml = `<span style="color:#fbbf24;">Không nhúng chuỗi ASCII (Xem bảng phân vùng bên dưới)</span>`;
+    }
+
+    let domainHtml = analysis.domainStrings.length > 0
+      ? analysis.domainStrings.join(", ")
+      : (analysis.allStrings.length > 0 ? analysis.allStrings.map(s => s.text).join(" | ") : "Không có");
+
+    const grid = document.getElementById('infoGridContent');
+    grid.innerHTML = `
+      <div class="info-box">
+        <div class="label">Mã Vendor ID (Bên trong File)</div>
+        <div class="val">${vendorHtml}</div>
+      </div>
+      <div class="info-box">
+        <div class="label">Nhà mạng / Carrier</div>
+        <div class="val">${carrierHtml}</div>
+      </div>
+      <div class="info-box">
+        <div class="label">Chuỗi Văn bản / APN Nhúng</div>
+        <div class="val" style="color:#fbbf24;">${domainHtml}</div>
+      </div>
+      <div class="info-box">
+        <div class="label">Cấu trúc File (${file.name})</div>
+        <div class="val">${originalBytes.length} bytes <br><small style="color:#9ca3af;font-weight:normal;">Chuẩn độ dài: ${analysis.endian} | ${pngEntries.length} ảnh PNG</small></div>
+      </div>
+    `;
+
+    // 3. Đổ dữ liệu vào bảng chi tiết các vùng ngoài PNG
+    const tbody = document.getElementById('nonPngTableBody');
+    tbody.innerHTML = '';
+    analysis.nonPngRegions.forEach(reg => {
+      const strs = extractAllStringsFromRegion(reg.data, reg.start);
+      const strHtml = strs.length > 0
+        ? `<div>Chuỗi văn bản: ` + strs.map(s => `<code>${s.text}</code> <small>(${s.encoding} @0x${s.offset.toString(16).toUpperCase()})</small>`).join(", ") + `</div>`
+        : "";
+
+      // Giải mã thử các cặp 16-bit đầu tiên nếu là vùng ngắn (như Header hoặc giữa 2 ảnh)
+      let intPreview = "";
+      if (reg.data.length <= 64) {
+        let pairs = [];
+        for (let k = 0; k + 1 < reg.data.length; k += 2) {
+          const u16le = readUInt16LE(reg.data, k);
+          const u16be = readUInt16BE(reg.data, k);
+          const tagNote = BB_VENDORS[u16le] ? ` <b style="color:#4ade80;">[Vendor ${u16le}: ${BB_VENDORS[u16le]}]</b>`
+                        : (BB_VENDORS[u16be] ? ` <b style="color:#4ade80;">[Vendor ${u16be}: ${BB_VENDORS[u16be]}]</b>` : "");
+          pairs.push(`0x${(reg.start + k).toString(16).toUpperCase()}: LE=<b>${u16le}</b> / BE=<b>${u16be}</b> (0x${reg.data[k].toString(16).padStart(2,'0')}${reg.data[k+1].toString(16).padStart(2,'0')})${tagNote}`);
+        }
+        intPreview = `<div style="font-size:12px;color:#cbd5e1;margin-top:4px;">Các cặp 16-bit: <br>${pairs.join(" &nbsp;|&nbsp; ")}</div>`;
+      }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><code>0x${reg.start.toString(16).toUpperCase()} - 0x${reg.end.toString(16).toUpperCase()}</code></td>
+        <td>${reg.data.length} bytes</td>
+        <td><b>${reg.name}</b></td>
+        <td>${strHtml}${intPreview || (strs.length === 0 ? '<span style="color:#9ca3af;">Dữ liệu nhị phân / Chữ ký RSA</span>' : '')}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // 4. Tạo Hex Dump trực quan cho vùng Header và vùng Footer
+    let dumpText = "";
+    for (const reg of analysis.nonPngRegions) {
+      dumpText += `=== ${reg.name} (Offset 0x${reg.start.toString(16).toUpperCase()} - 0x${reg.end.toString(16).toUpperCase()}, ${reg.data.length} bytes) ===\n`;
+      dumpText += formatHexDump(reg.data, reg.start) + "\n\n";
+    }
+    document.getElementById('hexDumpArea').textContent = dumpText.trim();
+
+    document.getElementById('metaPanel').style.display = 'block';
+    document.getElementById('fileInfo').textContent =
+      `Đã phân tích xong ${file.name} — Tìm thấy ${pngEntries.length} ảnh PNG và ${analysis.nonPngRegions.length} vùng dữ liệu.`;
+    document.getElementById('saveBtn').style.display = pngEntries.length ? 'inline-block' : 'none';
+    renderCards();
+  });
+
+  function renderCards() {
+    const container = document.getElementById('cardsContainer');
+    container.innerHTML = '';
+
+    pngEntries.forEach((entry, idx) => {
+      const blob = new Blob([entry.currentBytes], { type: 'image/png' });
+      const url = URL.createObjectURL(blob);
+
+      // Hiển thị 4 byte ngay trước bức ảnh PNG (Tag & Length của ảnh trong VSM)
+      let preBytesHex = "";
+      if (entry.start >= 4) {
+        const b = originalBytes.subarray(entry.start - 4, entry.start);
+        preBytesHex = Array.from(b).map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+      }
+
+      const isExact = entry.currentBytes.length === entry.origLen;
+      const statusHtml = entry.modified
+        ? (isExact
+            ? `<span class="status-ok">Đã thay ảnh (Khớp 100% số byte: ${entry.origLen} B)</span>`
+            : `<span class="status-warn">Đã thay ảnh (Mới: ${entry.currentBytes.length} B / Gốc: ${entry.origLen} B)</span>`)
+        : `Dung lượng gốc: <b>${entry.origLen} bytes</b>`;
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <h3 style="margin-bottom:4px;">Ảnh #${entry.index}</h3>
+        <div style="font-size:12px;color:#93c5fd;margin-bottom:10px;">4 byte trước ảnh (Tag/Len): <code>${preBytesHex}</code></div>
+        <div class="img-preview"><img src="${url}"></div>
+        <div class="meta">
+          Độ phân giải: <b>${entry.width} × ${entry.height} px</b><br>
+          Vị trí byte: 0x${entry.start.toString(16).toUpperCase()} - 0x${entry.end.toString(16).toUpperCase()}<br>
+          ${statusHtml}
+        </div>
+        <div class="card-actions">
+          <a class="btn-label btn-extract" href="${url}" download="${originalFileName}_img_${entry.index}.png">Trích xuất PNG</a>
+          <label class="btn-label">
+            Thay ảnh khác...
+            <input type="file" accept="image/*" class="hidden" onchange="replaceImage(${idx}, this.files[0])">
+          </label>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  window.replaceImage = async (idx, file) => {
+    if (!file) return;
+    const entry = pngEntries[idx];
+    let candidateBytes = new Uint8Array(await file.arrayBuffer());
+
+    const isPng = pngStart.every((b, i) => candidateBytes[i] === b);
+    if (!isPng || candidateBytes.length > entry.origLen - 12) {
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      await new Promise(r => img.onload = r);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = entry.width;
+      canvas.height = entry.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, entry.width, entry.height);
+
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const resizedBytes = new Uint8Array(await blob.arrayBuffer());
+      if (!isPng || resizedBytes.length < candidateBytes.length) {
+        candidateBytes = resizedBytes;
+      }
+    }
+
+    const padded = padPngToExactLength(candidateBytes, entry.origLen);
+    entry.currentBytes = padded ? padded : candidateBytes;
+    entry.modified = true;
+    renderCards();
+  };
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    let chunks = [];
+    let cursor = 0;
+    const workingOrig = new Uint8Array(originalBytes);
+
+    for (const entry of pngEntries) {
+      if (entry.currentBytes.length !== entry.origLen && entry.start >= 4) {
+        const newLen = entry.currentBytes.length;
+        // Kiểm tra cả 2 byte sát ảnh (s-2) và 2 byte trước đó (s-4) để cập nhật đúng trường Length
+        for (const offset of [entry.start - 2, entry.start - 4]) {
+          const b1 = workingOrig[offset];
+          const b2 = workingOrig[offset + 1];
+          if (((b1 << 8) | b2) === entry.origLen && newLen <= 65535) {
+            workingOrig[offset] = (newLen >>> 8) & 0xFF;
+            workingOrig[offset + 1] = newLen & 0xFF;
+            break;
+          } else if (((b2 << 8) | b1) === entry.origLen && newLen <= 65535) {
+            workingOrig[offset] = newLen & 0xFF;
+            workingOrig[offset + 1] = (newLen >>> 8) & 0xFF;
+            break;
+          }
+        }
+      }
+
+      chunks.push(workingOrig.subarray(cursor, entry.start));
+      chunks.push(entry.currentBytes);
+      cursor = entry.end;
+    }
+    chunks.push(workingOrig.subarray(cursor));
+
+    const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+    const outBuffer = new Uint8Array(totalLen);
+    let offset = 0;
+    for (const c of chunks) {
+      outBuffer.set(c, offset);
+      offset += c.length;
+    }
+
+    const blob = new Blob([outBuffer], { type: 'application/octet-stream' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = originalFileName + "_modified";
+    a.click();
+  });
+</script>
+</body>
+</html>

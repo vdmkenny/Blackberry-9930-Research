@@ -579,3 +579,31 @@ over the network per SIM/carrier relationship (OTA channel).
 the _vendorID conditionals read it from the unit, not the SIM.
 
 ---
+
+### 11.1 VSM — the carrier-branding blob (format decoded, corpus acquired)
+
+**Source:** archive.org item `mfi-multi-loader-2.0.1.3` → VSM.7z
+(2,236 carrier-variant blobs, recon/mml/VSM/) + VSMToolkit.html
+(2026 analyzer/editor by Ann Nguyễn — the working reference parser).
+**Layout** (per toolkit's `analyzeVsmByPngAnchors`):
+1. **Header TLV region** — TLVs {u16 tag, u16 len} (per-file LE/BE,
+   auto-detected); **Vendor ID = tag 0x0001, len 2**; text splash
+   TLVs 0x0010 ("Welcome / Bienvenue" carrier greeting), 0x0110
+   (long boot thank-you text), 0x0210 (carrier name) — confirmed in
+   VSM-04790-001 (Rogers AT&T).
+2. **PNG boot logos** — standalone PNGs (magic-scanned 89 50 4E 47
+   … IEND AE 42 60 82), each preceded by a 2-4 B length field.
+   These are the carrier boot-screen images (the "Vodafone logo").
+3. **Footer/signature region** after the last PNG.
+Editing model: `padPngToExactLength` + CRC32 — images swappable
+in-place if padded to the original slot length.
+**Vendor-ID registry** (full table extracted from the toolkit;
+highlights): 100 T-Mobile US · 101 Cingular · 102 AT&T · 103 Nextel
+· 104 Sprint · 105 Verizon · 107 Rogers · 109 Bell · 114 T-Mobile
+DE/AT · 118/120/124/130/132/133/137/138/139/143/148/152/153/161/
+166/167/168/176/188/194/195/197/198/199/222/238/247 = **the
+Vodafone family cluster** · 119 Orange FR · 123 T-Mobile UK ·
+125 O2 UK · 126 Telus · 129 Telefonica ES · 204 China Mobile.
+Cross-referenced against ALX `_vendorID` conditionals (§11).
+**Distribution:** VSM written at factory/final-assembly (the MEP
+flash tier in MML: HHFiles/MEP + HHFiles/VSM path).
