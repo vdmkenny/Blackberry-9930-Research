@@ -661,6 +661,19 @@ BBCFPCOM.dll, BbDevMgr.exe, RIM_MFGAUX.dll); Barry sources (protocol.h,
 m_jvmdebug.cc, packet.h/cc, socket.cc); probes and loop scripts in
 `bb9900-day/`.
 
+**Desktop driver set extracted (Data1.cab → `bb9900-day/desktop-drv/`).**
+`BbDevMgrPs.dll` = COM proxy/stub for **IVSP/IVSPMgr/IVSPConnection/IVSPEvents**
+(the virtual-serial-port API — marshalling only, no implementation). The
+Desktop-build `BbDevMgr.exe` (577 KB, Nov 2011 — newer than MML's) watches SIX
+PIDs: `0004/8004` (normal pair), **`0008/8008` (boot-phase pair — never
+observed on our device), `800A`/`800B` (unpaired special modes — flash/download
+candidates)**. The transition command lives in this binary's VSP implementation
+(the `RIM_VSPLib*` C API); first disassembly passes found PID strings only in
+device-notification registrations — the protocol functions need a systematic
+pass (next session; ~hours, all materials saved). Note `RimUsb.sys`/NT.inf and
+`RimSerial.sys`/inf also extracted — the kernel drivers contain the raw
+endpoint/pipe logic if the service decode stalls.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
