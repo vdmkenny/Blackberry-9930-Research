@@ -1,0 +1,81 @@
+{
+ "ts": "13:43:57",
+ "idProduct": "0x8004",
+ "addr": 4,
+ "manufacturer": "Research In Motion\u0000",
+ "product": "RIM Composite Device",
+ "serial": "96DF1D6F11602DDBA7952E7FA301E763171D5B1E",
+ "configs": [
+  {
+   "cfg": 1,
+   "if": [
+    {
+     "num": 0,
+     "class": 255,
+     "sub": 1,
+     "proto": 255,
+     "eps": [
+      {
+       "addr": "0x81",
+       "attr": 2,
+       "mps": 512
+      },
+      {
+       "addr": "0x1",
+       "attr": 2,
+       "mps": 512
+      },
+      {
+       "addr": "0x82",
+       "attr": 2,
+       "mps": 512
+      },
+      {
+       "addr": "0x2",
+       "attr": 2,
+       "mps": 512
+      },
+      {
+       "addr": "0x83",
+       "attr": 2,
+       "mps": 512
+      },
+      {
+       "addr": "0x3",
+       "attr": 2,
+       "mps": 512
+      },
+      {
+       "addr": "0x84",
+       "attr": 2,
+       "mps": 512
+      },
+      {
+       "addr": "0x4",
+       "attr": 2,
+       "mps": 512
+      }
+     ]
+    },
+    {
+     "num": 1,
+     "class": 8,
+     "sub": 6,
+     "proto": 80,
+     "eps": [
+      {
+       "addr": "0x85",
+       "attr": 2,
+       "mps": 512
+      },
+      {
+       "addr": "0x5",
+       "attr": 2,
+       "mps": 512
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

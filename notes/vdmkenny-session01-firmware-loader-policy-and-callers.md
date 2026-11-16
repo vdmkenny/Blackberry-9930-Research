@@ -528,6 +528,52 @@ Next: OS image hunt for the serial-channel mode table beyond
 path stays a pre-OS state); boot-failure counter route into OSBL download mode;
 parse `0x0c23`/`0x0809` records against the OS handler.
 
+## Part 16 — Device day 1 (cont.): download-mode campaign
+
+**SB_RESET primitive verified.** Channel-layer `SB_COMMAND_RESET (0x03)` (Barry
+`protocol.h` naming) sent raw on EP `0x02` reboots the booted device — proper
+`RESET_REPLY (0000080004ffXXXX)` then clean re-enumeration. Mid-boot resets can
+crash the JVM (observed: white screen **App Error 104**, recovered on second
+boot) — evidence the OS boot-failure path is tickable from software.
+
+**Transit state identified.** Every cold boot transits a brief pre-OS USB state:
+PID `0x0001`, product string "BlackBerry" (no serial), single vendor interface
+255/1/255, bulk pairs `0x81/0x01`+`0x82/0x02` at 64-byte maxpacket
+(`dl-pid0001.json`). OUT traffic is accepted on `0x02` only; `0x01` times out.
+No spontaneous announcement on either IN endpoint. Transit length grows with
+repeated failed boots (1x → 3x per cycle after ~6 software ticks), consistent
+with the OSBL boot-failure counter (`0x19`/`0x1a`) extending its download-listen
+window.
+
+**Probes into transits: no replies yet.** Fired into live windows, all accepted
+on write, zero responses: loader-framed `0x0b ff×8` / `0x10` / `0x12` / echo /
+`F4` / `E4` / `B1` / `D8`; BootROM-framed (`[u32 total][u32 crc][u16 cmd][u16
+seq][fields]`) `F00A`/`F009`; bare CFP magic `59ab797d`. Either the opener is a
+command we haven't guessed or the serving stage needs a session bootstrap.
+
+**Factory tooling chain (downloaded + inspected).** MFI MultiLoader 2.0.1.3
+(archive.org, range-fetched members only): `MML.exe` (.NET) contains
+`ConnectToBootrom`, `BootromTimeout`, `PasswordHash`, `GetRandomPassword`,
+`passwordNuke`, mode string `RIM_JavaLoader` and `RIM_MFGAUX` (manufacturing
+aux mode?), and shells out to **`Loader.exe -u -w{0} deviceinfo`** — Loader.exe
+has a CLI verb dialect ("Patriot" commands) worth enumerating. `BbDevMgr.exe`
+(native) knows only composite PIDs `0004`/`8004` → the reboot-into-BootROM is a
+serial-channel command, not a separate USB identity; its USB protocol delegates
+to a `RIM_VSPLib*` DLL (not yet pulled). Loader.exe help block hunt hit xmllint
+strings (false lead on "free").
+
+**Toolchain breakage (blocker, unresolved).** Ghidra 12.1.3 Java headless
+scripts stopped loading after 13:09 ("class could not be found / Failed to get
+OSGi bundle") — persists across: fresh script dirs, cache nukes, full
+`~/Library/ghidra` reset, JDK swap to homebrew OpenJDK 27. pyghidra (CLI and API
+modes) crashes with JVM SIGBUS `BUS_ADRALN` in CoreFoundation/FSEvents — same
+Temurin 21.0.12.1 JVM. Conclusion: JVM-on-macOS-27.2.1 native bug affecting
+class/bundle file operations. Mitigation: radare2 6.2.6 installed; PE/string
+analysis continues outside Ghidra.
+
+**Live now:** `softloop4` (JL-echo-paced software ticking, transits lengthening)
++ `dl_rotate2` (one candidate opener per transit, 3 s reads).
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)

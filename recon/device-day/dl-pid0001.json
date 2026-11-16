@@ -1,0 +1,43 @@
+{
+ "ts": "13:44:19",
+ "idProduct": "0x1",
+ "addr": 4,
+ "manufacturer": "Research In Motion\u0000",
+ "product": "BlackBerry",
+ "serial": null,
+ "configs": [
+  {
+   "cfg": 1,
+   "if": [
+    {
+     "num": 0,
+     "class": 255,
+     "sub": 1,
+     "proto": 255,
+     "eps": [
+      {
+       "addr": "0x81",
+       "attr": 2,
+       "mps": 64
+      },
+      {
+       "addr": "0x1",
+       "attr": 2,
+       "mps": 64
+      },
+      {
+       "addr": "0x82",
+       "attr": 2,
+       "mps": 64
+      },
+      {
+       "addr": "0x2",
+       "attr": 2,
+       "mps": 64
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
