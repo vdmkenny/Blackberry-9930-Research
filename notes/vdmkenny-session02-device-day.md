@@ -745,3 +745,13 @@ restart the phone remotely, open a real JL session first; raw EP
 writes in desktop mode are dropped.** Also revised: the "delayed
 reset" reading of earlier episodes is wrong at least for this case —
 when a reset appears not to land, it did not land.
+
+**Desktop-mode hang — cause + fix (live confirmed):** an unclean JL
+session teardown (batch-pull crash left the socket open mid-transfer)
+parked the phone's UI in the full-screen PC↔BlackBerry desktop state
+across reboots; the user cannot exit it manually. **Fix (verified):
+re-open a JL session and send the clean close — JL_GOODBYE (0x8d, ack
+0500080064000000) → SB_CLOSE_SOCKET on the socket (reply
+000008000c050002) → broadcast SB_CLOSE_SOCKET (reply
+00000a000dff00030100).** Phone returns to home screen immediately.
+RULE: every JL session ends with this three-packet close, no exceptions.
