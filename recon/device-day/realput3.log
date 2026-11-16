@@ -1,0 +1,11 @@
+base: 72492 dec0ffff
+socket: 5
+== REAL cldc (valid base) (72492B) ==
+   chunk timeout at 8160
+== REAL + dataptr wild (72492B) ==
+   chunk resp 0x00: 0500080000040000
+== REAL + modinfoptr wild (72492B) ==
+   open: noreply
+== REAL + codesize 0 (72492B) ==
+   open: noreply
+clean close done

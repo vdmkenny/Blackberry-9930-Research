@@ -882,3 +882,18 @@ either; the counter-reset model needs refinement.
 finalize codes = full-pipeline validation) → then the mutation ladder
 on the valid base (that reaches the deep parser). Never let a put time
 out mid-flight.
+
+**Real-module PUT: THE 4-CHUNK WALL.** Genuine cldc upload (0x7F8-byte
+chunks): chunks 1-4 ACKed normally (8160 bytes), chunk 5 -> timeout.
+Subsequent opens wedged (known rules). Exactly 4 x 0x7F8 = 8160B —
+round; suspects: (a) device-side receive window ~8KB requiring
+flow-control we are not doing (an interleaved read or explicit
+window-reopen), (b) chunk-size sensitivity (retry with 0x400/0x100
+chunks to see if the wall is byte-based or count-based: if 16 x 0x400
+also stalls at 8160B -> window; if it carries further -> count), (c)
+slow ACK after fill (extend post-chunk-4 wait before declaring
+timeout). NOT a content reject: genuine bytes, and the stall is at a
+buffer boundary, not a parse point. Next fresh boot: wall
+characterization first (chunk-size sweep), then the real-module full
+put with corrected pacing -> signature-stage verdict -> mutation
+ladder.
