@@ -1053,3 +1053,37 @@ the RAMBootImage upload on the RTAS path — FUN_10030eb0's caller).
 **Static-only phase (user directive): phone unplugged, USB
 privileges revoked until everything decodable is decoded and
 reimplemented.**
+
+## Part 34 — Static phase complete: full stack synthesis + exploit audit
+
+**PROTOCOL STACK (all tiers corpus-decoded, reimplemented in
+tools/vdmkenny_rtas_host.py, self-tested):**
+- T1 control @0x0001: SetMode/pwd/ready/startSend/0x0B (LIVE-PROVEN)
+- T2 upload: F-frames [crc][total=0x14+data][seq u16][cmd u16][fields]
+  (FUN_1002d4e0 verbatim); rate-set pre-step (+0x28(5,0,0xe)); chunk
+  0x100; retry status -0x7ffffff9
+- T3 RTAS post-image: [u16 total][u8 cmd][u8 seq][payload][u32 crc]
+  (= session-1 40018fcc device decode); tags 0xD0/0xC8/0xB1...;
+  post-connect metrics interrogation with version gates 0x20000/
+  0x30005/0x30002 (FUN_100198c0) — the secure-flavor read chain
+- T4 OSBL flash: FD/C0/E5/F1/F2/F6 (session 1, cfp_host)
+**ORCHESTRATION (FUN_1001a8d0):** rate-set -> image upload ->
+RTAS handshake (confirms image RUNNING) -> metrics interrogation.
+Image runs FROM the upload (no separate execute cmd on this path —
+F005-execute belongs to the Loader.exe variant).
+**Wire-form open question (single live test):** F-frames raw vs SLIP
+vs SB-wrapped at 0x0001 — with rate-set pre-step never yet sent.
+**EXPLOIT AUDIT (corpus-synthesized):**
+1. FD path = CRC-ONLY (session 1, static-proven): flash mode accepts
+   unsigned images. Reachable via the recovery path itself.
+2. OSBL policy getter +0x1c: one-instruction zero-patch = permanent
+   unsigned acceptance; writable via FD once in flash mode.
+3. Secure flavor = metrics word read post-connect; host-side checks
+   skippable by own tooling (no device-side enforcement on FD path).
+4. JL COD parser: two-pass validation mapped; overflow class PROVEN
+   LIVE (size-mutation corrupted the module store = the 507);
+   heap-grooming ladder queued (fuzzer v3 harness works).
+5. Bootrom control tier: fully speakable, no auth (no password set).
+6. Session-1 parser-underflow sites (0x2c80-0x2d60 window, byte-
+   identical 9900/9930): unaudited against the new tier knowledge —
+   next static target.
