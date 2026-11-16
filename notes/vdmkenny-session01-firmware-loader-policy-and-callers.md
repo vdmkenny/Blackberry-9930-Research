@@ -611,6 +611,56 @@ to `Loader.exe -u -w{0} deviceinfo` (Patriot CLI dialect). Our F007 attempts
 into transits were all write-accepted, never answered — stable download state
 still required.
 
+## Part 18 — Download-mode campaign: verdict and consolidation (device day 1 close)
+
+**Transit characterization (final).** ~35 well-formed openers were delivered into
+live `0x0001` windows across every variant we could derive from ground truth:
+loader-framed (`0x0b/0x10/0x12/echo/F4/E4/B1/D8`), BootROM-framed bare
+(`F00A/F009`, 12/14/16-byte `F007` with field 0/1/0x10/0x0010), and the same
+**SLIP-wrapped** (`0xC0`+escapes, per BBCFPCOM's "Received invalid SLIP frame").
+Writes were accepted (mostly on EP `0x02`; `0x01` rejects) — zero replies, ever.
+Windows ranged 1–8 s, lengthening with failed-boot accumulation, clearing after
+one successful boot. Conclusion: the `0x0001` transit is the boot-time USB
+re-init, not a served protocol state; no reply was ever going to come.
+
+**Counter observations.** OSBL boot-failure counter confirmed live: repeated
+interrupted boots lengthen the download-listen transit (1 s → 3×/cycle ~8 s),
+and a single clean boot resets it. Battery pull mid-progress-bar is the tick;
+SB_RESET mid-boot can crash the JVM (App Error 104) which also counts.
+
+**Reset semantics.** Broadcast `SB_RESET` (target `0x00FF`) reliably reboots a
+booted, sessioned device. It is IGNORED with a pending USB-mode popup, and a
+frozen UI (popup hang after socket-scoped reset) required a battery pull.
+Socket-scoped reset (`jlcmd(sock, 0x03)`) wedged the UI once — do not use.
+`0x93` (undocumented, bare-ACK) + reset → normal reboot: not the loader flag.
+
+**Factory-stack decode (BBCFPCOM.dll / BbDevMgr / MML).** CFP class hierarchy
+(`RIM_CFP::Bootrom/CFP/FileSystemImage/...`); bootrom connect = transport config
+→ `F007` (14-byte lead packet, fields 2 B) → SLIP framing with CRC + sequence
+validation ("Bad sequence number", "Invalid frame (CRC) sent"). Connection
+applies to a device ALREADY in bootrom. The composite-channel command that puts
+a healthy phone there was NOT found: it lives below BBCFPCOM in the
+BbDevMgr/VSP (RDM) layer (`RIM_VSPLibConnect_RDM` et al.), and the VSP DLL is
+not in the MML package (it ships with Desktop Software's driver set — not yet
+extracted). MML's own mode string is `RIM_JavaLoader` — factory CFP rides the
+same JL socket we already hold.
+
+**Next-session entry points (ranked).**
+1. Windows host (any box/VM with real USB): run stock `Loader.exe`/MML against
+   the phone ONCE with a USB sniffer (or our logger on the same VID/PID filter)
+   — captures RIM's own reboot-to-bootrom exchange verbatim. Definitive.
+2. Extract Desktop Software drivers (Data1.cab) → VSP/RDM DLL → decode the
+   reset-to-bootrom command; replay over bb_jl.
+3. OS-side dispatcher: `RIM_JavaLoader` string exists only in the SFI initial
+   image with no literal refs — dispatcher is in record-loaded regions
+   (possibly compressed); needs the record-region images dumped and scanned.
+
+**Session inventory (all pushed).** Notes parts 15–18; raw dumps
+(device-day/*.bin, descriptors, gap-probe table); factory binaries (MML.exe,
+BBCFPCOM.dll, BbDevMgr.exe, RIM_MFGAUX.dll); Barry sources (protocol.h,
+m_jvmdebug.cc, packet.h/cc, socket.cc); probes and loop scripts in
+`bb9900-day/`.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)

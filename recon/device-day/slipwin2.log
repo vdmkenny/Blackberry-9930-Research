@@ -1,0 +1,10 @@
+15:19:03w1 -> SLIP F007-14B: c00e00000072b48d1607f001001000c0
+15:19:10w2 F007-14Bz wr: [Errno 60] Operation timed out
+15:19:11w3 F007-16B0 wr: [Errno 60] Operation timed out
+15:19:13w4 F00A wr: [Errno 60] Operation timed out
+15:19:14w5 F009 wr: [Errno 5] Input/Output Error
+15:20:25w6 -> SLIP F007-14B: c00e000000cb8c5a8b07f006001000c0
+15:20:32w7 F007-14Bz wr: [Errno 60] Operation timed out
+15:20:34w8 F007-16B0 wr: [Errno 60] Operation timed out
+15:20:36w9 F00A wr: [Errno 60] Operation timed out
+15:20:37w10 F009 wr: [Errno 5] Input/Output Error
