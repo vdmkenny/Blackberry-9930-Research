@@ -304,3 +304,31 @@ site @0x100187ca. The oracle's emulation code path is behind the
 option dispatcher.
 **RimUsb.sys:** 123-fn kernel driver; ioctl dispatch decode pending
 (structural, not string-driven).
+
+---
+
+## Addendum C — OSS cross-validation + the on-device install route
+
+**CODExtract (sc0ty, 2011; recon/oss/):** COD header struct matches
+our live-derived layout VERBATIM (flashid/section/vtable/timestamp/
+user_version/fieldref/maxtype+reserved/data_section=0xFFFF/
+module_info=0xFFFF/version/code_size/data_size/flags) — triple-sourced
+now (RIM parser + live fuzzer + independent OSS). COD v5+ variants
+are ZIP-wrapped (0x04034B50); sibling-COD resources {type_ptr,size,
+data_ptr} u16s into the data segment.
+**On-device install route (2026 gist, recon/oss/jad-local-install-\
+gist.md):** the MIDlet installer accepts JADs with
+`RIM-COD-URL: file:///SDCard/...` or `file:///store/home/user/...` —
+LOCAL FILE installs, no desktop/USB. JAD integrity = RIM-COD-SHA1
+per module (transport-level); the CMM court presumably still applies
+at install — but the route is the OTASL pipeline (JL 0x8a-0x8c)
+reached from the device UI, gated by the third-party-downloads
+IT-policy (same policy-bit family as the CMM third-party bit).
+Multi-module apps = sibling CODs (.cod-1..N) with per-file SHA1+size.
+**SFI container (validated round-trip):** header magic 0x59AB797D +
+ARM vectors = the initial image (6,816,632 B on the 9900 SFI);
+record stream from 0x68038c — {u32 dest, u32 len, u16 flags} +
+payload + FF pad; 5,637 records; dest bases 46/49/4a/4c/4d/4e/4f/ff
+(2133/370/1014/28/1043/406/640/3); flags 0x20=data, 0x21=fill
+(zero-payload); tail 17,545,164 B = manifest clusters (session-1
+anchors). rebuild() round-trip IDENTICAL — parser is exact.
