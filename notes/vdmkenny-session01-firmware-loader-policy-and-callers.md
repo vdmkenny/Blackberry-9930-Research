@@ -877,6 +877,50 @@ channel singleton.
 reads at BootROM-shared 0x400001xx — candidates FUN_403f0ca4 (display cfg,
 no), FUN_402df934 TBD); (3) 0x95 param'd.
 
+## Part 24 — Live parameterized 0x89/0x95 + the handshake decoded
+
+**The bb_jl channel open IS the javaloader open, now fully named:** select
+mode → open socket → HELLO → `0x70`+1 byte `\x00` = **loaderDebugMode(false)**
+(the "SET_UNKNOWN1" step). Our live channel has been speaking RIM's exact
+sequence all along.
+
+**Live 0x89 loaderRecoverFlash matrix (booted 7.0.0.585, socket 5):**
+- psize 0 (bare): ack `05000800 0004 0000` (unsupported) — from gap sweep
+- BE-u32 0x00000000: NO reply (ignored)
+- BE-u32 0x00000001: ack `05000800 6400 0000` — status **0x64**, no action
+- BE-u32 0x00000002: ack 0x64, no action
+- BE-u32 0x00000003: NO reply (ignored)
+- BE-u32 0xFFFFFFFF: ack 0x64, no action
+- PID stayed 0x8004 through all — **the command is real, param'd, and
+  declines to act on a healthy OS** (status 0x64 ≈ "nothing to recover").
+  Hypothesis: 0x89 is the engineering recovery entry used when the OS is
+  already flash-broken; the u32 may be a recovery stage/reason and the
+  device gates on internal state.
+
+**Live 0x95 loaderForcePendingUpdates (psize 2):** `00 00` payload → first
+send ack `05000800 0004 0000` (unsupported — framing mismatch), second send
+returned `00000800 0b05 0100` — an 0x0b-tagged packet (SB-layer async/event
+or state message; 0x0b not previously seen on this channel). Needs retest
+with javaloader-exact framing (its psize=2 payload content still to be
+decoded from the binary — the two payload bytes were visible as
+`auStack_7fc[0..1]` setup but values unconfirmed).
+
+**Static (this stretch):** JL service singleton at 0x4781435c via accessor
+FUN_4027701c (ARM MOVimm+MOVT idiom — the "computed addressing" mystery
+solved: constants split across ARM mov/movt, invisible to u32 pool scans);
+9 accessor callers = channel plumbing methods only. JvmOSReset fan-out
+(~17 subsystem re-inits) all take the binary reset type; the three reset
+machines (FUN_402247a4, FUN_401a9aec, FUN_402266e0 bodies) are empty stubs
+in the initial image = runtime-patched / live in record regions — the
+watchdog/PMIC reset hardware path is outside the initial image. JL
+dispatcher table not in thirdimg by pattern (stride-6 hit at 0x46422590
+was Thumb code false positive).
+
+**Next:** (1) decode javaloader's 0x95 payload bytes + resend exact;
+(2) 0x89 u32 semantics — device-side handler still unfound, consider
+record-region images (r49/r4a) as the JL dispatcher home; (3) the 0x0b
+reply deserves a dedicated listen (async channel messages on socket 5?).
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
