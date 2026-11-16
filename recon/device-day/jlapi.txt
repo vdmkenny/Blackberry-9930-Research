@@ -1,0 +1,43 @@
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+00404150 loaderConnect
+00404230 loaderDisconnect
+00404320 FUN_00404320
+00404400 loaderGetModuleHandles
+00404440 loaderGetModuleSiblingHandles
+004049c0 loaderGetModuleGroupHandles
+00405650 loaderDeleteModule
+00405740 loaderDebugMode
+00405810 loaderDeleteAllModules
+004058c0 loaderDeletePersistentStore
+00405970 FUN_00405970
+00405ba0 FUN_00405ba0
+00406060 loaderPurgeOTASLStream
+00406160 loaderSetOTASLState
+00406260 loaderSaveModule
+00406620 FUN_00406620
+00406750 loaderGetEventLogSize
+00406850 loaderGetEventLogEntry
+004069a0 loaderClearEventLog
+00406a50 loaderGetDeviceInfo
+00406c20 loaderGetOSMetrics
+00406d50 loaderGetBootromMetrics
+00406e80 loaderGetModuleInfo
+004070b0 loaderGetModuleDependencies
+00407200 loaderForcePendingUpdates
+00407340 loaderSupportsHotSwap
+00408030 loaderSetTime
+00408110 loaderActivateWAFs
+00408250 loaderDeactivateWAFs
+00408390 loaderResetToFactory
+00408470 loaderDeleteModuleGroup
+00408550 loaderGetModuleGroup
+00408710 loaderPutModuleGroup
+00408900 loaderReplaceModuleGroup
+00408ab0 loaderScreenDump
+00408d30 loaderNvStoreDump
+00408f00 loaderJavaDump
+004090d0 loaderRecoverFlash
+004091d0 loaderLogStackTraces
+Traceback (most recent call last):
+  File "<stdin>", line 24, in <module>
+AttributeError: 'ghidra.program.database.symbol.SymbolManager' object has no attribute 'getSymbolsAt'. Did you mean: 'getSymbols'?

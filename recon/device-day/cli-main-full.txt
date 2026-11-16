@@ -1,0 +1,1111 @@
+
+/* WARNING: Function: __alloca_probe replaced with injection: alloca_probe */
+
+void FUN_00402250(int param_1,uint param_2,undefined4 param_3,int param_4)
+
+{
+  byte bVar1;
+  int iVar2;
+  int iVar3;
+  char *pcVar4;
+  FILE *pFVar5;
+  char *pcVar6;
+  byte *pbVar7;
+  undefined4 *puVar8;
+  undefined4 *puVar9;
+  uint uVar10;
+  uint uVar11;
+  void *pvVar12;
+  tm *_Tm;
+  long lVar13;
+  byte *pbVar14;
+  char cVar15;
+  int iVar16;
+  byte *pbVar17;
+  int *piVar18;
+  bool bVar19;
+  __time64_t _Var20;
+  __time64_t _Var21;
+  longlong lVar22;
+  undefined1 auStack_527c [2];
+  char cStack_527a;
+  char cStack_5279;
+  int *piStack_5278;
+  undefined4 uStack_5274;
+  void *pvStack_5270;
+  uint uStack_526c;
+  uint uStack_5268;
+  undefined4 *puStack_5264;
+  undefined8 uStack_5260;
+  uint uStack_5258;
+  undefined4 uStack_5254;
+  uint auStack_5250 [2];
+  int iStack_5248;
+  int iStack_5244;
+  int iStack_5240;
+  undefined1 uStack_5231;
+  uint uStack_5230;
+  uint auStack_522c [49];
+  uint uStack_5168;
+  undefined1 uStack_5136;
+  char acStack_5130 [40];
+  undefined1 uStack_5108;
+  ushort auStack_5104 [1024];
+  char acStack_4904 [256];
+  byte abStack_4804 [2048];
+  ushort auStack_4004 [4096];
+  undefined1 auStack_2004 [12];
+  ushort auStack_1ff8 [4090];
+  uint local_4;
+  
+  local_4 = DAT_004273cc ^ (uint)auStack_527c;
+  loaderSetDebugCallback(&LAB_00402090);
+  iVar16 = 1;
+  if (1 < param_1) {
+    do {
+      pcVar6 = *(char **)(param_2 + iVar16 * 4);
+      if ((*pcVar6 != '-') && (*pcVar6 != '/')) break;
+      switch(pcVar6[1]) {
+      default:
+        goto switchD_004022be_caseD_0;
+      case 'D':
+      case 'd':
+        iVar2 = _isdigit((int)pcVar6[2]);
+        if (iVar2 == 0) goto switchD_004022be_caseD_0;
+        DAT_004284ec = *(char *)(*(int *)(param_2 + iVar16 * 4) + 2) + -0x30;
+        break;
+      case 'P':
+      case 'p':
+        iVar2 = _isdigit((int)pcVar6[2]);
+        if (iVar2 == 0) goto switchD_004022be_caseD_0;
+        DAT_00427000 = _strtol((char *)(*(int *)(param_2 + iVar16 * 4) + 2),(char **)0x0,0);
+        break;
+      case 'Q':
+      case 'q':
+        DAT_004284e9 = 1;
+        break;
+      case 'U':
+      case 'u':
+        DAT_00427008 = 3;
+        break;
+      case 'W':
+      case 'w':
+        DAT_004284f0 = pcVar6 + 2;
+        break;
+      case 'X':
+      case 'x':
+        loaderSetNoResetMode('\x01');
+      }
+      iVar16 = iVar16 + 1;
+    } while (iVar16 < param_1);
+  }
+  if (iVar16 != param_1) goto LAB_00402349;
+switchD_004022be_caseD_0:
+  FUN_00401010();
+LAB_00402349:
+  FUN_00401760("RIM Wireless Handheld Java Loader\n");
+  FUN_00401760("Copyright 2001-2009 Research In Motion Limited\n");
+  if (DAT_00427000 == 0xffffffff) {
+    DAT_00427000 = (uint)(DAT_00427008 != 3);
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"load");
+  if (iVar2 == 0) {
+    DAT_004284e4 = iVar2;
+    _Var20 = __time64((__time64_t *)0x0);
+    iVar2 = iVar16 + 1;
+    uStack_5260 = CONCAT44((int)((ulonglong)_Var20 >> 0x20),(undefined4 *)uStack_5260);
+    if (iVar2 == param_1) {
+      FUN_00401010();
+    }
+    __splitpath(*(char **)(param_2 + iVar2 * 4),(char *)0x0,(char *)0x0,(char *)0x0,acStack_4904);
+    iVar3 = __stricmp(acStack_4904,".jad");
+    if ((iVar3 == 0) && (iVar16 + 2 < param_1)) {
+      __splitpath(*(char **)(param_2 + 4 + iVar2 * 4),(char *)0x0,(char *)0x0,(char *)0x0,(char *)auStack_5104);
+      iVar16 = __stricmp((char *)auStack_5104,".jad");
+      if (iVar16 == 0) {
+        pcVar6 = "\nOnly one JAD file may be loaded at a time.\n\n";
+      }
+      else {
+        pcVar6 = "\n.jad and other file types can not be loaded at the same time.\n\n";
+      }
+      FUN_00401760(pcVar6);
+      FUN_00401010();
+    }
+    FUN_00402190();
+    iVar16 = __stricmp(acStack_4904,".jad");
+    if (iVar16 == 0) {
+      __splitpath(*(char **)(param_2 + iVar2 * 4),(char *)0x0,(char *)0x0,(char *)&uStack_5230,(char *)0x0);
+      FUN_004018a0("Loading %-30s\n");
+      loaderLoadJADFile(*(char **)(param_2 + iVar2 * 4),'\0',&LAB_00401910);
+      FUN_004020e0();
+    }
+    else {
+      pcVar6 = *(char **)(param_2 + iVar2 * 4);
+      pcVar4 = pcVar6;
+      do {
+        cVar15 = *pcVar4;
+        pcVar4 = pcVar4 + 1;
+      } while (cVar15 != '\0');
+      if ((pcVar4 == pcVar6 + 1) || (*pcVar6 != '@')) {
+        for (; iVar2 < param_1; iVar2 = iVar2 + 1) {
+          __splitpath(*(char **)(param_2 + iVar2 * 4),(char *)0x0,(char *)0x0,(char *)&uStack_5230,(char *)0x0);
+          FUN_004018a0("Loading %-30s");
+          loaderLoadModule(*(undefined4 *)(param_2 + iVar2 * 4),'\0',&LAB_00401910);
+          FUN_004020e0();
+        }
+      }
+      else {
+        pFVar5 = (FILE *)FUN_0040e2fb();
+        pFVar5 = _freopen((char *)(*(int *)(param_2 + iVar2 * 4) + 1),"r",pFVar5);
+        if (pFVar5 == (FILE *)0x0) {
+          FUN_00401010();
+        }
+        pcVar6 = _fgets((char *)auStack_5104,0x104,pFVar5);
+        while (pcVar6 != (char *)0x0) {
+          pcVar6 = _strchr((char *)auStack_5104,10);
+          if (pcVar6 != (char *)0x0) {
+            pcVar6 = _strchr((char *)auStack_5104,10);
+            *pcVar6 = '\0';
+          }
+          pcVar6 = _strchr((char *)auStack_5104,0xd);
+          if (pcVar6 != (char *)0x0) {
+            pcVar6 = _strchr((char *)auStack_5104,0xd);
+            *pcVar6 = '\0';
+          }
+          __splitpath((char *)auStack_5104,(char *)0x0,(char *)0x0,(char *)&uStack_5230,(char *)0x0);
+          FUN_004018a0("Loading %-30s");
+          loaderLoadModule(auStack_5104,'\0',&LAB_00401910);
+          FUN_004020e0();
+          pcVar6 = _fgets((char *)auStack_5104,0x104,pFVar5);
+        }
+      }
+    }
+    _Var21 = __time64((__time64_t *)0x0);
+    if (_Var21 != CONCAT44(uStack_5260._4_4_,(int)_Var20)) {
+      lVar22 = _Var21 - CONCAT44(uStack_5260._4_4_,(int)_Var20);
+      __alldiv(DAT_004284e4 * 8,DAT_004284e4 * 8 >> 0x1f,(uint)lVar22,(uint)((ulonglong)lVar22 >> 0x20));
+      FUN_00401760("%d bytes sent at ~%d bps\n");
+    }
+    goto LAB_004034fa;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"save");
+  if (iVar2 == 0) {
+    iVar2 = iVar16 + 1;
+    if (iVar2 == param_1) {
+      FUN_00401010();
+    }
+    FUN_00402190();
+    iVar3 = __stricmp(*(char **)(param_2 + iVar2 * 4),"-g");
+    if (iVar3 == 0) {
+      if (iVar16 + 2 == param_1) {
+        FUN_00401010();
+      }
+      FUN_004018a0("Saving group %-30s ");
+      loaderSaveGroup(*(undefined **)(param_2 + (iVar16 + 2) * 4));
+      FUN_004020e0();
+    }
+    else {
+      __splitpath(*(char **)(param_2 + iVar2 * 4),(char *)0x0,(char *)0x0,(char *)0x0,(char *)auStack_5104);
+      iVar16 = __stricmp((char *)auStack_5104,".jad");
+      if (iVar16 != 0) goto joined_r0x00402725;
+      FUN_004018a0("Saving %-30s");
+      loaderSaveJADFile(*(char **)(param_2 + iVar2 * 4),&LAB_00401910);
+      FUN_004020e0();
+    }
+    goto LAB_004034fa;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"dir");
+  if (iVar2 == 0) {
+    iVar16 = iVar16 + 1;
+    piStack_5278 = (int *)((uint)piStack_5278 & 0xffffff00);
+    cStack_527a = '\0';
+    uStack_5274._0_2_ = (ushort)uStack_5274 & 0xff;
+    cStack_5279 = '\0';
+    uStack_5274 = (uint)(ushort)uStack_5274;
+    if (param_1 <= iVar16) goto LAB_00402a9d;
+    goto LAB_00402850;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"wipe");
+  if (iVar2 == 0) {
+    FUN_00402190();
+    iVar16 = iVar16 + 1;
+    if (iVar16 < param_1) {
+      iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"-f");
+      if (iVar2 == 0) {
+        puVar9 = (undefined4 *)loaderDeletePersistentStore();
+      }
+      else {
+        iVar16 = __stricmp(*(char **)(param_2 + iVar16 * 4),"-a");
+        if (iVar16 != 0) goto LAB_004034fa;
+        puVar9 = (undefined4 *)loaderDeleteAllModules();
+      }
+    }
+    else {
+      uVar10 = loaderDeletePersistentStore();
+      uVar11 = loaderDeleteAllModules();
+      puVar9 = (undefined4 *)(uVar10 | uVar11);
+    }
+    if (puVar9 == (undefined4 *)0x0) goto LAB_004034fa;
+    if (puVar9 != (undefined4 *)0x1f) goto LAB_0040294c;
+    FUN_00401760("Pending\n");
+    goto LAB_004034fa;
+  }
+  uVar10 = __stricmp(*(char **)(param_2 + iVar16 * 4),"info");
+  if (uVar10 == 0) {
+    uStack_5230 = uVar10;
+    _memset(auStack_522c,0,0xd8);
+    cStack_5279 = '\0';
+    uStack_5274 = uStack_5274 & 0xff;
+    cStack_527a = '\0';
+    goto joined_r0x00402eb3;
+  }
+  uVar10 = __stricmp(*(char **)(param_2 + iVar16 * 4),"siblinginfo");
+  if (uVar10 == 0) {
+    uStack_5268 = uVar10;
+    FUN_00401740((wchar_t *)"Name                                           Sibling?  Num Siblings  Hash                                      Offset     Length\n");
+    FUN_00401740((wchar_t *)"---------------------------------------------  --------  ------------  ----------------------------------------  ---------  ---------\n");
+    iVar16 = iVar16 + 1;
+    if (param_1 <= iVar16) goto LAB_00403385;
+    piStack_5278 = (int *)(param_2 + iVar16 * 4);
+    goto LAB_00403170;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"deviceinfo");
+  if (iVar2 == 0) {
+    FUN_00402190();
+    iVar16 = loaderGetDeviceInfo(auStack_5250);
+    if (iVar16 == 0) {
+      FUN_00401740((wchar_t *)"Hardware Id:     0x%x\n");
+      FUN_00401740((wchar_t *)"PIN:             0x%x\n");
+      FUN_00401740((wchar_t *)"OS Version:      0x%x\n");
+      FUN_00401740((wchar_t *)"VM Version:      0x%x\n");
+      FUN_00401740((wchar_t *)"Radio ID:        0x%x\n");
+      FUN_00401740((wchar_t *)"Vendor ID:       %d\n");
+      FUN_00401740((wchar_t *)"Active WAFs:     0x%x\n");
+    }
+    iVar16 = loaderGetOSMetrics(auStack_5104,0x400,(uint *)&piStack_5278);
+    if (iVar16 == 0) {
+      FUN_00401740((wchar_t *)"OS Metrics: ");
+      piVar18 = (int *)0x0;
+      if (piStack_5278 != (int *)0x0) {
+        do {
+          FUN_00401740((wchar_t *)"0x%x ");
+          piVar18 = (int *)((int)piVar18 + 1);
+        } while (piVar18 < piStack_5278);
+      }
+      FUN_00401740(L"\n");
+    }
+    iVar16 = loaderGetBootromMetrics(auStack_5104,0x400,(uint *)&piStack_5278);
+    if (iVar16 == 0) {
+      FUN_00401740((wchar_t *)"Bootrom Metrics: ");
+      piVar18 = (int *)0x0;
+      if (piStack_5278 != (int *)0x0) {
+        do {
+          FUN_00401740((wchar_t *)"0x%x ");
+          piVar18 = (int *)((int)piVar18 + 1);
+        } while (piVar18 < piStack_5278);
+      }
+      FUN_00401740(L"\n");
+    }
+    goto LAB_004034fa;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"erase");
+  if (iVar2 == 0) {
+    piStack_5278 = (int *)((uint)piStack_5278 & 0xffffff00);
+    cStack_527a = '\0';
+    while ((iVar16 = iVar16 + 1, iVar16 < param_1 && (pcVar6 = *(char **)(param_2 + iVar16 * 4), *pcVar6 == '-'))) {
+      switch(pcVar6[1]) {
+      case 'F':
+      case 'f':
+        piStack_5278._1_3_ = (undefined3)((uint)piStack_5278 >> 8);
+        piStack_5278 = (int *)CONCAT31(piStack_5278._1_3_,1);
+        break;
+      case 'G':
+      case 'g':
+        cStack_527a = '\x01';
+      }
+    }
+    if (iVar16 == param_1) {
+      FUN_00401010();
+    }
+    FUN_00402190();
+    if (cStack_527a == '\0') {
+      __splitpath(*(char **)(param_2 + iVar16 * 4),(char *)0x0,(char *)0x0,(char *)0x0,(char *)auStack_5104);
+      iVar2 = __stricmp((char *)auStack_5104,".jad");
+      piVar18 = piStack_5278;
+      if (iVar2 == 0) {
+        FUN_004018a0("Erasing %-30s");
+        loaderDeleteJADFile(*(char **)(param_2 + iVar16 * 4),(char)piStack_5278);
+        FUN_004020e0();
+      }
+      else {
+        for (; iVar16 < param_1; iVar16 = iVar16 + 1) {
+          pbVar7 = (byte *)_strrchr(*(char **)(param_2 + iVar16 * 4),0x2e);
+          if (pbVar7 != (byte *)0x0) {
+            pbVar17 = &DAT_0042293c;
+            pbVar14 = pbVar7;
+            do {
+              bVar1 = *pbVar14;
+              bVar19 = bVar1 < *pbVar17;
+              if (bVar1 != *pbVar17) {
+LAB_00403670:
+                iVar2 = (1 - (uint)bVar19) - (uint)(bVar19 != 0);
+                goto LAB_00403675;
+              }
+              if (bVar1 == 0) break;
+              bVar1 = pbVar14[1];
+              bVar19 = bVar1 < pbVar17[1];
+              if (bVar1 != pbVar17[1]) goto LAB_00403670;
+              pbVar14 = pbVar14 + 2;
+              pbVar17 = pbVar17 + 2;
+            } while (bVar1 != 0);
+            iVar2 = 0;
+LAB_00403675:
+            if (iVar2 == 0) {
+              *pbVar7 = 0;
+            }
+          }
+          FUN_004018a0("Erasing %-30s ");
+          iVar2 = loaderGetModuleHandle(*(char **)(param_2 + iVar16 * 4));
+          if (iVar2 == 0) {
+            loaderDeleteModule(puStack_5264,(char)piVar18);
+          }
+          FUN_004020e0();
+        }
+      }
+    }
+    else {
+      FUN_004018a0("Erasing group %-30s ");
+      loaderDeleteGroup((char)*(undefined4 *)(param_2 + iVar16 * 4));
+      FUN_004020e0();
+    }
+    goto LAB_00403e89;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"eventlog");
+  if (iVar2 == 0) {
+    FUN_00402190();
+    loaderGetEventLogSize(&pvStack_5270);
+    FUN_00402160();
+    pvVar12 = (void *)0x0;
+    if (pvStack_5270 != (void *)0x0) {
+      do {
+        loaderGetEventLogEntry(pvVar12,auStack_5104);
+        FUN_00402160();
+        pcVar6 = _strstr((char *)auStack_5104,"time:");
+        if (pcVar6 == (char *)0x0) {
+          FUN_00401740(L"猥\n瘭");
+        }
+        else {
+          pcVar6[5] = '\0';
+          FUN_00401740(L"猥 楴敭:");
+          cVar15 = pcVar6[7];
+          pcVar6 = pcVar6 + 7;
+          lVar22 = 0;
+          while( true ) {
+            uVar10 = (uint)((ulonglong)lVar22 >> 0x20);
+            if (cVar15 == ' ') break;
+            lVar22 = __allmul((uint)lVar22,uVar10,0x10,0);
+            iVar2 = (int)cVar15;
+            iVar16 = iVar2 + -0x30;
+            switch(iVar2) {
+            case 0x30:
+            case 0x31:
+            case 0x32:
+            case 0x33:
+            case 0x34:
+            case 0x35:
+            case 0x36:
+            case 0x37:
+            case 0x38:
+            case 0x39:
+              break;
+            default:
+              goto switchD_00403794_caseD_3a;
+            case 0x41:
+            case 0x42:
+            case 0x43:
+            case 0x44:
+            case 0x45:
+            case 0x46:
+              iVar16 = iVar2 + -0x37;
+              break;
+            case 0x61:
+            case 0x62:
+            case 99:
+            case 100:
+            case 0x65:
+            case 0x66:
+              iVar16 = iVar2 + -0x57;
+            }
+            lVar22 = lVar22 + iVar16;
+switchD_00403794_caseD_3a:
+            cVar15 = pcVar6[1];
+            pcVar6 = pcVar6 + 1;
+          }
+          uStack_5260 = __alldiv((uint)lVar22,uVar10,1000,0);
+          _Tm = __localtime64(&uStack_5260);
+          _asctime(_Tm);
+          FUN_00401740((wchar_t *)"%.24s %s\n");
+        }
+        pvVar12 = (void *)((int)pvVar12 + 1);
+      } while (pvVar12 < pvStack_5270);
+    }
+    goto LAB_00403e89;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"cleareventlog");
+  if (iVar2 == 0) {
+    FUN_00402190();
+    loaderClearEventLog();
+    FUN_00402160();
+    goto LAB_00403e89;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"resettofactory");
+  if (iVar2 == 0) {
+    FUN_00402190();
+    loaderResetToFactory();
+    FUN_00402160();
+    goto LAB_00403e89;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"debugmode");
+  if (iVar2 == 0) {
+    FUN_00402190();
+    goto LAB_00403e89;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"settime");
+  if (iVar2 == 0) {
+    if (iVar16 + 1 < param_1) {
+      lVar13 = _strtol(*(char **)(param_2 + (iVar16 + 1) * 4),(char **)0x0,0);
+      _printf("%d\n",lVar13,lVar13 >> 0x1f);
+    }
+    else {
+      _Var20 = __time64((__time64_t *)0x0);
+      lVar13 = (long)_Var20;
+      uStack_5260 = CONCAT44((int)((ulonglong)_Var20 >> 0x20),(undefined4 *)uStack_5260);
+    }
+    FUN_00402190();
+    loaderSetTime(lVar13);
+    FUN_00402160();
+    goto LAB_00403e89;
+  }
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"radio");
+  if (iVar2 != 0) {
+    iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"enum");
+    if (iVar2 == 0) {
+      loaderEnumerateDevices((int)auStack_5104,(IID *)0xff,&pvStack_5270);
+      FUN_00402160();
+      puVar9 = (undefined4 *)0x0;
+      if (puStack_5264 != (undefined4 *)0x0) {
+        do {
+          FUN_00401740((wchar_t *)"0x%x\n");
+          puVar9 = (undefined4 *)((int)puVar9 + 1);
+        } while (puVar9 < puStack_5264);
+      }
+      goto LAB_00403e8e;
+    }
+    iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"groupinfo");
+    if (iVar2 == 0) {
+      uStack_526c = uStack_526c & 0xffffff00;
+      if ((iVar16 + 1 < param_1) && (iVar2 = __stricmp(*(char **)(param_2 + 4 + iVar16 * 4),"-h"), iVar2 == 0)) {
+        uStack_526c = CONCAT31(uStack_526c._1_3_,1);
+        iVar16 = iVar16 + 1;
+      }
+      FUN_00402190();
+      FUN_00401740((wchar_t *)"---------------------------------------------  ---------------  --------  ------------------------\n");
+      uVar10 = uStack_526c;
+      iVar16 = iVar16 + 1;
+      if (iVar16 == param_1) {
+        loaderGetModuleGroupHandles(auStack_2004);
+        FUN_00402160();
+        uVar10 = uStack_526c;
+        if (0 < (int)piStack_5278) {
+          iVar16 = 0;
+          do {
+            loaderGetModuleGroup((uint)auStack_1ff8[iVar16],&puStack_5264);
+            FUN_00402160();
+            FUN_00401b40((char)uVar10);
+            (**(code **)*puStack_5264)();
+            FUN_00401740((wchar_t *)"---------------------------------------------  ---------------  --------  ------------------------\n");
+            iVar16 = iVar16 + 1;
+          } while (iVar16 < (int)uStack_526c);
+        }
+      }
+      else if (iVar16 < param_1) {
+        do {
+          loaderGetModuleGroupHandle();
+          FUN_00402160();
+          loaderGetModuleGroup(uStack_5258,&puStack_5264);
+          FUN_00402160();
+          FUN_00401b40((char)uVar10);
+          (**(code **)*puStack_5264)();
+          FUN_00401740((wchar_t *)"---------------------------------------------  ---------------  --------  ------------------------\n");
+          iVar16 = iVar16 + 1;
+        } while (iVar16 < param_4);
+      }
+      goto LAB_00403e89;
+    }
+    iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"creategroup");
+    if (iVar2 == 0) {
+      if (iVar16 + 1 == param_1) {
+        FUN_00401010();
+      }
+      FUN_00402190();
+      loaderCreateModuleGroup(*(char **)(param_2 + (iVar16 + 1) * 4),0,&piStack_5278);
+      FUN_00402160();
+      if (iVar16 + 2 < param_1) {
+        (**(code **)(*piStack_5278 + 0x28))(0);
+        for (iVar16 = iVar16 + 3; iVar16 < param_1; iVar16 = iVar16 + 1) {
+          pcVar6 = _strchr(*(char **)(param_2 + iVar16 * 4),0x3d);
+          if (pcVar6 == (char *)0x0) {
+            (**(code **)(*piStack_5278 + 0x10))();
+          }
+          else {
+            *pcVar6 = '\0';
+            (**(code **)(*piStack_5278 + 0x4c))(*(undefined4 *)(param_2 + iVar16 * 4));
+          }
+        }
+      }
+      loaderPutModuleGroup((int)piStack_5278);
+      FUN_00402160();
+      (**(code **)*piStack_5278)();
+      goto LAB_00403e89;
+    }
+    iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"deletegroup");
+    if (iVar2 == 0) {
+      iVar16 = iVar16 + 1;
+      if (iVar16 == param_1) {
+        FUN_00401010();
+      }
+      FUN_00402190();
+      for (; iVar16 < param_1; iVar16 = iVar16 + 1) {
+        FUN_004018a0("Deleting %-30s ");
+        iVar2 = loaderGetModuleGroupHandle();
+        if (iVar2 == 0) {
+          loaderDeleteModuleGroup(puStack_5264);
+        }
+        FUN_004020e0();
+      }
+      goto LAB_00403e89;
+    }
+    iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"screenshot");
+    if (iVar2 != 0) {
+      iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"recoverflash");
+      if (iVar2 != 0) {
+        iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"logstacktraces");
+        if (iVar2 == 0) {
+          FUN_00402190();
+          loaderLogStackTraces();
+          FUN_00402160();
+          goto LAB_00403e89;
+        }
+        iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"forcePendingUpdates");
+        if (iVar2 != 0) goto LAB_00403e4e;
+        FUN_00402190();
+        puVar9 = (undefined4 *)loaderForcePendingUpdates(auStack_5104);
+        if (puVar9 == (undefined4 *)0x17) {
+          pcVar6 = "Error: not supported\n";
+          goto LAB_00403e81;
+        }
+        if (puVar9 == (undefined4 *)0x0) goto LAB_00403e89;
+        goto LAB_00402953;
+      }
+      if (iVar16 + 1 == param_1) {
+        FUN_00401010();
+      }
+      lVar13 = _strtol(*(char **)(param_2 + (iVar16 + 1) * 4),(char **)0x0,0);
+      FUN_00402190();
+      loaderRecoverFlash(lVar13);
+      FUN_00402160();
+      goto LAB_00403e89;
+    }
+    pvVar12 = _malloc(0x100000);
+    iVar2 = iVar16 + 1;
+    pcVar6 = "active";
+    if (iVar2 == param_1) {
+      FUN_00401010();
+    }
+    if (iVar2 < param_1 + -1) {
+      pcVar6 = *(char **)(param_2 + iVar2 * 4);
+      iVar2 = iVar16 + 2;
+    }
+    FUN_00402190();
+    FUN_004018a0("Retrieving screen (%s) data... ");
+    iVar16 = loaderScreenDump(pcVar6,auStack_5250,pvVar12,0x100000,&LAB_00401910);
+    FUN_004020e0();
+    FUN_004020b0();
+    if (iVar16 == 0) {
+      FUN_00401740((wchar_t *)"Screen type:     %d\n");
+      FUN_00401740((wchar_t *)"Screen width:    %d\n");
+      FUN_00401740((wchar_t *)"Screen height:   %d\n");
+      FUN_00401740((wchar_t *)"Screen depth:    %d\n");
+      if (iStack_5240 == 1) {
+        uVar10 = FUN_00401ec0(*(undefined4 *)(param_2 + iVar2 * 4),(int)pvVar12,iStack_5248);
+        cVar15 = (char)uVar10;
+      }
+      else {
+        uVar10 = FUN_00401fb0(*(undefined4 *)(param_2 + iVar2 * 4),(int)pvVar12,iStack_5244);
+        cVar15 = (char)uVar10;
+      }
+      if (cVar15 != '\0') {
+        FUN_00401740((wchar_t *)"%s created\n");
+        _free(pvVar12);
+        goto LAB_00403e8e;
+      }
+      FUN_00401760("Error: unable to write %s\n");
+    }
+    _free(pvVar12);
+    goto LAB_00403e8e;
+  }
+  iVar16 = iVar16 + 1;
+  if (iVar16 == param_1) {
+    FUN_00401010();
+  }
+  cStack_527a = '\0';
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"on");
+  if (iVar2 == 0) {
+    cVar15 = '\x01';
+  }
+  else {
+    iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"off");
+    cVar15 = cStack_527a;
+    if (iVar2 != 0) goto switchD_004022be_caseD_0;
+  }
+  FUN_00402190();
+  if (cVar15 == '\0') {
+    loaderDeactivateWAFs(0xffffffff);
+    FUN_00402160();
+  }
+  else {
+    loaderActivateWAFs(0xffffffff);
+    FUN_00402160();
+  }
+  goto LAB_00403e89;
+joined_r0x00402725:
+  if (param_1 <= iVar2) goto LAB_004034fa;
+  FUN_004018a0("Saving %-30s");
+  _strncpy((char *)&uStack_5230,*(char **)(param_2 + iVar2 * 4),0xfb);
+  uStack_5136 = 0;
+  pbVar7 = (byte *)_strrchr(*(char **)(param_2 + iVar2 * 4),0x2e);
+  if (pbVar7 == (byte *)0x0) {
+LAB_0040279f:
+    puVar9 = (undefined4 *)&uStack_5231;
+    do {
+      puVar8 = puVar9;
+      puVar9 = (undefined4 *)((int)puVar8 + 1);
+    } while (*(char *)((int)puVar8 + 1) != '\0');
+    *(undefined4 *)((int)puVar8 + 1) = 0x646f632e;
+    *(undefined1 *)((int)puVar8 + 5) = 0;
+  }
+  else {
+    pbVar17 = &DAT_0042293c;
+    pbVar14 = pbVar7;
+    do {
+      bVar1 = *pbVar14;
+      bVar19 = bVar1 < *pbVar17;
+      if (bVar1 != *pbVar17) {
+LAB_00402792:
+        iVar16 = (1 - (uint)bVar19) - (uint)(bVar19 != 0);
+        goto LAB_00402797;
+      }
+      if (bVar1 == 0) break;
+      bVar1 = pbVar14[1];
+      bVar19 = bVar1 < pbVar17[1];
+      if (bVar1 != pbVar17[1]) goto LAB_00402792;
+      pbVar14 = pbVar14 + 2;
+      pbVar17 = pbVar17 + 2;
+    } while (bVar1 != 0);
+    iVar16 = 0;
+LAB_00402797:
+    if (iVar16 != 0) goto LAB_0040279f;
+    *pbVar7 = 0;
+  }
+  puVar9 = (undefined4 *)loaderGetModuleHandle(*(char **)(param_2 + iVar2 * 4));
+  if (puVar9 != (undefined4 *)0x0) {
+    if (puVar9 != (undefined4 *)0x1f) goto LAB_0040294c;
+    FUN_00401760("Pending\n");
+  }
+  loaderSaveModule((int)pvStack_5270,(undefined1  [4])&uStack_5230,&LAB_00401910);
+  FUN_004020e0();
+  iVar2 = iVar2 + 1;
+  goto joined_r0x00402725;
+LAB_00402850:
+  do {
+    iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"-d");
+    if (iVar2 == 0) {
+      piStack_5278 = (int *)CONCAT31(piStack_5278._1_3_,1);
+    }
+    else {
+      iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"-s");
+      if (iVar2 == 0) {
+        cStack_527a = '\x01';
+      }
+      else {
+        iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"-p");
+        if (iVar2 == 0) {
+          uStack_5274._0_2_ = CONCAT11(1,(undefined1)uStack_5274);
+        }
+        else {
+          iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"-g");
+          if (iVar2 == 0) {
+            uStack_5274._0_3_ = CONCAT12(1,(ushort)uStack_5274);
+          }
+          else {
+            iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"-1");
+            if (iVar2 == 0) {
+              cStack_5279 = '\x01';
+            }
+            else {
+              iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"-v");
+              if (iVar2 != 0) {
+                if (uStack_5274._2_1_ != '\0') goto LAB_0040290d;
+                FUN_00401010();
+                goto LAB_00402973;
+              }
+              uStack_5274 = CONCAT13(1,(undefined3)uStack_5274);
+            }
+          }
+        }
+      }
+    }
+    iVar16 = iVar16 + 1;
+  } while (iVar16 < param_1);
+  if (uStack_5274._2_1_ == '\0') {
+LAB_00402a9d:
+    FUN_00402190();
+    puVar9 = (undefined4 *)loaderGetModuleHandles(auStack_4004);
+    puStack_5264 = puVar9;
+    if (puVar9 != (undefined4 *)0x0) {
+      if (puVar9 != (undefined4 *)0x1f) {
+LAB_0040294c:
+        FUN_00401970(puVar9);
+LAB_00402953:
+        FUN_00401760("Error: %s\n");
+                    /* WARNING: Subroutine does not return */
+        _exit((int)puVar9);
+      }
+      FUN_00401760("Pending\n");
+    }
+    if (cStack_5279 == '\0') {
+      FUN_00401740((wchar_t *)"Name                                           Version          Size      Created\n");
+      FUN_00401740((wchar_t *)"---------------------------------------------  ---------------  --------  ------------------------\n");
+    }
+    uStack_5268 = 0;
+    if (0 < (int)pvStack_5270) {
+      cVar15 = uStack_5274._3_1_;
+      do {
+        uVar10 = uStack_5268;
+        if (cStack_527a == '\0') {
+          iVar16 = loaderGetModuleInfo((uint)auStack_4004[uStack_5268],&uStack_5230,'\x01');
+          if (iVar16 != 0) {
+            FUN_00401970(puStack_5264);
+            pcVar6 = "Error: %s\n";
+LAB_00402d12:
+            FUN_00401740((wchar_t *)pcVar6);
+            goto LAB_00402d1f;
+          }
+          if ((uStack_5274._1_1_ == '\0') || ((uStack_5168 & 4) != 0)) {
+            uStack_5260 = (ulonglong)auStack_522c[0];
+            if (cVar15 == '\0') {
+              if (cStack_5279 != '\0') {
+                pcVar6 = "猥\n瘭";
+                goto LAB_00402d12;
+              }
+              FID_conflict___wctime64(&uStack_5260);
+              FUN_00401740((wchar_t *)"%-45s  %-15s  %-8d  %s");
+            }
+            else {
+              FID_conflict___wctime64(&uStack_5260);
+              FUN_00401740((wchar_t *)"%d %-45s  %-15s  %-8d  %d  %s");
+            }
+            goto LAB_00402d1f;
+          }
+        }
+        else {
+          iVar16 = loaderGetModuleSiblingHandles((uint)auStack_4004[uStack_5268],(int)auStack_5104,0x400,&uStack_526c);
+          if ((iVar16 == 0) && (iVar16 = 0, 0 < (int)uStack_526c)) {
+            do {
+              iVar2 = loaderGetModuleInfo((uint)auStack_5104[iVar16],&uStack_5230,'\0');
+              if ((iVar2 == 0) && ((uStack_5274._1_1_ == '\0' || ((uStack_5168 & 4) != 0)))) {
+                uStack_5258 = auStack_522c[0];
+                uStack_5254 = 0;
+                if (cVar15 == '\0') {
+                  if (cStack_5279 == '\0') {
+                    FID_conflict___wctime64((__time64_t *)&uStack_5258);
+                    FUN_00401740((wchar_t *)"%-45s  %-15s  %-8d  %s");
+                  }
+                  else {
+                    FUN_00401740(L"猥\n瘭");
+                  }
+                }
+                else {
+                  FID_conflict___wctime64((__time64_t *)&uStack_5258);
+                  FUN_00401740((wchar_t *)"%d %-45s  %-15s  %-8d  %d  %s");
+                }
+              }
+              iVar16 = iVar16 + 1;
+            } while (iVar16 < (int)uStack_526c);
+          }
+LAB_00402d1f:
+          uVar10 = uStack_5268;
+          if (((char)piStack_5278 != '\0') && (iVar16 = loaderGetModuleDependencies((uint)auStack_4004[uStack_5268],abStack_4804), uVar10 = uStack_5268, iVar16 == 0)) {
+            pbVar7 = abStack_4804;
+            FUN_00401740((wchar_t *)"Depends on:\n");
+            if (abStack_4804[0] == 0) {
+              FUN_00401740((wchar_t *)"            \n");
+              uVar10 = uStack_5268;
+            }
+            else {
+              do {
+                FUN_00401740((wchar_t *)"            %s\n");
+                pcVar6 = _strchr((char *)pbVar7,0);
+                pbVar7 = (byte *)(pcVar6 + 1);
+                uVar10 = uStack_5268;
+              } while (*pbVar7 != 0);
+            }
+          }
+        }
+        uStack_5268 = uVar10 + 1;
+      } while ((int)uStack_5268 < (int)pvStack_5270);
+    }
+    if (cStack_5279 == '\0') {
+      FUN_00401740((wchar_t *)"---------------------------------------------  ---------------  --------  ------------------------\n");
+      FUN_00401740((wchar_t *)"%d modules; %d bytes total\n");
+    }
+  }
+  else {
+LAB_0040290d:
+    FUN_00402190();
+    FUN_00401740((wchar_t *)"---------------------------------------------\n");
+    if (iVar16 == param_1) {
+      puVar9 = (undefined4 *)loaderGetModuleGroupHandles(auStack_2004);
+      if (puVar9 != (undefined4 *)0x0) {
+        if (puVar9 != (undefined4 *)0x1f) goto LAB_0040294c;
+LAB_00402973:
+        FUN_00401760("Pending\n");
+      }
+      iVar16 = 0;
+      if (0 < (int)uStack_5268) {
+        do {
+          iVar2 = loaderGetModuleGroup((uint)auStack_1ff8[iVar16],&uStack_5260);
+          if (iVar2 != 0) {
+            if (iVar2 != 0x1f) {
+LAB_004029ee:
+              FUN_00401970(iVar2);
+              FUN_00401760("Error: %s\n");
+                    /* WARNING: Subroutine does not return */
+              _exit(iVar2);
+            }
+            FUN_00401760("Pending\n");
+          }
+          FUN_00401d40();
+          (**(code **)*(undefined4 *)uStack_5260)();
+          FUN_00401740((wchar_t *)"---------------------------------------------\n");
+          iVar16 = iVar16 + 1;
+        } while (iVar16 < uStack_5260._4_4_);
+      }
+    }
+    else if (iVar16 < param_1) {
+      do {
+        iVar2 = loaderGetModuleGroupHandle();
+        if (iVar2 != 0) {
+          if (iVar2 != 0x1f) goto LAB_004029ee;
+          FUN_00401760("Pending\n");
+        }
+        iVar2 = loaderGetModuleGroup(uStack_526c,&uStack_5260);
+        if (iVar2 != 0) {
+          if (iVar2 != 0x1f) goto LAB_004029ee;
+          FUN_00401760("Pending\n");
+        }
+        FUN_00401d40();
+        (**(code **)*(undefined4 *)uStack_5260)();
+        FUN_00401740((wchar_t *)"---------------------------------------------\n");
+        iVar16 = iVar16 + 1;
+      } while (iVar16 < param_4);
+    }
+  }
+LAB_004034fa:
+  if (DAT_004284e8 != '\0') {
+    loaderDisconnect();
+    FUN_00401760("Disconnected\n");
+    DAT_004284e8 = '\0';
+  }
+  goto LAB_00403e8e;
+joined_r0x00402eb3:
+  iVar16 = iVar16 + 1;
+  if (param_1 <= iVar16) goto LAB_00402f10;
+  _printf("猥\n瘭");
+  pcVar6 = *(char **)(param_2 + iVar16 * 4);
+  if (*pcVar6 != '-') goto LAB_00402f10;
+  switch(pcVar6[1]) {
+  case '1':
+    cStack_527a = '\x01';
+    break;
+  case 'D':
+  case 'd':
+    uStack_5274._0_3_ = CONCAT12(1,(ushort)uStack_5274);
+    break;
+  case 'P':
+  case 'p':
+    uStack_5274 = CONCAT13(1,(undefined3)uStack_5274);
+    break;
+  case 'S':
+  case 's':
+    cStack_5279 = '\x01';
+    break;
+  case 'V':
+  case 'v':
+    uStack_5274._0_2_ = CONCAT11(1,(undefined1)uStack_5274);
+  }
+  goto joined_r0x00402eb3;
+LAB_00402f10:
+  if (iVar16 == param_1) {
+    FUN_00401010();
+  }
+  if (uStack_5274._1_1_ == '\0') {
+    if (cStack_527a == '\0') {
+      FUN_00401740((wchar_t *)"Name                                           Version          Size      Created\n");
+      pcVar6 = "---------------------------------------------  ---------------  --------  ------------------------\n";
+      goto LAB_00402f45;
+    }
+  }
+  else {
+    FUN_00401740((wchar_t *)"Name                                           Version          Code      Data      Literal Data  Classes  Size      Flags  Created\n");
+    pcVar6 = "---------------------------------------------  ---------------  --------  --------  ------------  -------  --------  -----  ------------------------\n";
+LAB_00402f45:
+    FUN_00401740((wchar_t *)pcVar6);
+  }
+  for (; iVar16 < param_1; iVar16 = iVar16 + 1) {
+    iVar2 = loaderGetFileInfo(*(undefined4 *)(param_2 + iVar16 * 4),(int *)&uStack_5230);
+    if (iVar2 == 0) {
+      if ((uStack_5274._3_1_ == '\0') || ((uStack_5168 & 4) != 0)) {
+        uStack_5260 = (ulonglong)auStack_522c[0];
+        FID_conflict___wctime64(&uStack_5260);
+        if (uStack_5274._1_1_ == '\0') {
+          FUN_00401740((wchar_t *)"%-45s  %-15s  %-8d  %s");
+        }
+        else {
+          FUN_00401740((wchar_t *)"%-45s  %-15s  %-8d  %-8d  %-12d  %-7d  %-8d  %-5d  %s");
+        }
+        goto LAB_0040302a;
+      }
+    }
+    else {
+      FUN_00401970(iVar2);
+      FUN_00401740((wchar_t *)"%-45s  %s\n");
+LAB_0040302a:
+      if ((uStack_5274._2_1_ != '\0') && (iVar2 = loaderGetFileDependencies(*(undefined4 *)(param_2 + iVar16 * 4),abStack_4804,0x800), iVar2 == 0)) {
+        pbVar7 = abStack_4804;
+        FUN_00401740((wchar_t *)"Depends on:\n");
+        if (abStack_4804[0] == 0) {
+          FUN_00401740((wchar_t *)"            \n");
+        }
+        else {
+          do {
+            FUN_00401740((wchar_t *)"            %s\n");
+            pcVar6 = _strchr((char *)pbVar7,0);
+            pbVar7 = (byte *)(pcVar6 + 1);
+          } while (*pbVar7 != 0);
+        }
+      }
+      if ((cStack_5279 != '\0') && (iVar2 = loaderGetFileSiblings(*(undefined4 *)(param_2 + iVar16 * 4),abStack_4804,0x800), iVar2 == 0)) {
+        pbVar7 = abStack_4804;
+        FUN_00401740((wchar_t *)"Siblings:\n");
+        if (abStack_4804[0] == 0) {
+          FUN_00401740((wchar_t *)"            \n");
+        }
+        else {
+          do {
+            FUN_00401740((wchar_t *)"            %s\n");
+            pcVar6 = _strchr((char *)pbVar7,0);
+            pbVar7 = (byte *)(pcVar6 + 1);
+          } while (*pbVar7 != 0);
+        }
+      }
+    }
+  }
+  FUN_00401740((wchar_t *)"---------------------------------------------  ---------------  --------  ------------------------\n");
+  goto LAB_00403e8e;
+LAB_00403385:
+  FUN_00401740((wchar_t *)"---------------------------------------------  --------  ------------  ----------------------------------------  ---------  ---------\n");
+  goto LAB_00403e8e;
+LAB_00403e4e:
+  iVar2 = __stricmp(*(char **)(param_2 + iVar16 * 4),"supportsHotSwap");
+  if (iVar2 == 0) goto code_r0x00403e67;
+  goto switchD_004022be_caseD_0;
+code_r0x00403e67:
+  FUN_00402190();
+  iVar16 = loaderSupportsHotSwap();
+  if (iVar16 == 0) {
+    pcVar6 = "HotSwap: YES\n";
+  }
+  else {
+    pcVar6 = "HotSwap: NO\n";
+  }
+LAB_00403e81:
+  FUN_00401760(pcVar6);
+LAB_00403e89:
+  FUN_004020b0();
+  goto LAB_00403e8e;
+  while( true ) {
+    iVar2 = *piVar18;
+    if (cStack_527a == '\0') {
+      iVar2 = loaderGetModuleHash(iVar2,auStack_5250);
+      if (iVar2 != 0) goto LAB_00403385;
+      iVar2 = 0;
+      pcVar6 = acStack_5130;
+      do {
+        _sprintf(pcVar6,"%02x");
+        iVar2 = iVar2 + 1;
+        pcVar6 = pcVar6 + 2;
+      } while (iVar2 < 0x14);
+      uStack_5108 = 0;
+      FUN_00401740((wchar_t *)"%-45s  %-8s  %-12s  %s\n");
+    }
+    else {
+      iVar2 = loaderGetNumSiblings(iVar2,(int *)&uStack_5268);
+      if (iVar2 != 0) goto LAB_00403385;
+      pvVar12 = (void *)FUN_0040f3a5(-(uint)((int)((ulonglong)uStack_5268 * 0x1c >> 0x20) != 0) | (uint)((ulonglong)uStack_5268 * 0x1c));
+      pvStack_5270 = pvVar12;
+      iVar2 = loaderGetAllSiblingInfo(*piVar18,(int)pvVar12,uStack_5268);
+      if (iVar2 != 0) {
+        FUN_0040f330(pvVar12);
+        goto LAB_00403385;
+      }
+      FUN_00401740((wchar_t *)"%-45s  %-8s  %-12d  %s\n");
+      uStack_526c = 0;
+      if (0 < (int)uStack_5268) {
+        do {
+          iVar2 = 0;
+          pcVar6 = acStack_5130;
+          do {
+            _sprintf(pcVar6,"%02x");
+            uVar10 = uStack_526c;
+            iVar2 = iVar2 + 1;
+            pcVar6 = pcVar6 + 2;
+          } while (iVar2 < 0x14);
+          uStack_5108 = 0;
+          if (uStack_526c == 0) {
+            _sprintf((char *)auStack_5104,"   %s");
+          }
+          else {
+            _sprintf((char *)auStack_5104,"   %s-%d",*piStack_5278);
+          }
+          FUN_00401740((wchar_t *)"%-45s  %-8s  %-12s  %40s  %-9d  %-9d\n");
+          uStack_526c = uVar10 + 1;
+        } while ((int)uStack_526c < (int)uStack_5268);
+      }
+      FUN_0040f330(pvStack_5270);
+    }
+    piStack_5278 = piStack_5278 + 1;
+    iVar16 = iVar16 + 1;
+    if (param_1 <= iVar16) break;
+LAB_00403170:
+    piVar18 = piStack_5278;
+    iVar2 = loaderIsSibling(*piStack_5278,&cStack_527a);
+    if (iVar2 != 0) goto LAB_00403385;
+  }
+  FUN_00401740((wchar_t *)"---------------------------------------------  --------  ------------  ----------------------------------------  ---------  ---------\n");
+LAB_00403e8e:
+  uStack_5274 = 0x403ea2;
+  __security_check_cookie(param_2 ^ (uint)&pvStack_5270);
+  return;
+}
+

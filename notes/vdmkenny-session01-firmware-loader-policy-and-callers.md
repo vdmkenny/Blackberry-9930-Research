@@ -836,6 +836,47 @@ numbers (FUN_4605c33a's line args map to source files) or via the JVM
 bridge message format (`bridge connection ... to jvm` family), then walk to
 the JVM service command handlers and the flash-reboot command.
 
+## Part 23 — javaloader.exe symbols: the complete RIM loader API map
+
+**javaloader.exe (BBSAK, 161 KB, 2009-era) carries full function symbols**
+(Ghidra project `jloader`, 39 channel-user functions named). The complete
+RIM JavaLoader wire API, from RIM's own linked code:
+
+- loaderConnect / loaderDisconnect (0x8d) / FUN_00404320
+- 0x6d loaderGetModuleHandles; 0x82 loaderGetModuleGroupHandles (= the
+  live 184-byte table!) & loaderReplaceModuleGroup; loaderGetModuleSiblingHandles
+- loaderDeleteModule / loaderDeleteAllModules / loaderDeletePersistentStore
+- 0x68 = file/data transfer chunk (send + receive paths); 0x7a = transfer
+  ABORT (context-gated — bare 0x7a → device error 0x71 "wrong context")
+- header byte 1 / 0x11 on the transfer open block = final-chunk flag
+- **loaderDebugMode = 0x70, psize 1, payload bool** (CLI `-u`?; payload
+  `param!=0`) — the "SET_UNKNOWN1" of session 25
+- **loaderResetToFactory = 0x91 psize 0** (confirms exclusion)
+- **loaderRecoverFlash = 0x89, psize 4, payload BIG-ENDIAN u32**
+  (serializer FUN_0040b2c0: >>24,>>16,>>8,>>0); CLI verb takes a numeric
+  arg passed straight through (`_strtol`) — semantics device-side.
+  Live bare 0x89 → ack 0500080000040000 (unsupported) = psize-gated;
+  the param'd form is the REAL command.
+- **loaderForcePendingUpdates = 0x95, psize 2** — above the probed range
+- loaderGetEventLogSize/Entry, loaderClearEventLog, loaderGetDeviceInfo,
+  loaderGetOSMetrics, loaderGetBootromMetrics, loaderGetModuleInfo/
+  Dependencies, loaderSetTime, loaderActivateWAFs/Deactivate, loaderSave/
+  LoadModule(+JAD), loaderScreenDump, loaderNvStoreDump, loaderJavaDump,
+  loaderLogStackTraces, loaderPutModuleGroup, loaderPurgeOTASLStream,
+  loaderSetOTASLState, loaderSupportsHotSwap, loaderSetNoResetMode
+  (CLI `-x` sets it true — the no-reset knob, finally located)
+
+**Frame format (definitive, host side):**
+`[cmd u8][unk u8][psize u16 LE][payload psize bytes]` sent via channel
+object vtable+0x34 (send) / +0x2c (recv) / +0x18 (lock) — DAT_0042867c =
+channel singleton.
+
+**Next:** (1) live `0x89` + BE-u32 params (candidate u32s: 0,1,2 from CLI
+-D digit? actually strtol-free-form) — THE download-mode entry candidate;
+(2) device-side 0x89 handler in native2 (dispatcher anchored via metrics
+reads at BootROM-shared 0x400001xx — candidates FUN_403f0ca4 (display cfg,
+no), FUN_402df934 TBD); (3) 0x95 param'd.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
