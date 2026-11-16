@@ -1,0 +1,255 @@
+# BBOS7 Flash & USB Protocol — Complete Reference
+
+**Project:** stanw47/Blackberry-9930-Research (vdmkenny sessions 1–2)
+**Scope:** BlackBerry Bold 9900 (MSM8655, BBOS 7.0.0.585) — all USB
+protocol tiers from connector to flash, as reverse-engineered from RIM's
+own binaries (BBCFPCOM.dll, Loader-2012.exe, javaloader.exe, Jvm.dll,
+BbDevMgr.exe, loader-9900-2012.bin, the device OSBL at 0x40005ef4) plus
+open-source ground truth (Sachesi, bb-usbdl, Barry).
+**Status legend:** ✅ live-proven · 🔓 decompile-verified · 📖 OSS-verified ·
+❓ static gap (see Gap Register)
+
+---
+
+## 1. Architecture — six worlds on one connector
+
+```
+USB ─┬─ PID 0x0001  BootROM (battery-out; control + upload + RTAS)
+     ├─ PID 0x0004  post-load state (dead-battery screen, no battery)
+     ├─ PID 0x100E  transient loader window (observed once)
+     └─ PID 0x8004  Composite OS device: SB channel world
+                       (JL socket 5, JVMDebug 6, Desktop 7, Bypass 8)
+Flash-mode PIDs 0x8008/0x800A/0x800B — never entered (day-1 map)
+```
+
+Every world has its own framing; three frame formats recur
+(cross-verified host+device side):
+
+| Format | Layout | Where |
+|---|---|---|
+| **F-frame** | `[crc u32][total u32][seq u16][cmd u16][fields]`, crc=reflected-complement over total..end | serial/COM sendrecv tier (BBCFPCOM FUN_1002c760/1002d4e0) 🔓 |
+| **RTAS** | `[u16 total][u8 cmd][u8 seq][payload][u32 crc32]`, crc over header+payload | BootImage tier (FUN_10039090) = device OSBL send path 0x40018fcc 🔓 |
+| **Control** | `[u16 type=0][u16 size][u8 cmd][u8 mode][u16 pktid][data]` | BootROM control (Sachesi boot.cpp) 📖✅ |
+
+**Universal rule (proven at four tiers):** the device interleaves async
+packets (0x13 seq-sync, 0x0b socket-close) with replies; an unread full
+IN queue blocks the device's OUT processing. **Drain before every write.**
+
+---
+
+## 2. BootROM control protocol (PID 0x0001) — ✅ live-proven end to end
+
+Entry: **battery out + USB in** — device parks indefinitely (📖 Sachesi,
+✅ observed). One control session per enumeration (soft-wedge otherwise;
+physical replug resets).
+
+| cmd | name | reply | notes |
+|---|---|---|---|
+| 0x01 | Ping | 0x02 | 📖; wedges some flows on 9900 (session07) |
+| 0x03 | Reboot | 0x04 | 📖 |
+| 0x05 | GetVariable | 0x06 | var 2 = device info (PIN, build, HW IDs) 📖 |
+| 0x07 | SetMode | 0x08 / 0x09 | mode string 16B+\x01: 0 RIM REINIT, 1 RIM-BootLoader, 2 RIM-RAMLoader, 3 RIM UPL, 4 BootNUKE 📖✅ |
+| 0x0A | GetPasswordInfo | 0x10 (none set) / 0x0E challenge | size-8 reply = no password ✅ |
+| 0x0B | **LoadTransferredData** | 0x0C / 0x0D | **commits+runs everything streamed since startSend** ✅ (empty load → boots fallback) |
+| 0x0F | SendPassword | 0x10 | SHA-512 iterated challenge (📖 Sachesi) |
+| 0x11 | *Unkn1* | 0x12 | ❓ never probed — undocumented |
+| 0x13 | ReadyForDataTransfer (device→host) | — | must be READ; flow signal ✅ |
+
+**The upload flow (static synthesis, part 35):**
+SetMode(1) → GetPasswordInfo → read ready 0x13 → `startSend` (the 16
+magic bytes `01 00 10 00 7b 09 2b 96 0c 00 00 00 00 00 01 f0` 📖) →
+info burst (drain fully) → **raw image bytes streamed on EP 0x02** →
+0x0B → 0x0C → image runs. Validated live to the 0x0C commit ✅.
+
+---
+
+## 3. RTAS / BootImage tier (post-load) — 🔓
+
+Frames in RTAS format (session-1 device decode). Reply classification by
+**tag byte** (frame byte 2 of reply):
+
+| tag | meaning |
+|---|---|
+| 0x1F | timeout — retry (≤3, Sleep 300) |
+| 0x0F | CRC error on host |
+| 0x2E `'.'` | security failure on device |
+| 0x2D `'-'` | USB driver lacks RTAS |
+| 0xB5 | bugdisp log packet |
+| 0xD0 | **Connected to BootImage** (handshake success) |
+| 0xC8 | flash-ID data |
+| 0xC9 | MemCfgTable data |
+| 0x15 +04 | command not supported |
+
+**Command set (FUN_10039090 first arg):**
+`0xB1` GET_FLASH_ID · `0xD9` GET_MEMCFGTABLE · `0xB2` `0xD1` `0xD2`
+`0xD3` `0xD8` `0xE1` = SVN / OS / Kernel / Installer / DSP-OS / App
+metrics retrievals. Post-connect handshake sequence: FUN_10030eb0 (rate
+config via +0x28 ladder, 1382400-bps class with slow fallbacks) →
+send/recv loop → tag 0xD0.
+
+**Reply success pattern (F-frame tier, applies family-wide):** reply cmd
+= request+0xF000 echo, status `6`, `0x80000000`. Retry status
+`-0x7ffffff9`.
+
+---
+
+## 4. F-frame sendrecv tier (serial/COM world) — 🔓
+
+Builders verified against FUN_1002d4e0 (F004 loop) and FUN_1002c910
+(F001):
+
+- `F001` RetrieveBootromMetrics (total 0x0c) — first command after connect
+- `F002` (FUN_1002ca30) · `F006` PASSWORD (FUN_1002cb40) · `F008` NukeDevice · `F009` setup{base,total} · `F004` chunk{addr,len,data} total=0x14+data, chunk 0x100 · `F00A` verify (total 0x0c) · `F005` execute{base} (total 0x10)
+- Upload retry ladder 10×; on RAM-image rate mismatch: `"RAM image load
+  at 1,382,400 bps may have failed due to cabling issues"`
+
+**Where this tier runs on Windows:** BBCFPCOM → COM (BbDevMgr usbser) →
+SB ChannelPackets. On raw USB at 0x0001 the equivalent rides... ❓
+(gap: whether F001 is accepted raw/SLIP post-handshake — never tested
+with the rate-set pre-step).
+
+---
+
+## 5. OSBL flash command set (loader runtime, RTAS-framed) — 🔓 session 1
+
+From the 9900 OSBL download loop @ 0x40005ef4 (device side, byte-exact
+builders in tools/vdmkenny_cfp_host.py):
+
+| cmd | name | layout |
+|---|---|---|
+| 0xFD | program block | {block, offset, data, reserved} |
+| 0xC0 | complete | flush/verify flags |
+| 0xE5 | read | {block, length} |
+| 0xF1 | table→intervals | – |
+| 0xF2 | reshape | {type_sel, new_span} |
+| 0xF6 | table→19a1 | – |
+| 0xF3 | table query · 0xF4 component count · 0xF5 component get | |
+| 0xEE · 0xDC · 0xE4 · 0xEB · 0xDA · 0xAF · 0xB3 · 0xE0 · **0xE8** · 0xEF | *undocumented tail* — builders exist, semantics partially mapped (E8 = persistent-table write; EF = exit) ❓ |
+
+**Device-side gates (session 1, statically proven):** memory-read 0x12
+triple-gated (session flag + `b8000958` fuse shadow + range); **FD path
+= CRC-ONLY** — no signature verification in download mode; OSBL policy
+getter (9930 `[0x45d32e20]+0x1c`) returning zero skips ALL download-mode
+signature checks — one-instruction patch = permanent unsigned
+acceptance, writable via the FD path itself.
+
+---
+
+## 6. The SB/composite world (PID 0x8004) — ✅ extensively live-proven
+
+SB packet: `[u16 socket][u16 size=len+8][u8 cmd][u8 target][u8 unk][u8 seq][data]`
+(BbDevMgr builder 0x411c9b = our bb_jl pkt() — byte-exact 🔓✅).
+
+**Mode arbiter:** per-mode named sockets — RIM_JavaLoader 5,
+RIM_JVMDebug 6, RIM Desktop 7, **RIM Bypass 8** (ChannelPacket mode,
+max 0x3FFC — the loader channel 📖). Lock reply 09ff names the holder;
+arbitration is per-mode (JVMDebug granted while JL locked ✅).
+
+**JavaLoader dispatcher (Jvm.dll FUN_1011fef0, complete):** 0x66 baud,
+0x67 install-open(unk=1, BE-u32 len), 0x68 chunks/final-verdict,
+0x69/0x7b delete-module, 0x6a delete-all, 0x6d handles, 0x7e/0x7d module
+info, 0x71 device-info, 0x72 CLOSE_AND_RESET, 0x78/0x79 metrics,
+0x7c time, 0x82 groups, 0x87 screen-dump, 0x89 RECOVER_FLASH (repair
+cmd, no mode entry), 0x8a–0x8c OTASL, 0x8d close (0x64 clean/0x78
+reset-required), 0x8e stack traces, 0x91 factory reset, 0x95
+force-pending-updates.
+
+**Install pipeline (live-proven end-to-end, parts 31):** open → chunks
+(0x7F8 max, two-frame, **background reader mandatory**) → final chunk
+carries the verdict: `0x64` accept · `0x6f` signature reject · `0x68`
+header reject · `0x6a` alloc-fail · `0x0004` overflow-guard. Two-pass
+validation (door alloc-check + finalize consistency). ~2–3 puts per boot.
+
+**CMM signature court (FUN_10054a40 + FUN_100574a0):** module type 8;
+policy 0x18/0x74 bit 3; three signers — key-id 0x33 (pubkey @Jvm.dll
+0x104b6c90), "RBA" (0x104b6eb0), "CTPC" (0x104b6da0), 0x80-byte keys
+in-binary; third-party fallback = policy bit 1 (IT-policy). Header
+sentinels: data_ptr/modinfo_ptr = 0xFFFFFFFF (layout computed, finite
+wild values rejected at the door).
+
+**JVMDebug:** crash primitive (malformed SB 0x00 kills USB for the
+boot; phone keeps running) ✅; commands need attach ❓.
+
+---
+
+## 7. BbDevMgr service + driver layer — 🔓 (part 20) + ❓ ioctls
+
+COM classes IVSP/IVSPMgr/IVSPConnection; handshake: SB 0x01 echo w/
+QPC timestamp → 0x05 attr ladder → 0x1b (version-gated) → BbUsbDevice
+channel opens. Password: SB 0x0f + 0x44-byte HCRYPTKEY blob.
+BbUsbDevice writes via overlapped WriteFile to `\\.\{SetupAPI}\MAIN` +
+**ioctl cluster 0x222038/3c/44/48/4e/54 (RimUsb.sys)** ❓ — semantics
+never decoded; the layer BELOW every Windows-side protocol.
+
+---
+
+## 8. Security architecture (consolidated)
+
+1. **BootROM (mask ROM):** verifies the uploaded loader image (L3
+   question — scope unknown ❓); password gate = SHA-512 challenge,
+   absent on retail ✅.
+2. **Load layer (BBCFPCOM):** address-range check only (device-supplied
+   ranges, table stride 0x2c, +0x1c) 🔓. No signature.
+3. **OSBL download mode:** FD = CRC-only; policy getter +0x1c zero-skip 🔓.
+4. **CMM install:** three-key RSA court + two policy bits 🔓 (pubkeys in-binary).
+5. **Secure flavor:** metrics word read post-connect (version ladder
+   0x20000/0x30002/0x30005/0x3000b/0x3000e); source hypothesis =
+   BootROM-hello/fuse (part 11) ❓; host-side consumers skippable
+   (Loader.exe caller-flag "Skipping OS Signature verification as
+   requested be caller" 🔓).
+
+---
+
+## 9. Exploit investigation (full static)
+
+### E1 — Loader parser underflow (audited to the byte, part 36) 🔓
+`ramloader_parse_stored_components` (0x40002af8), called via
+0x31f0→0x2eb4 during **F4/F5 flash commands**: persistent-table type
+0x24 entries; trailer length bounds reject >0x690 and truncate >0x230
+but **never reject 0–3**; 0x40002d50 computes len−4 unconditionally →
+lengths 0–3 wrap to 0xFFFFFFFC..0xFFFFFFFF → CRC32 over ~4 GB from
+stack outward = unbounded over-read in the loader's RAM.
+**Entry:** unauthenticated persistent write (E8/F-command, session 1)
+→ type-0x24 entry len≤3 → any F4/F5. **Impact:** read/crash primitive
+inside the loader; signature-bypass linkage unproven. **Defensive
+fix:** reject len<4.
+
+### E2 — FD CRC-only path (session 1, static-proof) 🔓
+Download-mode flash accepts CRC-valid unsigned images; combined with
+the policy-getter one-instruction zero-patch (also FD-writable) =
+permanent unsigned acceptance. Gated on reaching flash mode (=
+the recovery path itself).
+
+### E3 — JL COD parser (live-proven overflow class) ✅
+Two-pass validation mapped (part 31); size-mutation (code_size shrunk,
+full payload appended) overflows the allocation — **fired live,
+corrupted the module store (the 507)**. Heap-grooming ladder designed
+(fuzzer v3 works). Signature covers code+data sections (0x6f on flips).
+
+### E4 — Undocumented surfaces (hunt status)
+- Loader cmd tail EE/DC/E4/EB/DA/AF/B3/E0/EF: builders only ❓
+- BootROM 0x11/0x12: never probed ❓
+- JL 0x8e/0x93 bare-ACK, 0x95 untested ✅(partial)
+- RimUsb.sys ioctls ❓ · RIM_MFGAUX.dll ❓(decoding)
+- fledge9900.dll BootROM emulation (RIM_MSM8K_BOOTROM_BINDING) —
+  device-behavior oracle, not yet mined ❓
+
+---
+
+## 10. Gap Register (with decompile anchors)
+
+| # | gap | anchor |
+|---|---|---|
+| 1 | BootROM verify scope (does it hash stage 1?) | session-1 L3; bootrom.bin inaccessible (mask ROM) |
+| 2 | F-frame acceptance on raw USB post-rate-set | FUN_1001a7f0 sequence vs. ep-matrix negatives |
+| 3 | RTAS upload command set on USB (is there one beyond raw-stream?) | FUN_10030eb0 callers |
+| 4 | RimUsb ioctl semantics | BbDevMgr BbUsbDevice (part 20 anchors) |
+| 5 | E8 persistent-write frame layout | OSBL 0x40005ef4 loop, E8 handler |
+| 6 | Loader cmd-tail semantics | cfp_host builders + loop |
+| 7 | MFGAUX surface | import in progress |
+| 8 | secure-flavor source | metrics producer trace (part 11) |
+
+**Live-test plan when USB returns** (both recovery + E2/E1 gates):
+0x0001 handshake → raw stream loader-9900-2012.bin → 0x0B → 0x0C →
+RTAS 0xD0 → metrics/MCT → E5 backup → FD flash rim0x07001204.sfi →
+battery in. Alt path: 0x8004 RIM Bypass F001. Then E8→type24→F4/F5.
