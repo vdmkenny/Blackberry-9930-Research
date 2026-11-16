@@ -230,9 +230,11 @@ corrupted the module store (the 507)**. Heap-grooming ladder designed
 - Loader cmd tail EE/DC/E4/EB/DA/AF/B3/E0/EF: builders only ❓
 - BootROM 0x11/0x12: never probed ❓
 - JL 0x8e/0x93 bare-ACK, 0x95 untested ✅(partial)
-- RimUsb.sys ioctls ❓ · RIM_MFGAUX.dll ❓(decoding)
-- fledge9900.dll BootROM emulation (RIM_MSM8K_BOOTROM_BINDING) —
-  device-behavior oracle, not yet mined ❓
+- RimUsb.sys ioctls ❓ · RIM_MFGAUX.dll: NOT ON DISK (named in MML imports, never extracted — re-acquire MML pkg to decode)
+- fledge9900.dll BootROM emulation — oracle CONFIRMED present
+  (RIM_MSM8K_BOOTROM_BINDING, RIM_NO_RTAS, GetBootromMetricsPtr,
+  16,412 fns); Ghidra boundary-chained the handler region into one
+  521K-char body — extract handlers via byte-level xref search ❓
 
 ---
 
@@ -246,7 +248,7 @@ corrupted the module store (the 507)**. Heap-grooming ladder designed
 | 4 | RimUsb ioctl semantics | BbDevMgr BbUsbDevice (part 20 anchors) |
 | 5 | E8 persistent-write frame layout | OSBL 0x40005ef4 loop, E8 handler |
 | 6 | Loader cmd-tail semantics | cfp_host builders + loop |
-| 7 | MFGAUX surface | import in progress |
+| 7 | MFGAUX surface | file absent from corpus (needs MML re-acquire) |
 | 8 | secure-flavor source | metrics producer trace (part 11) |
 
 **Live-test plan when USB returns** (both recovery + E2/E1 gates):
