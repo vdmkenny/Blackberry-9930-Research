@@ -75,7 +75,14 @@ Entry: **battery out + USB in** — device parks indefinitely (📖 Sachesi, ✅
 6. **raw image bytes streamed on EP 0x02** (raw bulk writes, no framing)
 7. 0x0B → 0x0C → image runs
 
-Validated live to the 0x0C commit (empty load) ✅; full-image stream in flight.
+Validated live to the 0x0C commit (empty load) ✅.
+
+**Live-session findings (tonight, image-stream campaign):**
+1. The frame header's mode byte must track the session state (`header->mode = _bootloaderMode`, Sachesi) — frames with stale mode 0xFF are silently discarded after SetMode.
+2. On this no-password device, 0x0A answers `0000080010010200` (8-B 0x10 = READY, no challenge) — password math skipped entirely. Re-sending 0x0A after READY wedges the session.
+3. The data tier uses **type-0x0001 frames** `{u16 type=1, u16 size, payload}` — startSend itself is one (type 1, size 0x10); the info reply is one (type 1, size 0x2f4 = 756 B total — read ALL of it or the unread IN data blocks OUT).
+4. **Exactly ONE type-1 0x1000 frame is accepted after info; a second write stalls** (reproduced ×2). The device sends 0x13-ready signals (`…13 01 00…` payload 01000000 form) at various points; the per-chunk flow contract after the first frame is unresolved — next probe: write one frame then listen 30 s.
+5. One control session per enumeration (a single bad data write consumes it; USB replug resets).
 
 ---
 
