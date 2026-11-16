@@ -574,6 +574,43 @@ analysis continues outside Ghidra.
 **Live now:** `softloop4` (JL-echo-paced software ticking, transits lengthening)
 + `dl_rotate2` (one candidate opener per transit, 3 s reads).
 
+## Part 17 — JVMDebug engagement (live), framing correction, Barry command table
+
+`RIM_JVMDebug` mode select on the live 7.0.0.585 device: **accepted with no
+password/BBID challenge** (unlike session 25's 7.1.0.1066 device) — screen
+shows "debugger attaching". Select reply carries mode-info TLVs
+(`01 0007 00 | 02 0007 00 | 03 010000 | 04 010000 | 05 1003 00`); socket 6;
+OPEN_SOCKET → OPENED. Channel then pushes an `SB_SEQUENCE_HANDSHAKE (0x13)`
+notify (informational — bb_jl skips it, no reply needed).
+
+JVMDebug command set (from Barry `packet.h` comments — they never finished
+their attach implementation): `0x01` unknown/attach-ish, `0x02` Stop (VM halt —
+DANGEROUS, no known resume), `0x06` GetStatus, `0x08` GetThreadsList, `0x0d`,
+`0x0e`, `0x33`, `0x44`, `0x45`, `0x46`, `0x50`, `0x53`, `0x54`, `0x6f`,
+`0x84`, `0x85`, `0x8d` GetModulesList.
+
+**Framing lesson (cost a crash):** JVM/JL-family commands go as the SB-layer
+command byte (`jlcmd`-style `[sock][size][cmd][unknown][psize]`), NOT as body
+payload under command byte 0x00. A body-framed packet read as garbage echo and
+killed the channel; device dropped off USB and stayed dark 8+ min (wedged or
+battery-flat after 90 min of boot loops — screen state per user pending).
+Corrected probe staged: `jvmdebug2.py`.
+
+**JL gap-probe results (live, 20 commands, no destructive ones):** `0x82` →
+ACK + 184 B table of 92 ascending u16s (entry/offset table — unidentified);
+`0x8e`, `0x93` → bare ACK; `0x6c`, `0x7a` → error 0x71; `0x83`, `0x8b` →
+error 0x69; everything else → unsupported (0x0004). No reboot-to-download
+command found in the JL gap space.
+
+**BBCFPCOM.dll (factory protocol lib) decoded highlights:** BootROM opener is
+command **`0xF007`** (frame len 0x0e, seq u16, fields 2 B — candidate 0x0010
+from `mov dword, 0x10` near the packet build), sent before F009/F004/F00A/F005;
+then a read loop on transport vtable+0x18. Connection types: BuiltIn / ARM /
+Intel / QNX-ARM. Radio reset paths are serial-AT (not handset). MML shells out
+to `Loader.exe -u -w{0} deviceinfo` (Patriot CLI dialect). Our F007 attempts
+into transits were all write-accepted, never answered — stable download state
+still required.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
