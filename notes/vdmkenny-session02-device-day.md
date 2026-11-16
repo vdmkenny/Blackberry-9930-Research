@@ -837,3 +837,19 @@ the deep parse engine FUN_100d0ee0 (walker core) + the stream-extractor
 copies (FUN_1005cc20/FUN_1005d850) + the device-side name accessor
 FUN_1006e8b0. Crafting base: any valid small .cod (simulator corpus)
 + targeted field mutation, delivered via the proven PUT_MODULE path.
+
+**Exploit-line audit state (handoff):** parse machinery located but core
+not yet reached — walker (FUN_100756e0) → constructor FUN_100d0ee0
+(parser-object init: segment ptrs via callbacks at obj+0xd/0xe, ranges
+at +0x11..0x15) → step2 FUN_100deda0 → FUN_1007feb0 = setjmp-style
+context save (SEH plumbing). The real parse = the parser object's
+methods (vtable dispatch on the constructed object) — systematic pass
+needed: decompile the constructor's callback targets (param_8 chain,
+the obj+0xd pointer) and the stream-extractor copies
+(FUN_1005cc20/FUN_1005d850) — those hold the bounds decisions on
+attacker data. Assets ready: bb-cod Rust source = full format
+reference; simulator corpus = valid CODs for mutation base; PUT_MODULE
+delivery proven; App Error 104 = recoverable crash oracle. The
+signature chain (0x33/RBA/CTPC) runs strictly after the deep parse —
+the bug window is real; finding the unbounded copy is the remaining
+static task.
