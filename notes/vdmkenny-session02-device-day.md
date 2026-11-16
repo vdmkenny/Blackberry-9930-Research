@@ -690,3 +690,40 @@ family, different use.
 find the reader of state @0x46605194 that branches to the USB download
 PID (0x8008 family) — that is the download-mode decision; N and the
 counter tie in via the transformer (part 25) feeding this state machine.
+
+## Part 27 — Door 1: service slots, boot-mode names, osbl module block
+
+**Service-slot architecture (init+0x7exx-0x84xx ARM):** each service =
+an 8-byte slot in a table starting `0x466052fc` (slots at +8n), with a
+4-helper quad per slot spaced 0xD4 (check @[+4]!=0, call-via-BLX @[+4],
+set state byte). Mapped slots: 0x466052fc, 0x46605304, 0x4660530c;
+installers arrive from records (0x4660529d: {0x40007777,0x400077a0};
+0x466052e8: {0x400073b4,0x400072a4,0x40007318}) — service methods are
+trace-wrapped (trace iface @0x466051dc, line numbers 0x3xx/0x4xx).
+Boot orchestration: cb[4]-region fn @init+0x4ff4 walks check/call pairs
+per service; cb[6] @init+0x4e3c = second orchestrator (ctx 0x4661dbf8,
+calls init+0x9878/0x9fc8/0x99c0/0xfd58/0xf60c/0x10a5c then init+0x141c4);
+cb[2] = HW bringup (FUN_40013ab4, 40+ subsystem inits, board-rev branch
+at FUN_40021ee0, GPIO 0x2b bit2 toggle on success).
+
+**Boot-mode name block (init+0x18374x):** `osbl_dload` / `osbl_hash` /
+`osbl_auth` / `crc.c` + assertions, then `boot_elf_loader` /
+`boot_elf_loader_factory` (0x401837b0/0x401837c0). The state machine's
+action pointer (record @0x46605334) = **0x401837f4** — the magic state
+codes are written INTO this block's tail. These are the OSBL's
+download/hash/auth/elf-loader component names (shared source with the
+loader binary from session-1 analysis).
+
+**Xref wall:** no literal-pool, BL, or MOVT references to these strings
+in the initial image (the 0x400f8364 "xrefs" are coincidental u32s in a
+compressed-data region). Consumers use computed addressing or live in
+other components. NOT dead ends — the strings + record-initialized
+tables prove the mechanisms; the consumer code needs the
+record/third-image components fully cross-indexed (the remaining static
+task).
+
+**Consolidated door-1 model:** counter (TLV 0x19/0x1a, threshold N via
+runtime ptr) → state machine (0x4660532c byte + magic pair at
+0x46605330→0x401837f4) → service slots + boot-mode names → download-or-
+continue consumer (unlocated; among init+0x6dxx-0x74xx implementations
+or third-image components).
