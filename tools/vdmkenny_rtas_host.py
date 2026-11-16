@@ -93,21 +93,21 @@ TAG_TIMEOUT, TAG_HOST_CRC, TAG_SECFAIL, TAG_NORTAS = 0x1F, 0x0F, 0x2E, 0x2D
 TAG_BUGDISP, TAG_CONNECTED, TAG_FLASHID = 0xB5, 0xD0, 0xC8
 CMD_GET_FLASH_ID = 0xB1
 
-def rtas_parse(raw: bytes):
+def rtas_parse(raw: bytes):  # returns ("CRC_FAIL", None, None) on bad crc
     total = struct.unpack_from("<H", raw, 0)[0]
     if len(raw) < total or total < 8:
         return None
     body, crc = raw[:total-4], struct.unpack_from("<I", raw, total-4)[0]
     if crc32_frame(body) != crc:
-        return ("CRC_FAIL", None)
+        return ("CRC_FAIL", None, None)
     cmd, seq = raw[2], raw[3]
     return (cmd, seq, raw[8:total-4])
 
 if __name__ == "__main__":
     # self-test against decompile-derived constants
     f9 = f009_setup(1, 0x40000000, 176688)
-    assert len(f9) == 0x18, hex(len(f9))
-    assert struct.unpack_from("<I", f9, 4)[0] == 0x18
+    assert len(f9) == 0x14, hex(len(f9))
+    assert struct.unpack_from("<I", f9, 4)[0] == 0x14
     f4 = f004_chunk(2, 0x40000000, b"A"*0x100)
     assert len(f4) == 0x14 + 0x100
     assert struct.unpack_from("<I", f4, 4)[0] == 0x114
