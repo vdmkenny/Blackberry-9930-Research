@@ -734,3 +734,14 @@ CONFIG service vtable @ `*0x4660538c` (request IDs 0x9, 0xb via
 init+0xfe78/0xff64 — tagged/tagless vtable dispatch at [+0x24]/[+0x2c]).
 The config-bundle consumer chain continues at init+0x10a5c (cb[6]'s
 last init call).
+
+**Correction (user, live):** the raw broadcast SB_RESET from a bare
+interface claim does NOTHING when the phone sits in full-screen desktop
+(PC↔BlackBerry) mode — not delayed, simply ignored (cycler cycle 0:
+sent=True, no restart, phone stayed up into desktop mode; subsequent
+cycles failed on stale claims). All previously verified resets ran from
+an established JL session (mode-select + socket + HELLO). Rule: **to
+restart the phone remotely, open a real JL session first; raw EP
+writes in desktop mode are dropped.** Also revised: the "delayed
+reset" reading of earlier episodes is wrong at least for this case —
+when a reset appears not to land, it did not land.
