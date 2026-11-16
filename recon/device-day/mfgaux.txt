@@ -1,0 +1,60 @@
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+fns: 33
+STR 10003088: 'Provider=Microsoft.Jet.OLEDB.4.0;Data Source={0};Persist Security Info'
+STR 10003104: 'SVP/ENG ASY File List Returned to BLT'
+STR 1000312c: 'Part No Supplied'
+STR 10003140: 'Last Dbase Mod Date'
+STR 10003154: 'DB Path'
+STR 10003164: 'ASY list size inconsistent'
+STR 10003180: 'No ASY entry found'
+STR 10003194: "SELECT PRX FROM PRODUCT WHERE NAME = '{0}'"
+STR 100031c0: 'product list size inconsistent'
+STR 100031e0: 'No product entry found'
+STR 100031f8: 'ASY entry does not exist'
+STR 10003214: 'BerrybitsModule::getLCDIDVals {0}'
+STR 10003238: 'SELECT DISTINCT LCD.LCD_ID FROM LCD INNER JOIN ASY ON LCD.LCD = ASY.LC'
+STR 100032b0: 'SELECT COUNT(*) FROM (SELECT DISTINCT LCD.LCD_ID FROM LCD INNER JOIN A'
+STR 10003328: 'BerrybitsModule::getSVPFileList {0}'
+STR 1000334c: "SELECT SVPPartNum FROM SVP WHERE POPPartNum = '{0}'"
+STR 10003380: "SELECT COUNT(*) FROM (SELECT SVPPARTNUM FROM SVP WHERE POPPARTNUM = '{"
+STR 100033cc: 'BerrybitsModule::getEngineASY {0}'
+STR 100033f0: "SELECT ENGASY FROM ENGASY WHERE HWV = '{0}'"
+STR 1000341c: '{0} Part Number not found in Berrybits'
+STR 10003448: "SELECT COUNT(*) FROM (SELECT ENGASY FROM ENGASY WHERE HWV = '{0}')"
+STR 1000348c: 'LCD ID is: {0}'
+STR 1000349c: 'SVP File is: {0}'
+STR 100034b0: 'NAV TEST - ASY-12115-001'
+STR 100034cc: 'ENGINE ASY is: {0}'
+STR 100034e0: 'UELECTRON'
+STR 1000678e: '_CorDllMain'
+STR 1000679a: 'mscoree.dll'
+STR 10008530: 'GroupIcon'
+STR 100085ba: 'StringFileInfo'
+STR 100085de: '040904b0'
+STR 100085f6: 'FileDescription'
+STR 10008618: 'RIM_MFGA Dynamic Link Library'
+STR 1000865a: 'FileVersion'
+STR 10008674: '1, 0, 0, 9'
+STR 10008692: 'InternalName'
+STR 100086ac: 'RIM_MFGA'
+STR 100086c6: 'LegalCopyright'
+STR 100086e4: 'Copyright (C) 2006'
+STR 10008712: 'OriginalFilename'
+STR 10008734: 'RIM_MFGA.dll'
+STR 10008756: 'ProductName'
+STR 10008770: ' RIM_MFGA Dynamic Link Library'
+STR 100087b6: 'ProductVersion'
+STR 100087d4: '1, 0, 0, 9'
+STR 100087f2: 'VarFileInfo'
+STR 10008812: 'Translation'
+STR ffdfff50: '00000000-0000-0000-0000-000000000000'
+Traceback (most recent call last):
+  File "<stdin>", line 28, in <module>
+TypeError: No matching overloads found for ghidra.program.database.symbol.SymbolManager.getSymbols(ghidra.program.model.address.GenericAddress,bool), options are:
+	public ghidra.program.model.symbol.SymbolIterator ghidra.program.database.symbol.SymbolManager.getSymbols(ghidra.program.model.address.AddressSetView,ghidra.program.model.symbol.SymbolType,boolean)
+	public ghidra.program.model.symbol.SymbolIterator ghidra.program.database.symbol.SymbolManager.getSymbols(ghidra.program.model.symbol.Namespace)
+	public ghidra.program.model.symbol.SymbolIterator ghidra.program.database.symbol.SymbolManager.getSymbols(java.lang.String)
+	public ghidra.program.model.symbol.SymbolIterator ghidra.program.database.symbol.SymbolManager.getSymbols(long)
+	public ghidra.program.model.symbol.Symbol[] ghidra.program.database.symbol.SymbolManager.getSymbols(ghidra.program.model.address.Address)
+	public java.util.List ghidra.program.database.symbol.SymbolManager.getSymbols(java.lang.String,ghidra.program.model.symbol.Namespace)
+

@@ -1,0 +1,12 @@
+12-23 14:11:38 : UnhandledException:
+System.IO.FileNotFoundException: Could not load file or assembly 'Interop.BBDEVMGRLib, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null' or one of its dependencies. The system cannot find the file specified.
+File name: 'Interop.BBDEVMGRLib, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'
+   at MML.My.MyApplication.OnCreateMainForm()
+   at Microsoft.VisualBasic.ApplicationServices.WindowsFormsApplicationBase.OnRun()
+   at Microsoft.VisualBasic.ApplicationServices.WindowsFormsApplicationBase.DoApplicationModel()
+
+WRN: Assembly binding logging is turned OFF.
+To enable assembly bind failure logging, set the registry value [HKLM\Software\Microsoft\Fusion!EnableLog] (DWORD) to 1.
+Note: There is some performance penalty associated with assembly bind failure logging.
+To turn this feature off, remove the registry value [HKLM\Software\Microsoft\Fusion!EnableLog].
+

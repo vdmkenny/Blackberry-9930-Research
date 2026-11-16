@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The restart flag tells the driver to kill the application before attempting to update the files.
+  This is not required for test plan only updates as the test plans are reloaded automatically when 
+  modified at runtime.
+  '
+  List the stations to be updated in the stations attribute (e.g. stations="1789,8220") or use
+  "All" to apply the update to all stations.
+  '
+  Supported commands: copy, delete, rename, mkdir, execute (default is copy if cmd not specified)
+  <file cmd="delete" local="Bin" /> ' delete all files in the local Bin directory
+  <file cmd="execute" remote="Update.bat" /> ' execute the specified bat file on the romote drive
+-->
+<update stations="All" restart="true" startapp="MML.exe">
+  <rootdir remote="T:\RMA\MML\LatestFiles" local="C:\MML" />
+  <file remote="Configuration\Configuration.*" local="Configuration" />
+  <file remote="Bin\*.*" local="Bin" />
+</update>

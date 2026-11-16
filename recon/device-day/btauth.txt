@@ -1,0 +1,68 @@
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+fns: 842
+STR 00419614: 'HKEY_CLASSES_ROOT'
+STR 00419628: 'HKEY_CURRENT_USER'
+STR 0041963c: 'HKEY_LOCAL_MACHINE'
+STR 00419650: 'HKEY_USERS'
+STR 0041965c: 'HKEY_PERFORMANCE_DATA'
+STR 00419674: 'HKEY_DYN_DATA'
+STR 00419684: 'HKEY_CURRENT_CONFIG'
+STR 00419748: 'REGISTRY'
+STR 00419784: 'RegServer'
+STR 00419790: 'UnregServer'
+STR 00419854: 'Socket error while waiting for decrypt response: %x\n'
+STR 004198b8: 'Requesting permission to run tool ...'
+STR 004198e0: 'BBToolAuth Async Events'
+STR 00419af4: 'Socket error while waiting for auth response: %x\n'
+STR 00419b28: 'Negotiating authentication ...'
+STR 00419b5c: 'Authentication denied: 0x%08x'
+STR 00419b7c: 'Authentication denied: 0x%08x (%s)'
+STR 00419c18: 'AuthMethod'
+STR 00419c70: 'SavePassword'
+STR 00419c88: 'Software\\Research In Motion\\BBToolAuth'
+STR 00419f24: 'Decrypting ...'
+STR 00419f7c: 'Authenticating %s'
+STR 00419f90: 'Unencrypted key'
+STR 0041a07c: 'BB Auth Manager'
+STR 0041d952: 'CompleteAuthToken'
+STR 0041dd76: 'RegisterClassA'
+STR 0041de80: 'SetForegroundWindow'
+STR 0041df92: 'RegisterClassExA'
+STR 0041dfb8: 'InvalidateRect'
+STR 0041e132: 'RegDeleteKeyA'
+STR 0041e142: 'RegDeleteValueA'
+STR 0041e154: 'RegCloseKey'
+STR 0041e162: 'RegCreateKeyExA'
+STR 0041e174: 'RegOpenKeyExA'
+STR 0041e184: 'RegSetValueExA'
+STR 0041e196: 'RegQueryInfoKeyA'
+STR 0041e1aa: 'RegEnumKeyExA'
+STR 0041e1ca: 'RegQueryValueExA'
+STR 0041e26a: 'CoRegisterClassObject'
+STR 0041e76c: 'UnregisterClassA'
+STR 0041f038: '.?AVCRegObject@ATL@@'
+EXPORTSYM: EXTERNAL:00000011 CompleteAuthToken
+EXPORTSYM: EXTERNAL:000000ba RegEnumKeyExA
+EXPORTSYM: EXTERNAL:000000bb RegQueryInfoKeyA
+EXPORTSYM: EXTERNAL:000000bd RegCreateKeyExA
+EXPORTSYM: EXTERNAL:000000c0 RegOpenKeyExA
+EXPORTSYM: EXTERNAL:000000c1 RegCloseKey
+EXPORTSYM: EXTERNAL:000000c3 RegDeleteKeyA
+EXPORTSYM: 0040c554 CompleteAuthToken
+EXPORTSYM: 00419000 PTR_RegEnumKeyExA_00419000
+EXPORTSYM: 00419004 PTR_RegQueryInfoKeyA_00419004
+EXPORTSYM: 0041900c PTR_RegCreateKeyExA_0041900c
+EXPORTSYM: 00419018 PTR_RegOpenKeyExA_00419018
+EXPORTSYM: 0041901c PTR_RegCloseKey_0041901c
+EXPORTSYM: 00419024 PTR_RegDeleteKeyA_00419024
+EXPORTSYM: 00419204 PTR_CompleteAuthToken_00419204
+EXPORTSYM: 004198e0 s_BBToolAuth_Async_Events_004198e0
+EXPORTSYM: 00419b5c s_Authentication_denied:_0x%08x_00419b5c
+EXPORTSYM: 00419b7c s_Authentication_denied:_0x%08x_(%_00419b7c
+EXPORTSYM: 00419c18 s_AuthMethod_00419c18
+EXPORTSYM: 00419f24 s_Decrypting_..._00419f24
+EXPORTSYM: 00419f7c s_Authenticating_%s_00419f7c
+EXPORTSYM: 0041a07c s_BB_Auth_Manager_0041a07c
+Traceback (most recent call last):
+  File "<stdin>", line 34, in <module>
+AttributeError: 'NoneType' object has no attribute 'getName'

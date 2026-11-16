@@ -1,0 +1,116 @@
+12-23 14:40:36 : Method: LoadMFI.
+System.Exception: Timeout. Could not connect to device.
+   at MML.CFPControl.ReconnectRadio(Int32 timeout)
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 11:55:05 : Method: LoadMFI.
+System.Exception: Timeout. Could not connect to device.
+   at MML.CFPControl.ReconnectRadio(Int32 timeout)
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 15:48:53 : Method: LoadMFI.
+System.Exception: Timeout. Could not connect to device.
+   at MML.CFPControl.ReconnectRadio(Int32 timeout)
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:10:17 : Method: LoadMFI.
+System.Exception: Timeout. Could not connect to device.
+   at MML.CFPControl.ReconnectRadio(Int32 timeout)
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:14:39 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:15:17 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:17:42 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:19:23 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:20:09 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:21:36 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:26:48 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:35:28 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 16:38:10 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 17:02:09 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-24 17:19:50 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()
+12-27 00:10:26 : Method: LoadMFI.
+System.InvalidCastException: Unable to cast COM object of type 'RIMRADIOCOMLib.RIMRadioObjClass' to interface type 'RIMRADIOCOMLib.IConnection'. This operation failed because the QueryInterface call on the COM component for the interface with IID '{FE9513A0-9002-11DD-BAEA-0002A5D5C51B}' failed due to the following error: No such interface supported (Exception from HRESULT: 0x80004002 (E_NOINTERFACE)).
+   at RIMRADIOCOMLib.RIMRadioObjClass.IsConnected()
+   at RIMRadioDriver.RIMRadio.IsConnectedInternal()
+   at RIMRadioDriver.RIMRadio.IsConnected()
+   at MML.CFPControl.IsRadioConnected()
+   at MML.CFPControl.PostMFILoad(Boolean isPass)
+   at MML.CFPControl.LoadMFI()

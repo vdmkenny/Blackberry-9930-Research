@@ -1,0 +1,9 @@
+12-10 13:41:52 : UnhandledException:
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at MML.frmMain.EnableControlsSafe(Object obj)
+12-24 16:18:36 : UnhandledException:
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at MML.frmMain.EnableControlsSafe(Object obj)
+12-24 16:18:51 : UnhandledException:
+System.NullReferenceException: Object reference not set to an instance of an object.
+   at MML.frmMain.EnableControlsSafe(Object obj)
