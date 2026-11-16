@@ -330,7 +330,7 @@ Two-pass validation mapped (part 31); size-mutation (code_size shrunk, full payl
 
 **E-D. Trailer self-length confusion — HYPOTHESIS.** Trailer {u16 len} not provably clamped to file size on-device; length games = the E-A class applied to the sig parser instead of the data parser.
 
-**E-E. SFI SHA-1 tier — HYPOTHESIS.** Triple-signed SFI (ECC-512/ECC-256/RSA-SHA1): if any boot-path verifier accepts the RSA-SHA1 tier alone, forgery = SHA-1 collision work (practical since 2017 for chosen-prefix). Which tier OSBL enforces: undecoded.
+**E-E. SFI SHA-1 tier — RESOLVED: HOST-ENFORCED ONLY.** The SFI initial image (6.8 MB OSBL+kernel) contains ZERO OSEH/OSEL/RIMOSSA1 tags and no tag-parsing code — no device-side boot path consumes the manifest tiers. Combined with session-1's "OSBL verifies nothing" proof and Loader.exe's explicit caller flag ("Skipping OS Signature verification as requested by caller"), the SFI signature tiers are host-side checks only: a custom flash path that skips them meets no device-side signature gate in the OS tier (BootROM still verifies the loader itself). SHA-1/SHA-256/CRC32 implementation sites in the initial image mapped (0x38fe0, 0xfd1a8, 0x397330, 0x50836c clusters) for the record.
 
 **E-F. RTAS RAM-image path — OPEN.** Upload primitives decoded; verification scope of the RTAS-loaded image unknown. If RTAS loads before signature verification (RAM images are factory-signed — MFI-40572 cmd 5 path), this is the cleanest code-exec door; live test parked behind USB.
 
@@ -424,3 +424,7 @@ Carriers never flash custom OS images — RIM compiles ONE OS with carrier-condi
 **Vendor-ID registry** (full table in VSMToolkit.html; highlights): 100 T-Mobile US · 101 Cingular · 102 AT&T · 103 Nextel · 104 Sprint · 105 Verizon · 107 Rogers · 109 Bell · 114 T-Mobile DE/AT · 118/120/124/130/132/133/137/138/139/143/148/152/153/161/166/167/168/176/188/194/195/197/198/199/222/238/247 = **the Vodafone family cluster** · 119 Orange FR · 123 T-Mobile UK · 125 O2 UK · 126 Telus · 129 Telefonica ES · 204 China Mobile. Cross-referenced against ALX `_vendorID` conditionals (§11.1).
 
 **Distribution:** VSM written at factory/final-assembly (the MEP flash tier in MML: HHFiles/MEP + HHFiles/VSM path).
+
+### 11.3 MEP — the SIM-lock file (format decoded)
+
+Plaintext INI, 474 B (MEP-04103-001, the universal default). `[General]` MepFileID (16 bytes hex-space), then five lock categories — **[Network] [NetworkSubset] [ServiceProvider] [Corporate] [SIM]** — each `{Activated, Enabled, Entries, Retries, PasswordLength=16}`. All-zeros = fully unlocked; that is the "universal unlock MEP" MML flashed (via GRSNVLib, §10.2). Carrier locks = nonzero categories with entry counts/retry budgets; the unlock-code space is the MEP password per category.
