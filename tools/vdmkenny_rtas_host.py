@@ -116,3 +116,12 @@ if __name__ == "__main__":
     p = rtas_parse(r)
     assert p[0] == 0xB1 and p[1] == 1 and p[2] == b""
     print("self-test OK: tier-2 F-frames + tier-3 RTAS round-trip")
+
+# ---- live sequence (part 35 synthesis) ----
+# 1. control: SetMode(1) -> pwd(0x0A,size-8) -> wait ready 0x13 -> DRAIN
+# 2. startSend (STARTSEND bytes) -> info burst -> DRAIN FULLY
+# 3. stream loader-9900-2012.bin as RAW bytes on EP 0x02
+#    (chunk 0x100 first; device sends async 0x13 flow packets — drain them;
+#     no per-chunk ack documented)
+# 4. ctl(0x0B) -> expect 0x0C success -> device runs the image
+# 5. RTAS tier-3 handshake (tag 0xD0) -> metrics -> FD flash tier
