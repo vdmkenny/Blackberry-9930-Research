@@ -963,6 +963,37 @@ values = a codec/format parser, NOT the JL dispatcher. Branch targets
 exceed the region (live in other records). r4a (16.1 MB, the big kernel
 region) import running — the JL dispatcher is expected there.
 
+**MODULE EXTRACTION OVER JL — WORKING (live proven):** the prior-session
+tool `bb_jl_read.py` (path fixed to local) pulls modules: `0x80
+SET_COD_FILENAME(name)` → id (data push, BE-u16), `0x7e SAVE_MODULE(id)`
+→ size (BE-u32), `0x68` chunk loop → COD bytes (`0x6e` data packets,
+`0x64` end). **net_rim_os: id 0x06e9, size 89,884 — 22,440 B saved before
+stall** (`/tmp/net_rim_os.cod`; robust loop with 6 s timeouts + stall
+retries was written but the boot's mode-lock hit first).
+`net_rim_vm` name → error 0x69 (not a module name on this build).
+**Reply format now clean:** JL replies = `[05 00][u16 len][payload]`;
+acks = payload `64 00 <seq u16>` (0x64=ACK marker, trailing = SEQUENCE);
+errors = payload `69 00 00 00` (0x69 = error, e.g. bad handle/name) or
+`00 04 00 00` (0x0004 = unsupported/psize). Directory 0x6d → all 1020
+handles in one 0x6e packet (BE-u16 array); a second async handle-table
+push (~350 pairs) follows.
+
+**Mode-lock rule (confirmed ×2):** ONE JavaLoader session per phone boot;
+second select-mode → SB 0x09 rejected; broadcast SB_RESET from the locked
+state still reboots the phone (~30–60 s) and frees the lock. Batch all
+module pulls per boot.
+
+**Static dispatcher verdict (final for tonight):** no JL command dispatcher
+exists as native code clusters in native2/thirdimg/r49/r4a — every
+cmp-cluster candidate decoded as data (pointer tables, sine-wave tables,
+X.509 name formatter, codec parser). CONCLUSION: the JL command handlers
+are served from the JVM tier — inside a .cod module in the 1020-module
+filesystem. The 0x89 handler is Java-level. Next session: reboot → batch
+module pull (candidates: the JL/USB service module — enumerate names via
+0x7d with proper two-phase reads, or try net_rim_* loader/usb candidates)
+→ decompile COD (Java bytecode + possibly native libs) → 0x89 handler
+semantics → the flash-reboot trigger.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)

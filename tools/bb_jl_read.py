@@ -8,7 +8,7 @@ Usage: python3 bb_jl_read.py <module_name> <out_file>
        python3 bb_jl_read.py net_rim_m2g /tmp/m2g.cod
 """
 import sys, struct, time, usb.core, usb.util
-sys.path.insert(0, '/home/stanw47/Blackberry-9930-Research/tools')
+sys.path.insert(0, '.')
 import bb_jl as J
 
 def main(argv):
