@@ -1,0 +1,16 @@
+socket: 5
+== P1 valid-hdr zeros (172B) ==
+   chunk resp 0x68: 0500080068000000
+== P2 dataptr=0x7FFFFFF0 (172B) ==
+   chunk resp 0x68: 0500080068000000
+== P3 modinfo=0x7FFFFFF0 (172B) ==
+   chunk resp 0x68: 0500080068000000
+== P4 dataptr=0xFFFFFFF0 (172B) ==
+   chunk resp 0x68: 0500080068000000
+== P5 code_size=0xFFF0 (65628B) ==
+   chunk resp 0x6a: 050008006a000000
+== P6 version=0 (172B) ==
+   chunk resp 0x68: 0500080068000000
+== P7 minimal 0x34B (52B) ==
+   chunk timeout at 52
+clean close done

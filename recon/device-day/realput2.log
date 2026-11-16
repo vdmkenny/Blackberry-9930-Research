@@ -1,0 +1,5 @@
+socket: 5
+abort drain reply: None
+== REAL cldc retry (72492B) ==
+   open: 0500080071000000
+clean close done

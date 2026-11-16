@@ -1,0 +1,50 @@
+socket: 5
+  0x7e ack: 0500080064000400
+  0x7e data: 0500080000011b2c
+base: net_rim_cldc id 0x2c44 size 72492/72492 magic dec0ffff
+== T0-unmodified (72492B) ==
+   open reject: 0500080000040000
+== T1-codesize+1-align (72492B) ==
+   open reject: 0500080000040000
+== T1-codesize-0xFFF0 (72492B) ==
+   open reject: 0500080000040000
+== T1-datasize-0xFFF0 (72492B) ==
+   open reject: 0500080000040000
+== T1-version-0 (72492B) ==
+   open reject: 0500080000040000
+== T1-version-0xFFFF (72492B) ==
+   open reject: 0500080000040000
+== T1-codesize-0 (72492B) ==
+   open reject: 0500080000040000
+== T2-dataptr-0x7FFFFFF0 (72492B) ==
+   open reject: 0500080000040000
+== T2-dataptr-0x40000000 (72492B) ==
+   open reject: 0500080000040000
+== T2-modinfoptr-0x7FFFFFF0 (72492B) ==
+   open reject: 000008000b050100
+== T2-dataptr-past-end (72492B) ==
+   open reject: noreply
+== T2-both-ptrs-same-wild (72492B) ==
+   open reject: noreply
+== T3-code-interior-flip (72492B) ==
+   open reject: noreply
+== T3-datasec-first-flip (72492B) ==
+   open reject: noreply
+
+===== RESULTS =====
+T0-unmodified                    open-reject
+T1-codesize+1-align              open-reject
+T1-codesize-0xFFF0               open-reject
+T1-datasize-0xFFF0               open-reject
+T1-version-0                     open-reject
+T1-version-0xFFFF                open-reject
+T1-codesize-0                    open-reject
+T2-dataptr-0x7FFFFFF0            open-reject
+T2-dataptr-0x40000000            open-reject
+T2-modinfoptr-0x7FFFFFF0         open-reject
+T2-dataptr-past-end              open-reject
+T2-both-ptrs-same-wild           open-reject
+T3-code-interior-flip            open-reject
+T3-datasec-first-flip            open-reject
+clean close done
+clean close done

@@ -853,3 +853,32 @@ delivery proven; App Error 104 = recoverable crash oracle. The
 signature chain (0x33/RBA/CTPC) runs strictly after the deep parse —
 the bug window is real; finding the unbounded copy is the remaining
 static task.
+
+## Part 29 — Live PUT_MODULE probes: pipeline proven, stage codes live
+
+**Install pipeline WORKS (fresh session):** open = `0x67 unknown=1 psize4
+BE-u32 length` (ACKs) → 0x68 chunks → finalize reply. Read-phase + put
+in one session POISONS the channel (all opens 0x0004) — separate
+sessions per phase. Alt open `0x94` also ACKs.
+
+**Synthetic-module results (miniput, fresh boot):** P1-P4/P6 → reply
+`0x68` = "invalid code file header" (the 5 decoded checks are
+necessary but NOT sufficient — real 7.0 parser validates more);
+P5 code_size=0xFFF0 → `0x6a` = "create failed" (header PASSED, alloc
+cap FUN_10079a10 rejects >0xFFFF — statically predicted, now
+confirmed live); P7 52-byte minimal → CHUNK TIMEOUT (parser hang or
+slow path on near-empty module — interesting, needs fresh-boot retest).
+
+**Wedge rules (device JL service):** (1) mid-put timeout wedges the put
+state machine — subsequent opens noreply; (2) the 0x7a abort clears to
+a degraded mode replying `0x71` (unknown) to new opens; (3) read-state
+wedges per-module (net_rim_os 0x7e dead after an aborted read, other
+modules fine); (4) wedges persist across sessions — ONLY a fresh boot
+clears them. (5) App Error 104 can appear AT BOOT in the
+counter-elevated state (user-observed) — such boots are not clean
+either; the counter-reset model needs refinement.
+
+**Next:** fresh boot → REAL-module PUT first (expect signature-stage
+finalize codes = full-pipeline validation) → then the mutation ladder
+on the valid base (that reaches the deep parser). Never let a put time
+out mid-flight.
