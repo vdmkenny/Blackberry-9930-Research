@@ -1,0 +1,82 @@
+{
+ "bus": 2,
+ "addr": 4,
+ "idVendor": "0xfca",
+ "idProduct": "0x8004",
+ "manufacturer": "Research In Motion\u0000",
+ "product": "RIM Composite Device",
+ "serial": "96DF1D6F11602DDBA7952E7FA301E763171D5B1E",
+ "configs": [
+  {
+   "value": 1,
+   "interfaces": [
+    {
+     "num": 0,
+     "class": 255,
+     "subclass": 1,
+     "proto": 255,
+     "endpoints": [
+      {
+       "addr": "0x81",
+       "type": 2,
+       "maxpacket": 512
+      },
+      {
+       "addr": "0x1",
+       "type": 2,
+       "maxpacket": 512
+      },
+      {
+       "addr": "0x82",
+       "type": 2,
+       "maxpacket": 512
+      },
+      {
+       "addr": "0x2",
+       "type": 2,
+       "maxpacket": 512
+      },
+      {
+       "addr": "0x83",
+       "type": 2,
+       "maxpacket": 512
+      },
+      {
+       "addr": "0x3",
+       "type": 2,
+       "maxpacket": 512
+      },
+      {
+       "addr": "0x84",
+       "type": 2,
+       "maxpacket": 512
+      },
+      {
+       "addr": "0x4",
+       "type": 2,
+       "maxpacket": 512
+      }
+     ]
+    },
+    {
+     "num": 1,
+     "class": 8,
+     "subclass": 6,
+     "proto": 80,
+     "endpoints": [
+      {
+       "addr": "0x85",
+       "type": 2,
+       "maxpacket": 512
+      },
+      {
+       "addr": "0x5",
+       "type": 2,
+       "maxpacket": 512
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
