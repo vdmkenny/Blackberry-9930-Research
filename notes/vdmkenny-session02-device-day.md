@@ -808,3 +808,16 @@ module parse (class defs/offsets/tables) on the assembled A+B buffer,
 signature check AFTER it (session-25's parse-before-verify). Result
 codes {0/1 ok, 2/3/5/9/0xb/0xc rejects}. NEXT: decompile 10054a40 +
 its parse children — that's the vulnerability class location.
+
+**Part 28 addendum — finalize audit (Jvm.dll):** finalize = parse
+walker FUN_100756e0 (SEH-wrapped, engine = FUN_100d0ee0) → field
+extractors (FUN_1004e2e0→20B stack, FUN_1004e3f0→32B stack, stream-
+helper-bounded TBD) → name via FUN_1004e590(dst128, maxlen 0x80):
+`if ((int)local_4 < param_4) memcpy(dst, src, local_4); dst[local_4]=0`
+— **SIGNED length compare on a parsed u32**: hostile name-length
+0xFFFFFFxx passes as negative → ~4GB copy → crash (matches live App
+Error 104 on junk modules). Signature chain runs AFTER (0x33/RBA/CTPC
++ 3rd-party policy; trace "no sig from 0x33 or RBA or CTPC...").
+NEXT: craft structurally-valid module with hostile name-table length
+— COD format reference = bb-tools/cod2jar Rust source (complete
+parser). Then live PUT_MODULE crash test → controlled overflow.
