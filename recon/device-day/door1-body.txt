@@ -1,0 +1,172 @@
+
+########## 0x4005bf38 (FUN_4005bf38) ##########
+
+undefined4 FUN_4005bf38(int param_1)
+
+{
+  undefined4 uVar1;
+  code *UNRECOVERED_JUMPTABLE;
+  
+  if ((param_1 == 0) && (UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(DAT_4005c05c + 0xc) + 0x3c), UNRECOVERED_JUMPTABLE != (code *)0x0)) {
+                    /* WARNING: Could not recover jumptable at 0x4005bf4e. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (*UNRECOVERED_JUMPTABLE)();
+    return uVar1;
+  }
+  return 0xffffffff;
+}
+
+
+
+########## 0x400040bc (FUN_400040bc) ##########
+
+/* WARNING: Control flow encountered bad instruction data */
+/* WARNING: Removing unreachable block (ram,0x400043f2) */
+
+undefined4 FUN_400040bc(uint param_1,uint param_2)
+
+{
+  uint unaff_r4;
+  int unaff_r5;
+  undefined4 *unaff_r8;
+  undefined4 unaff_lr;
+  int unaff_pc;
+  bool in_CY;
+  char in_OV;
+  bool bVar1;
+  
+  bVar1 = param_1 == 0;
+  if (!bVar1 && (int)param_1 < 0 == (bool)in_OV) {
+    bVar1 = (longlong)unaff_r5 * (longlong)unaff_pc + CONCAT44(unaff_pc,unaff_lr) == 0;
+  }
+  if (!in_CY) {
+    in_CY = (bool)((byte)(unaff_r4 >> 0x15) & 1);
+    bVar1 = ((uint)unaff_r8 & unaff_r4 << 0xb) == 0;
+  }
+  if (in_CY) {
+    bVar1 = (param_1 & (int)&stack0x00000000 << 5) == 0;
+  }
+  if (bVar1) {
+    *(ushort *)((int)unaff_r8 + -0x8d) = (ushort)unaff_r4 ^ (ushort)((param_2 & param_1 << 0x14) >> 7);
+                    /* WARNING: Bad instruction - Truncating control flow here */
+    halt_baddata();
+  }
+  return *unaff_r8;
+}
+
+
+
+########## 0x40004b8c (FUN_40004b58) ##########
+
+void FUN_40004b58(void)
+
+{
+  int iVar1;
+  uint uVar2;
+  
+  iVar1 = FUN_40013ab4();
+  if (iVar1 != 0) {
+    return;
+  }
+  FUN_40012f5c(9,1);
+  iVar1 = FUN_40004014();
+  uVar2 = FUN_40015a5a(0x2b);
+  FUN_40015a34(0x2b,uVar2 | 4);
+  if (iVar1 != 0) {
+    return;
+  }
+  FUN_4000400c();
+  return;
+}
+
+
+
+########## 0x40004c28 (FUN_40004c28) ##########
+
+/* WARNING: Control flow encountered bad instruction data */
+
+void FUN_40004c28(void)
+
+{
+                    /* WARNING: Bad instruction - Truncating control flow here */
+  halt_baddata();
+}
+
+
+
+########## 0x40004fe0 (FUN_40004fe0) ##########
+
+/* WARNING: Control flow encountered bad instruction data */
+
+void FUN_40004fe0(void)
+
+{
+                    /* WARNING: Bad instruction - Truncating control flow here */
+  halt_baddata();
+}
+
+
+
+########## 0x40004e28 (FUN_40004e28) ##########
+
+/* WARNING: Removing unreachable block (ram,0x4000485c) */
+/* WARNING: Removing unreachable block (ram,0x40004874) */
+/* WARNING: Removing unreachable block (ram,0x40004890) */
+/* WARNING: Removing unreachable block (ram,0x40004840) */
+/* WARNING: Removing unreachable block (ram,0x4000484c) */
+/* WARNING: Removing unreachable block (ram,0x40004858) */
+/* WARNING: Removing unreachable block (ram,0x40004864) */
+/* WARNING: Removing unreachable block (ram,0x40004870) */
+/* WARNING: Removing unreachable block (ram,0x4000487c) */
+/* WARNING: Removing unreachable block (ram,0x40004888) */
+/* WARNING: Removing unreachable block (ram,0x40004880) */
+/* WARNING: Removing unreachable block (ram,0x40004868) */
+/* WARNING: Removing unreachable block (ram,0x40004850) */
+/* WARNING: Removing unreachable block (ram,0x40004844) */
+
+int FUN_40004e28(uint param_1,int param_2,int param_3)
+
+{
+  if (((param_1 != 0) || (param_2 = *(int *)(param_3 + 4), param_2 == 0)) && ((((1 < param_1 && param_1 != 4) && param_1 != 5) && param_1 != 6) && param_1 != 7)) {
+    if (param_1 == 2) {
+      param_2 = 0x40000;
+    }
+    else if (param_1 == 3) {
+      param_2 = 0x2000;
+    }
+  }
+  return param_2;
+}
+
+
+
+########## 0x4000d980 (FUN_4000d970) ##########
+
+void FUN_4000d970(int param_1)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  bool bVar4;
+  
+  iVar1 = *(int *)(*DAT_4000dcf8 + *(int *)(*DAT_4000dcf8 + param_1 * 4 + 0x285c) * 4 + 0x2a88);
+  bVar4 = SBORROW4(param_1,0x8b);
+  iVar3 = param_1 + -0x8b;
+  if (param_1 < 0x8b) {
+    bVar4 = SBORROW4(iVar1,4);
+    iVar3 = iVar1 + -4;
+  }
+  if (iVar3 < 0 == bVar4) {
+    return;
+  }
+  uVar2 = 0;
+  iVar3 = DAT_40044b4c + param_1 * 0x24;
+  do {
+    FUN_40044a64(iVar3 + uVar2 * 0xc,iVar1);
+    uVar2 = uVar2 + 1;
+  } while (uVar2 < 3);
+  return;
+}
+
+

@@ -356,7 +356,8 @@ Two-pass validation mapped (part 31); size-mutation (code_size shrunk, full payl
 | 6 | Loader cmd-tail payload semantics | cfp_host builders + loop |
 | 7 | MFGAUX surface | MML package downloading (§10.2) |
 | 8 | secure-flavor source | metrics producer trace (part 11) |
-| 9 | SFI signature tier enforcement (E-E) | OSBL verifier; which of OSEH/OSEL/RIMOSSA1 enforced |
+| 9 | ~~SFI signature tier enforcement (E-E)~~ **RESOLVED: host-enforced only** (§9.5) | — |
+| 11 | ~~Door-1 threshold N~~ **READ FROM FLASH: N = 0x400 = 1024** — forced-download-mode by boot interruption needs ~1024 failed boots: dead as a practical path. Hook table runtime-installed (flash placeholder 0x2 @0x46613758); thunk 0x4005bf38 code-confirmed (param==0 → [+0x3c] hook, else -1). Boot callbacks verified @0x46605200..21c (8 ptrs). | r46 data @0x46613748 |
 | 10 | BbDevMgr manufacturing-op authorization | the MML-patch target (§10.2); cab BbDevMgr decoded next |
 
 ### 10.2 Hidden/service-feature register (living list)
