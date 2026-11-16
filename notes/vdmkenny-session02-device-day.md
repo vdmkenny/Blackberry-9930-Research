@@ -897,3 +897,19 @@ buffer boundary, not a parse point. Next fresh boot: wall
 characterization first (chunk-size sweep), then the real-module full
 put with corrected pacing -> signature-stage verdict -> mutation
 ladder.
+
+**Wall sweep + real header decode:** 0x400 chunks stalled at 6,144B
+(6th chunk) vs 8,160B (5th) with 0x7F8 — NOT byte- or count-constant;
+not any header field. Remaining suspects: processing-latency (device
+outrun) or USB-level unacked-write pressure. NEXT DISCRIMINATOR: 0.5-1s
+inter-chunk gaps + 30s patience at stall before declaring timeout; if
+slow pacing completes 72KB -> latency wall (fix = pacing); if it still
+stalls ~1s in -> deeper protocol element missing (compare against
+Loader.exe's install loop in the blackberry-host project).
+**REAL cldc header fields:** code_size=0xCC80, data_size=0x4B40,
+version=78, **data_ptr=modinfo_ptr=0xFFFFFFFF (sentinels — layout
+computed by parser, not stored!)** — mutation design must use -1
+convention / valid small offsets, not finite-wild values. flags=69.
+Session-25's successful install was 1,128B = 1 chunk (never crossed
+any wall); their MODIFIED module got finalize 0x6F (signature reject)
+= the verdict we still chase for a full-size module.

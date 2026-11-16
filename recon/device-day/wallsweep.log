@@ -1,0 +1,5 @@
+socket: 4
+== S1 cldc 0x400 chunks chunk=0x400 (72492B) ==
+   STALL: chunk 6 at 6144 bytes (timeout)
+S1 result: ('stall', 6, 6144)
+clean close done
