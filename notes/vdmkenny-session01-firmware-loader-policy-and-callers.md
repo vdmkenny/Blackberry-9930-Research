@@ -1020,6 +1020,31 @@ folder has Debug zips (6.0-era so far: 9800/9780/9670). If OS7 sims
 include a 99xx Debug folder → .debug files → cod2jar full decompile of
 our live-pulled CODs → the JL server classes (0x89 handler is Java).
 
+**JL SERVER FOUND — it is the JVM native peer (`Jvm.dll`), not Java.**
+The 9900 simulator (7.1.0.318, 719 MB OS7 Simulators.zip downloaded OK)
+ships 1,785 CODs + **4,910 `.debug` files** + the simulator DLLs. String
+hunt: no "javaloader" in any Java module/debug file — but **Jvm.dll
+contains the full JL command trace family**: `%sRECOVER_FLASH length=%u`,
+`%sFORCE_PENDING_UPDATES`, `%sDEBUG_MODE on=%d`, `%sPUT_MODULE
+reset=%d length=%u moduleFlags=0x%08x`, `%sGET_GROUP_HANDLE(S)`,
+`%sLOG_STACK_TRACES`, `%sJAVADIAG_DUMP`, `%sNVSTORE_DUMP`,
+`%sSCREEN_DUMP displayId=%d`, `%sDELETE_GROUP/PUT_GROUP/GET_GROUP`,
+`%sBORK '%s'` (BORK = engineering snapshot; "not allowed on secure
+device; use javaloader or escreens"), BootRomM/BootRomV metrics fields.
+The u32 of 0x89 is labeled **length** — and nearby strings ("Corrupt
+filesystem. About to attempt recovery", "Failed to recover dictionary",
+"Recovery successful (number = error code") suggest RECOVER_FLASH
+repairs the module/dictionary STORE — a flash-FS repair command
+(healthy-OS no-op explained), not directly a download-mode entry.
+**BUT the dispatcher around it holds every handler — importing Jvm.dll
+(x86, fast to read) to decompile the full command switch and hunt the
+reboot-to-flash path among all handlers.**
+
+cod2jar pipeline proven meanwhile: simulator net_rim_os.cod → JAR (888
+classes, 96.7% of 8,150 methods) → VineFlower → 887 readable .java
+files (USBTransport etc.). This is the module-analysis toolchain for
+any future Java-side work.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
