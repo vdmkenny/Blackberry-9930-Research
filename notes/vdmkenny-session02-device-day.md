@@ -941,3 +941,14 @@ as ONE channel frame. Fix = single SB frame per chunk
 **Boot state:** elevated boots now throw App Error 104 at startup
 (JVM halted at dialog; USB alive, SB silent) — needs Continue click or
 pull; auto-retry loop armed to fire sweeps when JVM returns.
+
+**Correction (user, live):** the JVMDebug malformed-SB crash does NOT
+restart the phone — it disables the USB interface for the rest of the
+boot (PID off, no re-enumeration; phone keeps running). USB-reset
+(libusb reset_device) revives the SB layer on a wedged-but-alive stack
+but does NOT clear the JVM-side mode table. Mode arbiter is PER-MODE:
+JVMDebug select is granted while JavaLoader holds its lock. Select on
+a locked mode returns 09ff + the holder's name ("JavaLoader"). The
+clean remote restart from a live JL session is 0x72 CLOSE_AND_RESET
+(still untested live); battery pull remains the only proven full
+restart from a dead-USB state.
