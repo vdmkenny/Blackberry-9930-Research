@@ -1139,7 +1139,7 @@ connect); Bootrom class = methods fully mapped via functions.
 (F001 etc.). Then RTAS (0xD0) -> metrics -> MCT/flash-id -> FD flash
 (E5 backup first). Exploit queue: E8->type24-len0..3->F4/F5 underflow.
 
-## Part 31 — Static decode wave (USB held): host stack, formats, VSM
+## Part 37 — Static decode wave (USB held): host stack, formats, VSM
 
 Offline phase per user mandate. Decoded and folded into the
 protocol reference: loaderclient (RPC client) ↔ Loader.exe-2012
