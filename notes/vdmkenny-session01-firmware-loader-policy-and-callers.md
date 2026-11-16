@@ -815,6 +815,14 @@ flash-boot variant should live beside it in the property table.
 `_factory` variants (strings @ initial image 0x1837b0-0x1837ec);
 "Reload Software" @ tail 0x5012e5; `JvmVMemHostileChecks` VM property.
 
+**Third image analyzed** (project `thirdimg`, base 0x4ce00000, **54,217
+functions** — largest program in the workspace). Services framework mapped
+by name: `/services/jvm` (3 copies), `/services/nfc`, `/services/input`,
+`/services/windowmanager`. No direct string xrefs (table-driven references
+— the firmware's consistent pattern); trigger hunt continues from the
+service-registry tables. "Reload Software" string is in the SFI record
+stream (file 0x5012e5), not the tail.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
