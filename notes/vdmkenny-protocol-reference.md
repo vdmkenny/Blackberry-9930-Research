@@ -273,3 +273,34 @@ server-side: the Loader RPC service implementation.
 build (Loader.exe.24CE78C0..., 11 MB) is now in recon/desktop-cab;
 part-20's hunt moves there. Connection handler GUID
 {c9f38a56-449f-e694-1fd9-c3a6cd76461c}.
+
+---
+
+## Addendum B — Loader family + crypto layer + oracle plumbing
+
+**RAM-loader library (extracted from Loader-2012.exe, 55 gzip images
+→ recon/loader-family/):** every loader is an ARM vector-table image
+(head `02 00 00 EA`), sizes 55,744–201,264 B. Identification map:
+`986ae8` = **9900 loader, byte-identical to our standalone copy**;
+`90d9e0` = **9930 loader, byte-identical**; `86a4e8` = near-9930
+(789-byte delta); `9247a8`/`96fd38` = 9930-family variants (~1,051);
+`6d3918`/`6ea6b0` = other-chip families (~50 KB deltas). Extraction:
+zlib streams (wbits 31, trailing-data tolerant) at 55 gzip sites in
+the exe. Every loader carries the session-1 underflow window (byte-
+identical 0x2c80-0x2d60 across 9900/9930 per part 5) — the E1 bug is
+family-wide.
+**CE.dll = RIM's cryptographic primitive library** (from desktop
+cab): exports AES_CBC/ECB Encode/Decode, SHA1/224/256/384/512,
+TDES_CBC/ECB — the layer every signature/password/integrity check
+above calls. Self-integrity string: "Could not verify the BlackBerry
+Cryptographic DLL module's integrity" (anti-tamper on the crypto
+DLL itself). Ghidra project `cedll` (1,188 fns).
+**deviceupdate.dll**: 8,665 fns, ModelNames table + same crypto
+imports — the update orchestration layer.
+**fledge oracle plumbing resolved:** RIM_NO_RTAS and
+BOOTROM_LINK_ADDRESS are SIMULATOR OPTION FLAGS (cPlatform option
+table) — the bootrom/RTAS emulation is config-gated. Version-report
+site @0x100187ca. The oracle's emulation code path is behind the
+option dispatcher.
+**RimUsb.sys:** 123-fn kernel driver; ioctl dispatch decode pending
+(structural, not string-driven).
