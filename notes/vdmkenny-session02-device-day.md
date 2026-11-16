@@ -1113,3 +1113,28 @@ Live sequence documented in vdmkenny_rtas_host.py.
 **Remaining static targets (documented, not blocking):** session-1
 loader-parser underflow window 0x2c80-0x2d60 audit; T3 info-command
 exact bytes (family mapped, encodings trivial from here).
+
+## Part 36 — Underflow audit complete + static phase truly closed
+
+**THE UNDERFLOW (verified in decompile, window fn 0x40002af8):**
+stored-component parser (persistent table type 0x24, runs during F4/F5
+flash commands): trailer length checks upper bound 0x690 + truncation
+to 0x230 but NEVER rejects 0..3; line 0x40002d50 unconditionally does
+len-4 before the CRC32 update at 0x40002d58 => lengths 0..3 wrap to
+0xFFFFFFFC..0xFFFFFFFF = unbounded memory over-read from the stack
+trailer outward through loader RAM. Entry route: unauthenticated
+persistent write (E8/F-commands, session 1) of a type-0x24 entry with
+len<=3, then any F4/F5. Live impact unproven (needs loader session);
+defensive fix = reject len<4. THE concrete exploit candidate of the
+session-1 flag — now audited to the byte.
+**All prior open static items closed:** T3 commands (D9 GET_MEMCFG-
+TABLE/tag C9, B1 GET_FLASH_ID/tag C8, F001 metrics via F-frames with
+success pattern cmd-echo+0xF000/6/0x80000000); +0x28 rate-set family
+(connect machine config); prepare/usb_recv/rate_calc read; range
+getters = device-supplied table (stride 0x2c, +0x1c, queried at
+connect); Bootrom class = methods fully mapped via functions.
+**COMPLETE LIVE SEQUENCE (for when USB returns):** 0x0001: SetMode(1)
+-> pwd -> ready -> startSend -> info -> DRAIN -> raw image stream ->
+0x0B -> 0x0C; alt path at 0x8004: RIM Bypass socket-8 ChannelPackets
+(F001 etc.). Then RTAS (0xD0) -> metrics -> MCT/flash-id -> FD flash
+(E5 backup first). Exploit queue: E8->type24-len0..3->F4/F5 underflow.
