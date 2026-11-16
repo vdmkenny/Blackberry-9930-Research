@@ -1045,6 +1045,49 @@ classes, 96.7% of 8,150 methods) → VineFlower → 887 readable .java
 files (USBTransport etc.). This is the module-analysis toolchain for
 any future Java-side work.
 
+**THE COMPLETE JL DISPATCHER — DECOMPILED (Jvm.dll FUN_1011fef0, the
+protocol state machine).** Definitive command table (case byte = wire
+command; reply codes in parens): 0x66 baud; 0x69/0x7b DELETE_MODULE
+force/handle; 0x6a delete-all ("reset! delete all modules" — sets
+reset-needed); 0x6b delete persistent store; **0x6d GET_MODULE_HANDLES**;
+0x6e/0x7d GET_(SIBLING_)MODULE_INFO handle; 0x6f GET_MODULE_DEPENDENCIES;
+**0x70 DEBUG_MODE on=bool**; 0x71 GET_DEVICE_INFO; **0x72
+CLOSE_AND_RESET** (cleanest host-driven reboot); 0x73/0x74 eventlog
+size/entry; 0x78 GET_OS_METRICS; **0x79 GET_BOOTROM_METRICS**; 0x7c
+SET_TIME; **0x7e GET_MODULE handle** (the "SAVE_MODULE" read); 0x7f
+GET_MODULE_SIBLING_HANDLES; **0x80 GET_MODULE_HANDLE name** (the
+"SET_COD_FILENAME"); 0x81 SET_RADIO_STATE; **0x82 GET_GROUP_HANDLES**;
+0x83 GET_GROUP_HANDLE name; 0x84-0x86 GET/PUT/DELETE_GROUP; 0x87
+SCREEN_DUMP displayId; 0x88 CLEAR_EVENT_LOG; **0x89 RECOVER_FLASH**;
+0x8a PUT_OTASL_STREAM; 0x8b PURGE_OTASL_STREAM; 0x8c SET_OTASL_STATE
+(reset-flagging); **0x8d CLOSE** (reply 0x64 clean / 0x78
+"reset required" after module ops); 0x8e LOG_STACK_TRACES; 0x8f/0x90
+ACTIVATE/DEACTIVATE_WAFS; 0x91.. (factory reset etc. follow in switch);
+0x68 = the data-chunk transfer inside ops (matches live).
+
+**0x89 RECOVER_FLASH verdict (CASE CLOSED):** psize 4 required; the BE
+u32 "length" is ONLY TRACE-PRINTED, never used; param_1==0 (no session
+context) → error 0x76; action = FUN_1007f5b0() → stack-range check, then
+FUN_1007f3c0() corruption check; if corruption found → FUN_1009a7a0 +
+FUN_100920a0(1) repair path (return 0); healthy store → return 1 →
+reply 0x64. Our live 0x64 acks = the check RAN and found NOTHING TO
+REPAIR. It is a flash-store/dictionary repair command, NOT a
+download-mode entry. (Also explains values: 0/3 "no reply" = our
+framing, not semantics.)
+
+**STRATEGIC CONCLUSION (session-defining):** the JL channel has NO
+reboot-to-bootrom/flash command — the OS tier contains no such entry.
+Download-mode entry must be reached from: (1) the OSBL persistent
+flags (0x19/0x1a door — static OSBL analysis), (2) the BootROM USB
+session while the device is IN bootrom (F007 family — chicken/egg:
+needs entry first, or hardware timing), (3) battery-pull/boot-transit
+timing with the correct opener (the counter-lengthened 1→8 s window;
+prior 35-opener campaign covered JL/brm/SLIP forms — silent), or
+(4) exploit route (COD parse-before-verify lead). JL protocol REVERSE
+ENGINEERING IS COMPLETE as a surface: every command named, framed, and
+the close/reset semantics decoded (0x78 = reboot-required code,
+CLOSE_AND_RESET = the clean reboot).
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)

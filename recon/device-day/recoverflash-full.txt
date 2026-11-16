@@ -1,0 +1,732 @@
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_1011fef0(int param_1,undefined4 param_2)
+
+{
+  undefined1 *puVar1;
+  char cVar2;
+  undefined1 uVar3;
+  char cVar4;
+  undefined2 uVar5;
+  short sVar6;
+  undefined4 uVar7;
+  undefined1 *_Dst;
+  char *pcVar8;
+  int iVar9;
+  uint uVar10;
+  char *pcVar11;
+  code *pcVar12;
+  undefined4 uVar13;
+  uint uVar14;
+  undefined1 *puVar15;
+  undefined1 *puVar16;
+  undefined8 uVar17;
+  undefined *puVar18;
+  void *pvVar19;
+  undefined1 uStack_83c;
+  char cStack_83b;
+  char local_83a;
+  char cStack_839;
+  uint local_838;
+  uint uStack_834;
+  undefined *puStack_830;
+  undefined *puStack_82c;
+  uint uStack_828;
+  undefined *puStack_824;
+  undefined *puStack_820;
+  undefined1 auStack_81c [4];
+  int local_818;
+  uint local_814;
+  char acStack_810 [2048];
+  uint local_10;
+  void *local_c;
+  undefined1 *puStack_8;
+  undefined4 local_4;
+  
+  puStack_8 = &LAB_104aaccb;
+  local_c = ExceptionList;
+  local_10 = DAT_1101d2c8 ^ (uint)&uStack_83c;
+  ExceptionList = &local_c;
+  DAT_1103a160 = DAT_1103a160 + 1;
+  local_4 = 0;
+  local_83a = '\0';
+  cVar4 = '\x01';
+  local_814 = FUN_10003fb0(DAT_1101d2c8 ^ (uint)&stack0xfffff7b4);
+  local_838 = 0;
+  cVar2 = FUN_101226e0(param_2);
+  if (cVar2 != '\0') {
+    local_818 = FUN_1010e5d0();
+    local_818 = -local_818;
+    DAT_1103a148 = (char *)FUN_10074870(param_1,0x7f9,0x41);
+    DAT_1103a14c = (void *)FUN_10074870(param_1,0x7f9,0x41);
+    DAT_1103a158 = (int *)FUN_10122bb0(param_1);
+    if (((DAT_1103a148 == (char *)0x0) || (DAT_1103a14c == (void *)0x0)) || (DAT_1103a158 == (int *)0x0)) {
+      FUN_1010c990("%sOOM\n",&DAT_104e8974);
+    }
+    else {
+      DAT_1103a150 = 100;
+      DAT_1103a151 = 0;
+      _DAT_1103a152 = 2;
+      _memset(DAT_1103a14c,0,0x7f9);
+      _memset(DAT_1103a148,0,0x7f9);
+      FUN_1010c9f0("%sconnect\n",&DAT_104e8974);
+      cVar2 = (**(code **)(*DAT_1103a158 + 8))();
+      if (cVar2 != '\0') {
+        FUN_1010c990("%shandshake\n",&DAT_104e8974);
+        cVar2 = (**(code **)(*DAT_1103a158 + 0xc))();
+        if (cVar2 != '\0') {
+          DAT_1103a144 = '\0';
+          DAT_1103a145 = '\0';
+          DAT_1103a15c = '\0';
+LAB_10120085:
+          do {
+            cVar2 = (**(code **)(*DAT_1103a158 + 0x2c))(&DAT_1103a154,DAT_1103a148,0x7f8);
+            if (cVar2 == '\0') break;
+            switch(DAT_1103a154) {
+            case '\0':
+              FUN_1010c990("%sRESEND_PACKET\n",&DAT_104e8974);
+              pcVar12 = *(code **)(*DAT_1103a158 + 0x34);
+              puVar18 = &DAT_1103a150;
+              pvVar19 = DAT_1103a14c;
+              goto LAB_101211f2;
+            default:
+              FUN_1010c990("%sunknown request: %d\n",&DAT_104e8974,DAT_1103a154);
+LAB_101211e3:
+              puVar18 = (undefined *)0x71;
+              goto LAB_101211e7;
+            case 'f':
+              if (DAT_1103a156 == 4) {
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                cVar2 = (**(code **)(*DAT_1103a158 + 0x20))(uVar7);
+                if (cVar2 == '\0') {
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(0x67,0);
+                }
+                else {
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(100,0);
+                  FUN_1010c990("%sswitching baud to %d\n",&DAT_104e8974,uVar7);
+                  (**(code **)(*DAT_1103a158 + 0x1c))(uVar7);
+                }
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case 'g':
+              uStack_834 = CONCAT31(uStack_834._1_3_,1);
+              goto LAB_1012016b;
+            case 'i':
+            case '{':
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                uVar5 = FUN_1007dba0(uVar5);
+                FUN_1010c990("%sDELETE_MODULE force=%d handle=%u\n",&DAT_104e8974,DAT_1103a154 == '{',uVar5);
+                cVar2 = FUN_100506a0(uVar5,1);
+                uVar10 = local_838;
+                if (cVar2 == '\0') {
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(0x68,0);
+                }
+                else {
+                  uVar14 = local_838;
+                  if (DAT_1103a154 == '{') {
+                    uVar14 = local_838 | 1;
+                  }
+                  iVar9 = FUN_10054530(param_1,uVar5,uVar14,1);
+                  if (iVar9 != 0) {
+                    if (iVar9 != 6) {
+                      if (iVar9 == 9) {
+                        cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(0x73,0);
+                        local_838 = local_838 | 4;
+                      }
+                      else {
+                        cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(0x6c,0);
+                        local_838 = local_838 | 4;
+                      }
+                      break;
+                    }
+                    FUN_1010c990("%sreset! codfile marked for deletion\n",&DAT_104e8974);
+                    local_838 = uVar10 | 8;
+                    DAT_1103a144 = '\x01';
+                  }
+                  local_83a = '\x01';
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(100,0);
+                  local_838 = local_838 | 4;
+                }
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case 'j':
+              FUN_1011e250(param_1);
+              FUN_10112150();
+              param_1 = 0;
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(100,0);
+              FUN_1010c990("%sreset! delete all modules\n",&DAT_104e8974);
+              DAT_1103a144 = '\x01';
+              break;
+            case 'k':
+              FUN_1011e250(param_1);
+              FUN_101121d0();
+              param_1 = 0;
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(100,0);
+              FUN_1010c990("%sreset! delete persistent store\n",&DAT_104e8974);
+              DAT_1103a144 = '\x01';
+              break;
+            case 'm':
+              FUN_1010c990("%sGET_MODULE_HANDLES\n",&DAT_104e8974);
+              FUN_1011e250(param_1);
+              cVar4 = FUN_1011ec50(param_1);
+              break;
+            case 'n':
+            case '}':
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                uVar5 = FUN_1007dba0(uVar5);
+                FUN_1010c990("%sGET_(SIBLING)_MODULE_INFO handle=%u\n",&DAT_104e8974,uVar5);
+                cVar4 = FUN_1011eff0(DAT_1103a154 == 'n');
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case 'o':
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                uVar5 = FUN_1007dba0(uVar5);
+                FUN_1010c990("%sGET_MODULE_DEPENDENCIES handle=%u\n",&DAT_104e8974,uVar5);
+                cVar4 = FUN_1011f430();
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case 'p':
+              if (DAT_1103a156 == 1) {
+                FUN_1010c990("%sDEBUG_MODE on=%d\n",&DAT_104e8974,*DAT_1103a148 != '\0');
+                FUN_1010c220(*DAT_1103a148 != '\0');
+                puVar18 = (undefined *)0x64;
+                goto LAB_101211e7;
+              }
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              break;
+            case 'q':
+              FUN_1010c990("%sGET_DEVICE_INFO\n",&DAT_104e8974);
+              cVar4 = FUN_1011ed30();
+              break;
+            case 'r':
+              FUN_1010c990("%sCLOSE_AND_RESET\n",&DAT_104e8974);
+              FUN_1007a4f0();
+              puVar18 = (undefined *)0x64;
+              goto LAB_101211e7;
+            case 's':
+              FUN_1010c990("%sGET_EVENTLOG_SIZE\n",&DAT_104e8974);
+              FUN_1011e250(param_1);
+              cVar4 = FUN_1011ef30();
+              break;
+            case 't':
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                FUN_1010c990("%sGET_EVENTLOG_ENTRY handle=%u\n",&DAT_104e8974,uVar5);
+                cVar4 = FUN_1011ef80();
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case 'x':
+              FUN_1010c990("%sGET_OS_METRICS\n",&DAT_104e8974);
+              cVar4 = FUN_1011ee70();
+              break;
+            case 'y':
+              FUN_1010c990("%sGET_BOOTROM_METRICS\n",&DAT_104e8974);
+              cVar4 = FUN_1011eed0();
+              break;
+            case '|':
+              if (DAT_1103a156 == 4) {
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                FUN_1010c990("%sSET_TIME %llu\n",&DAT_104e8974,uVar7,0);
+                uVar17 = __allmul(uVar7,0,1000,0);
+                FUN_1010e490(uVar17);
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(100,0);
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case '~':
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                uVar5 = FUN_1007dba0(uVar5);
+                FUN_1010c990("%sGET_MODULE handle=%u\n",&DAT_104e8974,uVar5);
+                cVar4 = FUN_1011fd20();
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case '\x7f':
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                uVar5 = FUN_1007dba0(uVar5);
+                FUN_1010c990("%sGET_MODULE_SIBLING_HANDLES handle=%u\n",&DAT_104e8974,uVar5);
+                cVar4 = FUN_1011e9a0(param_1,uVar5);
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x80:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 < 0x81) {
+                DAT_1103a148[DAT_1103a156] = '\0';
+                FUN_1010c990("%sGET_MODULE_HANDLE %s\n",&DAT_104e8974,DAT_1103a148);
+                sVar6 = FUN_10050140(DAT_1103a148,1,0);
+                if (sVar6 == 0) {
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(0x69,0);
+                }
+                else {
+                  uVar7 = FUN_1007db90(sVar6,DAT_1103a14c);
+                  FUN_10122c90(uVar7);
+                  DAT_1103a150 = 100;
+                  DAT_1103a151 = 0;
+                  _DAT_1103a152 = 2;
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x34))(&DAT_1103a150,DAT_1103a14c);
+                }
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x7f:
+              if (DAT_1103a156 == 4) {
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                FUN_1010c990("%sSET_RADIO_STATE state=%d\n",&DAT_104e8974,uVar7);
+                FUN_1011b5d0(param_1,0,0x13,uVar7,local_814 & 0xbfffffef,0,0,0);
+                puVar18 = (undefined *)0x64;
+                goto LAB_101211e7;
+              }
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              break;
+            case -0x7e:
+              FUN_1010c990("%sGET_GROUP_HANDLES\n",&DAT_104e8974);
+              FUN_1011e250(param_1);
+              cVar4 = FUN_1011f670(param_1);
+              break;
+            case -0x7d:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 < 0x81) {
+                DAT_1103a148[DAT_1103a156] = '\0';
+                FUN_1010c990("%sGET_GROUP_HANDLE %s\n",&DAT_104e8974,DAT_1103a148);
+                sVar6 = FUN_100570c0(DAT_1103a148);
+                if (sVar6 == 0) {
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(0x69,0);
+                }
+                else {
+                  uVar7 = FUN_1007db90(sVar6,DAT_1103a14c);
+                  FUN_10122c90(uVar7);
+                  DAT_1103a150 = 100;
+                  DAT_1103a151 = 0;
+                  _DAT_1103a152 = 2;
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x34))(&DAT_1103a150,DAT_1103a14c);
+                }
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x7c:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                uVar5 = FUN_1007dba0(uVar5);
+                FUN_1010c990("%sGET_GROUP %u\n",&DAT_104e8974,uVar5);
+                cVar4 = FUN_1011f700(uVar5);
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x7b:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 4) {
+                FUN_1010c990("%sPUT_GROUP\n",&DAT_104e8974);
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                cVar4 = FUN_1011f7d0(param_1,uVar7);
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x7a:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                uVar5 = FUN_1007dba0(uVar5);
+                FUN_1010c990("%sDELETE_GROUP %u\n",&DAT_104e8974,uVar5);
+                cVar2 = FUN_10056e40(uVar5);
+                if (cVar2 == '\0') {
+                  puVar18 = (undefined *)0x69;
+                }
+                else {
+                  FUN_10057080(uVar5);
+                  puVar18 = (undefined *)0x64;
+                }
+                goto LAB_101211e7;
+              }
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              break;
+            case -0x79:
+              cStack_83b = '\x01';
+              puStack_830 = (undefined *)CONCAT31(puStack_830._1_3_,100);
+              uVar3 = FUN_1011a4f0();
+              uStack_828 = CONCAT31(uStack_828._1_3_,uVar3);
+              if ((3 < DAT_1103a156) && (iVar9 = FUN_10122c10(DAT_1103a148), iVar9 != 0)) {
+                if (iVar9 == 1) {
+                  uVar7 = 0xffffffff;
+LAB_1012106c:
+                  iVar9 = FUN_1000ad20(uVar7,&uStack_828);
+                  if (iVar9 != 0) goto LAB_10121088;
+                  puStack_830 = (undefined *)CONCAT31(puStack_830._1_3_,0x6f);
+                }
+                else {
+                  if (iVar9 == 2) {
+                    uVar7 = 0xfffffffe;
+                    goto LAB_1012106c;
+                  }
+                  puStack_830 = (undefined *)CONCAT31(puStack_830._1_3_,0x79);
+                }
+                cStack_83b = '\0';
+              }
+LAB_10121088:
+              FUN_1010c990("%sSCREEN_DUMP displayId=%d\n",&DAT_104e8974,uStack_828 & 0xff);
+              if (cStack_83b != '\0') {
+                cVar2 = FUN_1011f940(param_1,uStack_828);
+                if (cVar2 != '\0') break;
+                puStack_830 = (undefined *)CONCAT31(puStack_830._1_3_,0x6f);
+              }
+              pcVar12 = *(code **)(*DAT_1103a158 + 0x38);
+              puVar18 = puStack_830;
+              pvVar19 = (void *)0x0;
+              goto LAB_101211f2;
+            case -0x78:
+              FUN_1010c990("%sCLEAR_EVENT_LOG\n",&DAT_104e8974);
+              FUN_100772b0();
+              puVar18 = (undefined *)0x64;
+              goto LAB_101211e7;
+            case -0x77:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 4) {
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                FUN_1010c990("%sRECOVER_FLASH length=%u\n",&DAT_104e8974,uVar7);
+                if (param_1 == 0) {
+                  puVar18 = (undefined *)0x76;
+                  goto LAB_101211e7;
+                }
+                cVar2 = FUN_1007f5b0();
+                pcVar12 = *(code **)(*DAT_1103a158 + 0x38);
+                puVar18 = (undefined *)(uint)(byte)((-(cVar2 != '\0') & 0xefU) + 0x75);
+                pvVar19 = (void *)0x0;
+                goto LAB_101211f2;
+              }
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              break;
+            case -0x76:
+              FUN_1010c990("%sPUT_OTASL_STREAM\n",&DAT_104e8974);
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 < 8) {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              else {
+                uVar10 = (uint)DAT_1103a156;
+                _Dst = (undefined1 *)FUN_10074870(param_1,uVar10 + 1,0x41);
+                if (_Dst == (undefined1 *)0x0) {
+                  cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(0x70,0);
+                }
+                else {
+                  _memcpy(_Dst,DAT_1103a148,uVar10);
+                  puVar1 = _Dst + uVar10;
+                  *puVar1 = 0;
+                  iVar9 = FUN_10122cb0(_Dst,&puStack_82c);
+                  puVar15 = _Dst + iVar9;
+                  if (puVar1 <= _Dst + iVar9) {
+                    puStack_82c = &DAT_104bf63c;
+                    puVar15 = _Dst;
+                  }
+                  iVar9 = FUN_10122cb0(puVar15,auStack_81c);
+                  puVar16 = puVar15 + iVar9;
+                  if (puVar1 <= puVar15 + iVar9) {
+                    puStack_82c = &DAT_104bf63c;
+                    puVar16 = _Dst;
+                  }
+                  if (puVar1 < puVar16 + 4) {
+                    puVar16 = _Dst;
+                  }
+                  uVar7 = FUN_10122c10(puVar16);
+                  cVar4 = FUN_1011e690(param_1,puStack_82c,uVar7);
+                  FUN_100749f0();
+                }
+              }
+              break;
+            case -0x75:
+              FUN_1010c990("%sPURGE_OTASL_STREAM\n",&DAT_104e8974);
+              FUN_1011e250(param_1);
+              uVar14 = (uint)DAT_1103a156;
+              uVar10 = FUN_10122cb0(DAT_1103a148,&puStack_820);
+              if (uVar14 < uVar10) {
+                puStack_820 = &DAT_104bf63c;
+              }
+              cVar2 = FUN_1007b2b0(param_1,puStack_820);
+              pcVar12 = *(code **)(*DAT_1103a158 + 0x38);
+              pvVar19 = (void *)0x0;
+              if (cVar2 == '\0') {
+                puVar18 = (undefined *)0x69;
+              }
+              else {
+                puVar18 = (undefined *)0x64;
+              }
+              goto LAB_101211f2;
+            case -0x74:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 4) {
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                cVar2 = FUN_1007b300(param_1,uVar7);
+                if (cVar2 != '\0') {
+                  FUN_1010c990("%sreset! otasl state\n",&DAT_104e8974);
+                  DAT_1103a144 = '\x01';
+                  goto LAB_10120424;
+                }
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(0x77,0);
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x73:
+              FUN_1010c990("%sCLOSE\n",&DAT_104e8974);
+              FUN_1007a4f0();
+              DAT_1103a145 = DAT_1103a144;
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x38))((-(DAT_1103a144 != '\0') & 0x14U) + 100,0);
+              DAT_1103a144 = '\0';
+              break;
+            case -0x72:
+              FUN_1010c990("%sLOG_STACK_TRACES\n",&DAT_104e8974);
+              FUN_1011e250(param_1);
+              FUN_10076eb0();
+              puVar18 = (undefined *)0x64;
+              goto LAB_101211e7;
+            case -0x71:
+              if (DAT_1103a156 == 4) {
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                FUN_1010c990("%sACTIVATE_WAFS wafs=0x%08x\n",&DAT_104e8974,uVar7);
+                FUN_1011b5d0(param_1,0,0x13,1,uVar7,0,0,0);
+LAB_10120424:
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(100,0);
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x70:
+              if (DAT_1103a156 == 4) {
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                FUN_1010c990("%sDEACTIVATE_WAFS wafs=0x%08x\n",&DAT_104e8974,uVar7);
+                FUN_1011b5d0(param_1,0,0x13,0,uVar7,0,0,0);
+                goto LAB_10120424;
+              }
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              break;
+            case -0x6f:
+              FUN_1011e250(param_1);
+              FUN_10059770(param_1);
+              iVar9 = FUN_10002c10(0x25);
+              if (iVar9 != 0) {
+                FUN_1010c990("%sSetting FLAG_TO_LOCK",&DAT_104e8974);
+                iVar9 = FUN_100116d0();
+                if (iVar9 != 1) {
+                  FUN_1010c990("%sFailed to set FLAG_TO_LOG",&DAT_104e8974);
+                }
+              }
+              cVar4 = (**(code **)(*DAT_1103a158 + 0x38))(100,0);
+              FUN_1010c990("%sreset! reset to factory\n",&DAT_104e8974);
+              DAT_1103a144 = '\x01';
+              break;
+            case -0x6e:
+              FUN_1010c990("%sNVSTORE_DUMP\n",&DAT_104e8974);
+              cVar4 = FUN_1011fb00(param_1);
+              if (cVar4 == '\0') {
+                puVar18 = (undefined *)0x6f;
+                goto LAB_101211e7;
+              }
+              goto LAB_10120085;
+            case -0x6d:
+              FUN_1010c990("%sJAVADIAG_DUMP\n",&DAT_104e8974);
+              FUN_1011e250(param_1);
+              cVar4 = FUN_1011fcd0(param_1);
+              if (cVar4 != '\0') goto LAB_10120085;
+              puVar18 = (undefined *)0x6f;
+LAB_101211e7:
+              pcVar12 = *(code **)(*DAT_1103a158 + 0x38);
+              pvVar19 = (void *)0x0;
+LAB_101211f2:
+              cVar4 = (*pcVar12)(puVar18,pvVar19);
+              break;
+            case -0x6c:
+              uStack_834 = (uint)uStack_834._1_3_ << 8;
+LAB_1012016b:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 4) {
+                uVar7 = FUN_10122c10(DAT_1103a148);
+                uVar13 = 0;
+                if ((DAT_1103a155 & 0x10) != 0) {
+                  uVar13 = 2;
+                }
+                cVar2 = (char)uStack_834;
+                FUN_1010c990("%sPUT_MODULE reset=%d length=%u moduleFlags=0x%08x\n",&DAT_104e8974,uStack_834 & 0xff,uVar7,uVar13);
+                if (cVar2 == '\0') {
+                  thunk_FUN_1004d6d0(1);
+                }
+                cVar4 = FUN_1011e360(param_1,uVar7,uVar13,uStack_834);
+                if ((char)uStack_834 == '\0') {
+                  FUN_10112cb0(0,0,0,0);
+                  thunk_FUN_1004d6d0(0);
+                }
+                local_83a = '\x01';
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x6b:
+              FUN_1010c990("%sFORCE_PENDING_UPDATES\n",&DAT_104e8974);
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                cVar4 = FUN_1011f330();
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x6a:
+              FUN_1010c990("%sFORCE_PENDING_UPDATES\n",&DAT_104e8974);
+              if (DAT_1103a156 == 2) {
+                cVar4 = FUN_1011f3a0();
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x69:
+              FUN_1010c990("%sSET_NO_TUTORIAL\n",&DAT_104e8974);
+              if (DAT_1103a156 == 2) {
+                cVar4 = FUN_1011f3e0();
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x68:
+              FUN_1010c990("%sCLEAR_NO_TUTORIAL\n",&DAT_104e8974);
+              if (DAT_1103a156 == 2) {
+                cVar4 = FUN_1011f3e0();
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x67:
+              FUN_1011e250(param_1);
+              if (DAT_1103a156 == 2) {
+                uVar5 = FUN_10122c70(DAT_1103a148);
+                uVar5 = FUN_1007dba0(uVar5);
+                FUN_1010c990("%sGET_MODULE_ALIAS_NAMES handle=%u\n",&DAT_104e8974,uVar5);
+                cVar4 = FUN_1011f540(uVar5);
+              }
+              else {
+                cVar4 = (**(code **)(*DAT_1103a158 + 0x30))(4);
+              }
+              break;
+            case -0x66:
+              FUN_1011e250(param_1);
+              uVar14 = (uint)DAT_1103a156;
+              uVar10 = FUN_10122cb0(DAT_1103a148,&puStack_824);
+              if (uVar14 < uVar10) {
+                puStack_824 = &DAT_104bf63c;
+              }
+              FUN_1010c990("%sBORK \'%s\'\n",&DAT_104e8974,puStack_824);
+              cVar2 = FUN_1010dec0();
+              if ((cVar2 == '\0') || (cVar2 = FUN_10114a70(param_1,puStack_824,&cStack_839,acStack_810,0x800), cVar2 == '\0')) goto LAB_101211e3;
+              pcVar8 = (char *)((int)DAT_1103a14c + 2);
+              pcVar11 = acStack_810;
+              iVar9 = (int)pcVar8 - (int)pcVar11;
+              do {
+                cVar2 = *pcVar11;
+                pcVar11[iVar9] = cVar2;
+                pcVar11 = pcVar11 + 1;
+              } while (cVar2 != '\0');
+              do {
+                cVar2 = *pcVar8;
+                pcVar8 = pcVar8 + 1;
+              } while (cVar2 != '\0');
+              iVar9 = (int)pcVar8 - ((int)DAT_1103a14c + 3);
+              FUN_10122c90(iVar9,DAT_1103a14c);
+              _DAT_1103a152 = (short)iVar9 + 2;
+              DAT_1103a150 = 100;
+              DAT_1103a151 = 0;
+              (**(code **)(*DAT_1103a158 + 0x34))(&DAT_1103a150,DAT_1103a14c);
+              if (cStack_839 == '\0') {
+                DAT_1103a144 = '\x01';
+              }
+            }
+          } while (cVar4 != '\0');
+        }
+      }
+    }
+    FUN_10122720(param_2);
+    FUN_1010c9f0("%sdisconnect\n",&DAT_104e8974);
+    iVar9 = FUN_1010e5d0();
+    uVar14 = local_818 + iVar9;
+    uVar10 = FUN_1010cb40();
+    uVar14 = uVar14 / uVar10;
+    uVar10 = FUN_1011b3d0();
+    if ((10 < uVar10) || (10 < uVar14)) {
+      FUN_1010c9f0("%sflood s=%u t=%u\n",&DAT_104e8974,uVar10,uVar14);
+    }
+    FUN_1011b810();
+    if (DAT_1103a144 != '\0') {
+      FUN_10032ea0(&DAT_104e8974,0);
+      pcVar12 = (code *)swi(3);
+      (*pcVar12)();
+      return;
+    }
+    if (DAT_1103a158 != (int *)0x0) {
+      FUN_10122750(param_1,DAT_1103a158);
+      DAT_1103a158 = (int *)0x0;
+    }
+    if (DAT_1103a148 != (char *)0x0) {
+      FUN_100749f0();
+      DAT_1103a148 = (char *)0x0;
+    }
+    if (DAT_1103a14c != (void *)0x0) {
+      FUN_100749f0();
+      DAT_1103a14c = (void *)0x0;
+    }
+    if (DAT_1103a15c != '\0') {
+      FUN_1011c5f0(8);
+    }
+    if (local_83a != '\0') {
+      FUN_10078c30(1);
+    }
+  }
+  DAT_1103a160 = DAT_1103a160 + -1;
+  ExceptionList = local_c;
+  __security_check_cookie(local_10 ^ (uint)&uStack_83c);
+  return;
+}
+
