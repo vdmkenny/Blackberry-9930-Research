@@ -366,3 +366,25 @@ starts one screen later, from theme content.
 over the network per SIM/carrier relationship (OTA channel).
 **Vendor ID** itself: factory-set device property (NV storage) —
 the _vendorID conditionals read it from the unit, not the SIM.
+
+---
+
+## Addendum E — Loader.exe-2012 RPC server + reset trigger anatomy
+
+**Loader.exe 2012 (39,041 fns analyzed):** hosts the RPC SERVER
+(`LoaderRpcServer::ConnectDevice/DisconnectDevice/SecurityWipe`,
+CLI flags `/rpcservermode` `/resettofactory`); connection ladder
+BuiltIn→ARM→Intel→QNX-ARM bootrom connections
+(`LoaderRpcServer::...BuiltInConnection` @0x4d5c50, 20.6K-char
+orchestrator); reports "Bootrom Version: %s (%ssecure)".
+**connectTimeoutProc @0x4a9fe0 (DownloadServer.cpp, COM thread
+proc):** CoInitializeEx → reads timeout/step fields (this+0x58/
++0x5c) → logs "cfp: timeout=%d sec currentstep %d/%d" →
+**decision branch fires "device reset" → dispatches virtual call
+[connection_vtable+0x14]** (matches session-27 vtchase target).
+The actual reset wire-command lives in the +0x14 method of each
+connection class (ARM-bootrom connection = the bootrom reset path).
+**loaderclient.dll ↔ Loader.exe** = RPC client/server pair
+(loaderclient's ConnectionSpec properties consumed here).
+Next hop when needed: decompile the ARM-bootrom connection class's
++0x14 method for the reset command encoding.
