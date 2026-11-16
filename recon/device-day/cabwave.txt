@@ -1,0 +1,148 @@
+=== rimusb ===
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+fns: 123
+STR: 0002110e 'RtlFreeUnicodeString'
+STR: 0002113a 'RtlCopyUnicodeString'
+STR: 000211ba 'RtlInitUnicodeString'
+STR: 00021218 'KeResetEvent'
+Traceback (most recent call last):
+  File "<stdin>", line 27, in <module>
+AttributeError: 'ghidra.program.database.symbol.SymbolManager' object has no attribute 'getSymbolsAt'. Did you mean: 'getSymbols'?
+=== cedll ===
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+fns: 1188
+STR: 10071cb8 'R6034\r\nAn application has made an attempt to load the C runtime '
+STR: 10071d58 'R6033\r\n- Attempt to use MSIL code from this assembly during nati'
+STR: 10071e50 'R6032\r\n- not enough space for locale information\r\n'
+STR: 100720b0 '\r\nThis application has requested the Runtime to terminate it in '
+STR: 1007223c 'EncodePointer'
+STR: 1007225c 'DecodePointer'
+STR: 1007241c 'UNICODE'
+STR: 10072ee8 'GetUserObjectInformationA'
+STR: 10073bf8 'spanish-modern'
+STR: 10075fb2 'ResetEvent'
+STR: 1007611c 'GetSystemTimeAsFileTime'
+STR: 1007634a 'GetConsoleMode'
+STR: 10076484 'IsValidCodePage'
+STR: 1007652a 'GetTimeFormatA'
+STR: 1007653c 'GetDateFormatA'
+STR: 100765de 'GetTimeZoneInformation'
+STR: 10076831 'AES_CBC_Decode'
+STR: 10076840 'AES_CBC_Encode'
+STR: 1007684f 'AES_ECB_Decode'
+STR: 1007685e 'AES_ECB_Encode'
+STR: 100769c4 'SHA1_Reset'
+STR: 100769fe 'SHA224_Reset'
+STR: 10076a3c 'SHA256_Reset'
+STR: 10076a7a 'SHA384_Reset'
+STR: 10076ab8 'SHA512_Reset'
+STR: 10076ae7 'TDES_CBC_Decode'
+STR: 10076af7 'TDES_CBC_Encode'
+STR: 10076b07 'TDES_ECB_Decode'
+STR: 10076b17 'TDES_ECB_Encode'
+STR: 1007b286 "Could not verify the BlackBerry Cryptographic DLL module's integ"
+Traceback (most recent call last):
+  File "<stdin>", line 27, in <module>
+AttributeError: 'ghidra.program.database.symbol.SymbolManager' object has no attribute 'getSymbolsAt'. Did you mean: 'getSymbols'?
+=== devupd ===
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+fns: 8665
+STR: 100f9994 'ModelNames'
+STR: 100fa900 'SHA512_Reset'
+STR: 100fa948 'SHA384_Reset'
+STR: 100fa990 'SHA256_Reset'
+STR: 100fa9d8 'SHA224_Reset'
+STR: 100faa14 'SHA1_Reset'
+STR: 100faa20 'AES_CBC_Decode'
+STR: 100faa30 'AES_CBC_Encode'
+STR: 100faa40 'AES_ECB_Decode'
+STR: 100faa50 'AES_ECB_Encode'
+STR: 100faa60 'TDES_CBC_Decode'
+STR: 100faa70 'TDES_CBC_Encode'
+STR: 100faa80 'TDES_ECB_Decode'
+STR: 100faa90 'TDES_ECB_Encode'
+STR: 100fab58 'http://download.content.music.realnetworks.com/pcms/common/count'
+STR: 100faba8 'http://www.rhapsody.com/download.jsp?from=vzwrim'
+STR: 100facf8 'https://www.blackberry.com/Desktop/Download/XML/MediaManager.xml'
+STR: 100fae4c 'Download cancelled.'
+STR: 100fae60 '.\\FileDownload.cpp'
+STR: 100fae98 'Download timed out due to lack of progress.'
+STR: 100faec4 'FileDownload::DownloadFile'
+STR: 100fb0a8 'Invalid log entry - Level:%d, EventId:%d(0x%08X), Format:%s, Use'
+STR: 100fb978 'DebugLogEncoding'
+STR: 100fc13c ' encoded\r\n'
+STR: 100fc158 '[DIAG] Error writing the debug trace line - non-UNICODE characte'
+STR: 100fc9b8 '[%s] Cannot get env value for SYSTEMROOT, the function returns e'
+STR: 100fca70 '[%s] Cannot get env value for _NT_ALTERNATE_SYMBOL_PATH, the fun'
+STR: 100fcb58 '[%s] Cannot get env value for _NT_SYMBOL_PATH, the function retu'
+STR: 100fcc20 '[%s] Cannot get module file name, the function returns error: %s'
+STR: 100fccb8 '[%s] Cannot get current folder name, the function returns error:'
+STR: 100fcdc0 'A previous call to CoInitializeEx specified a different concurre'
+STR: 100fd210 '[ENV] Size of unreserved and uncommitted memory in the user mode'
+STR: 100fd318 '[ENV] Total size of the user mode portion of the virtual address'
+STR: 100fd578 '[ENV] Size of unreserved and uncommitted memory in the user mode'
+STR: 100fd680 '[ENV] Total size of the user mode portion of the virtual address'
+STR: 100fdfe8 'Failed to close handle after enumerating processes. Exception co'
+Traceback (most recent call last):
+  File "<stdin>", line 27, in <module>
+=== dmp ===
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+fns: 7312
+STR: 100c479c 'BootromMetrics'
+STR: 100c604c 'LoadImageW'
+STR: 100c60c4 'FormatMessageW'
+STR: 100c627c 'IsValidCodePage'
+STR: 100c62d8 'EnumClipboardFormats'
+STR: 100c633c 'IsClipboardFormatAvailable'
+STR: 100c6358 'IsWindowUnicode'
+STR: 100c648c 'ModelNames'
+STR: 100c6f94 'ImagePath'
+STR: 100c7260 'ImagePath'
+STR: 100c7f58 'DebugLogEncoding'
+STR: 100c880c ' encoded\r\n'
+STR: 100c8828 '[DIAG] Error writing the debug trace line - non-UNICODE characte'
+STR: 100c9068 'Invalid log entry - Level:%d, EventId:%d(0x%08X), Format:%s, Use'
+STR: 100c9480 '[%s] Cannot load library DbgHelp.dll, the function returns error'
+STR: 100c96cc '%s - Symbol Information: %s'
+STR: 100c9730 '%s - GetModuleFileName failed with error code <%x> - %s'
+STR: 100c97a0 '[%s] SymGetModuleBase failed with error code <%x> - %s'
+STR: 100c99f0 'StackWalk failed with error code <%x> - %s'
+STR: 100c9de8 '[%s] Cannot get env value for SYSTEMROOT, the function returns e'
+STR: 100c9ea0 '[%s] Cannot get env value for _NT_ALTERNATE_SYMBOL_PATH, the fun'
+STR: 100c9f88 '[%s] Cannot get env value for _NT_SYMBOL_PATH, the function retu'
+STR: 100ca050 '[%s] Cannot get module file name, the function returns error: %s'
+STR: 100ca0f0 '[%s] Cannot get current folder name, the function returns error:'
+STR: 100ca1f8 'A previous call to CoInitializeEx specified a different concurre'
+STR: 100ca8b0 '[ENV] Size of unreserved and uncommitted memory in the user mode'
+STR: 100ca9b8 '[ENV] Total size of the user mode portion of the virtual address'
+STR: 100cac18 '[ENV] Size of unreserved and uncommitted memory in the user mode'
+STR: 100cad20 '[ENV] Total size of the user mode portion of the virtual address'
+STR: 100cb688 'Failed to close handle after enumerating processes. Exception co'
+STR: 100cb7a0 'Failed to enumerate processes. Exception code : 0x%X'
+STR: 100cb8e0 'Cannot allocate buffer for token information'
+STR: 100cb980 'GetTokenInformation Error: %s (%d)'
+STR: 100cbaa8 '[ENV] Could not get System up time information. [%I64d]'
+STR: 100cbeb8 '[ENV] Unable to find MSADO15.DLL Version information'
+STR: 100cc180 '[ENV] Unable to find Microsoft XML Parser Version information'
+Traceback (most recent call last):
+  File "<stdin>", line 27, in <module>
+=== rimserial ===
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+fns: 147
+STR: 0001c204 'RtlAppendUnicodeStringToString'
+STR: 0001c226 'RtlAppendUnicodeToString'
+STR: 0001c2a0 'RtlFreeUnicodeString'
+STR: 0001c2b8 'IoGetConfigurationInformation'
+STR: 0001c2d8 'RtlInitUnicodeString'
+STR: 0001c35a 'RtlCompareUnicodeString'
+STR: 0001c374 'RtlAnsiStringToUnicodeString'
+STR: 0001c3a8 'RtlUnicodeStringToAnsiString'
+STR: 0001c3c8 'RtlxUnicodeStringToAnsiSize'
+STR: 0001c3e6 'NlsMbCodePageTag'
+STR: 0001c456 'ZwQueryInformationFile'
+STR: 0001c4a2 'KeResetEvent'
+STR: 0001c54e 'RtlCopyUnicodeString'
+STR: 0001d310 'RIM Modem'
+Traceback (most recent call last):
+  File "<stdin>", line 27, in <module>
+AttributeError: 'ghidra.program.database.symbol.SymbolManager' object has no attribute 'getSymbolsAt'. Did you mean: 'getSymbols'?

@@ -1,0 +1,7 @@
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+XREF RIM_NO_RTAS: 10002650
+XREF RIM_NO_RTAS: 10002642
+XREF BOOTROM_LINK_ADDRESS: 1000166a
+XREF BOOTROM_LINK_ADDRESS: 1000165c
+XREF BootromVersion: 100187ca
+windows written
