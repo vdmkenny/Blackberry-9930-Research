@@ -544,7 +544,21 @@ battery in. Alt path: 0x8004 RIM Bypass F001. Then E8→type24→F4/F5.
   internal/service channel selector; the guarded path's full
   behavior undecoded.
 - **fledge option flags** — RIM_NO_RTAS / BOOTROM_LINK_ADDRESS:
-  simulator service knobs (addendum B).
+  simulator service knobs.
+- **MML hidden service menu** — Shift+Ctrl+Alt+F12 activates MML's
+  service panels (factory ops: unlock, full erase, restore) — the
+  GSM-forum documented activation.
+- **Host-side factory gate** — MML's unlock worked by REPLACING
+  BbDevMgr with a patched/older build: the manufacturing-op
+  authorization lived HOST-SIDE in BbDevMgr (+BBToolAuth.exe),
+  not on-device. Patched BbDevMgr + register_MMLedit registry key
+  = the distribution mechanism. The cab's legitimate BbDevMgr
+  carries those checks (decode pending).
+- **MML corpus sources** — archive.org item `mfi-multi-loader-2.0.1.3`
+  (full 853 MB package incl. RIM_MFGAUX.dll/BBToolAuth/GRSNVLib/
+  DmProtocolDLL + MFI/NVD/PRL/MEP libraries); service-gsm.net =
+  paywalled stub; software.informer = 403; 2008 TPB torrent =
+  zero seeds.
 
 ## 11. Carrier branding & OS-customization pipeline
 

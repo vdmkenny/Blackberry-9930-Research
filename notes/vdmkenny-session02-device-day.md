@@ -1138,3 +1138,25 @@ connect); Bootrom class = methods fully mapped via functions.
 0x0B -> 0x0C; alt path at 0x8004: RIM Bypass socket-8 ChannelPackets
 (F001 etc.). Then RTAS (0xD0) -> metrics -> MCT/flash-id -> FD flash
 (E5 backup first). Exploit queue: E8->type24-len0..3->F4/F5 underflow.
+
+## Part 31 — Static decode wave (USB held): host stack, formats, VSM
+
+Offline phase per user mandate. Decoded and folded into the
+protocol reference: loaderclient (RPC client) ↔ Loader.exe-2012
+(RPC server, 39,041 fns, reset = connectTimeoutProc vtable+0x14
+dispatch); RimUsb ioctl surface (0x222048 = password/channel
+claim, 'RIMp' pool tag; 0x22204e guarded by 0x55aa1230); CE.dll =
+shared crypto layer; deviceupdate = IDevice; DMP = property layer;
+RimSerial = serial-only confirmation. Formats: 55-loader library
+extracted from Loader.exe (9900/9930 byte-matches); SFI tail =
+3 triple-signed sections (OSEH ECC-512 / OSEL ECC-256 / RIMOSSA1
+RSA-SHA1) with embedded ELF cluster; COD sig trailer = {u16 type,
+u16 len, KEYID, RSA-1024 128B}, f5 = unfilled slots. Security:
+accept chain decompiled — E-C CLOSED not exploitable (positive
+verification only). OSS: CODExtract cross-validates header;
+2026 gist = on-device file:// JAD installs. Carrier branding end-
+to-end: ALX conditionals → theme CODs → VSM blobs (vendor-ID TLV
+0x0001, PNG boot logos, splash text TLVs 0x0010/0110/0210) —
+2,236 VSMs + 2026 VSMToolkit acquired from archive.org
+(mfi-multi-loader-2.0.1.3); full MML package downloading for
+RIM_MFGAUX.dll. Commits: 4956f43…ce84e84.
