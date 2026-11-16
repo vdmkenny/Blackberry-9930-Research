@@ -639,3 +639,18 @@ progress bar = the deterministic, no-exploit download-mode entry.
 all backward branches misdecoded); Ghidra ArmDisassembleCommand needs
 `(AddressSet, null, boolean)` + TaskMonitor.DUMMY; CreateFunctionCmd needs
 a SourceType overload — r2 remains faster for targeted reads.
+
+**Part 25 addendum — the bridge decision path located:** the bridge
+(`init+0xa9fc`, descriptor walk → validation) ends with:
+`bl 0x4005bf38(r0=0)` → **conditional dispatch thunk family** reading the
+runtime interface table `**(0x46613758)+0xc → [+0x3c]/[+0x40]/[+0x48]`
+— installed hooks; nonzero hook = jump to it, else return -1. The
+download-mode decision is one of these hooks (invoked just before the
+final handoffs `blx 0x400048f0` / `blx 0x40004940` — the 0x4000492c
+trampoline region the notes already tied to the download path).
+Descriptor source block at `0x40000150` = OS identity ("ec_agent",
+"RIM BlackBerry Device", version 0x07001204, record ptrs 0x49acf000/230,
+init+0x188ccc, init+0x2fa0). **Next static step:** find the installer
+that populates the hook table from these descriptors (in the bridge's
+descriptor-processing loop at init+0xcaa90-0xcab40), decompile the
+[+0x3c] hook = the counter-vs-N decision, and extract N.
