@@ -434,3 +434,24 @@ KEYIDs don't bypass — unless key lookup can be made to miss all
 three and fall through to the 3rd-party bit path; (c) trailer
 self-length (u16 len) — check the device parser clamps it against
 file size (length-confusion = the 507 overflow class).
+
+---
+
+## Addendum H — SFI security envelope (the 17.5 MB tail decoded)
+
+Tail = three signed sections, each closing with a **triple
+manifest**: `RIMOS-ECC-SHA512\0`+pad+`OSEH`+u32 136+**136 B ECC-512
+sig block**; `RIMOS-ECC-SHA256\0`+pad+`OSEL`+136+**136 B ECC-256
+sig**; `RIMOSSA1`+136 (RSA-SHA1 legacy tier). Section boundaries at
+tail+8, tail+591,892, tail+17,544,588 — covering (1) sig/manifest
+section (2) ELF cluster — real ELFs embedded: NFC_java.elf etc.
+with source paths (nfc_bridge/ClientOperation.c) (3) final cluster.
+**Tier map:** BootROM verifies the loader (session 1); these
+OSEH/OSEL/RIMOSSA1 manifests are the OS-image signature tier
+(verified at flash/boot by the OS image path — b8000958 gate
+family). All three algorithms per region = redundant signing
+across device-era crypto tiers (ECC-512 modern, RSA-SHA1 legacy).
+**Exploit lens:** the three sigs are independent — if any device
+verifier accepts the RSA-SHA1 tier alone (SHA-1 collision era),
+signature forgery drops to SHA-1 collision work (≈2^63 classic,
+broken-prefix practical). Audit which tier OSBL actually enforces.
