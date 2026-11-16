@@ -789,6 +789,32 @@ persistent-flag semantics we already partially mapped (flags 0x19/0x1a).
 All tooling restored and proven: pyghidra-venv Ghidra, r2, pyusb stack,
 bb_jl channel, live device on desk (9900, 7.0.0.585).
 
+## Part 22 — SFI tail = third image (JVM/kernel services); JvmSafeBootMode
+
+**Record-region extraction** (`bb9900-day/regions/*.bin`): regions are raw
+ARM code/data (r4d starts with ARM at base), but contain NO Java/module
+strings — the apps live in the flash FS as .cod, not in these images.
+Cross-image u32 scans for `JvmOSReset` (0x4019ff7c/d): zero hits in all
+regions AND the tail — the JVM-tier caller is computed/indirect.
+
+**SFI tail (17,545,164 B after the record stream) = the third image**:
+header `FFFFFFFFFFFFFFFF` + ASCII `RIMOS-ECC-SHA512`, moderate entropy
+(6.3–6.8 = uncompressed code), contains the JVM bridge and kernel services
+(`JVM_CALL(jvmCardDetected …)` trace family, `/services/jvm`, NFC stack).
+This is the JVM-tier analysis target for the reboot-into-flash trigger:
+import at its load base (~0x4ce00000 per prior third-image mapping) and
+hunt the native-method tables.
+
+**`JvmSafeBootMode`** (string @ initial-image 0x1cdb28 → VA 0x401cdb28,
+referenced from `FUN_401cd1e8`) — a JVM VM property registered in the VM
+constructor (`VM_Init0`/`VM_HIF`/`VM_HOK` trace strings; VM struct setup at
+FUN_401cd1e8). Boot-mode property family confirmed on the JVM side; the
+flash-boot variant should live beside it in the property table.
+
+**Other finds:** `boot_elf_loader`/`boot_sec_elf_loader` +
+`_factory` variants (strings @ initial image 0x1837b0-0x1837ec);
+"Reload Software" @ tail 0x5012e5; `JvmVMemHostileChecks` VM property.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
