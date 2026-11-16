@@ -388,3 +388,29 @@ connection class (ARM-bootrom connection = the bootrom reset path).
 (loaderclient's ConnectionSpec properties consumed here).
 Next hop when needed: decompile the ARM-bootrom connection class's
 +0x14 method for the reset command encoding.
+
+---
+
+## Addendum F — RimUsb.sys ioctl surface (host driver, decoded)
+
+IRP dispatch @0x1fdaa; the CTL codes (FILE_DEVICE_UNKNOWN 0x22,
+function 6..19, both methods) map to:
+- **0x222018** GET USB device descriptor (0x12 B: ctx+4..+0x14 =
+  bcd/pid/vid fields)
+- **0x222020** READ pipe (memcpy from ctx+0x18 buffer, clamped to
+  its u16 length @+0x18+2)
+- **0x222034** get string descriptor (langid-aware, wide)
+- **0x222038** READ rx-buffer (ctx+0xb8 ptr / +0xbc len)
+- **0x22203c** get usb-version byte @+0x18+8 ×2
+- **0x222040** reset/abort (FUN_00012ae4)
+- **0x222044** get symbolic-link/device path (from ctx+0xac)
+- **0x222048** **PASSWORD / channel claim**: pool alloc tag
+  `0x704d4952` ("RIMp"), password → wide chars @ctx+0xb0; frees old
+  rx buffer; then set-config (FUN_00012644) and **branch on channel
+  byte @+0x18+8 == '2'** → FUN_00012858 vs FUN_00013fc8 (two channel
+  classes), finish FUN_00013480. = host side of the bootrom password
+  handshake before any data phase.
+- **0x22204e** channel select guarded by magic **0x55aa1230**
+  (ctx+8 must equal it — internal handle validation, else
+  0xC0000008-style deny); reads [+0x60]+4.
+Host stack complete: BbDevMgr → these ioctls → wire.
