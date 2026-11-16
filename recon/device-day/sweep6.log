@@ -1,0 +1,9 @@
+socket: 5
+mutated byte at 0x602c (code section)
+== MUT interior byteflip (72492B) ==
+   chunk 36 resp 0x6f: 050008006f000000
+second mutation at 0xcdac (data section)
+== MUT data-section flip (72492B) ==
+   chunk 36 resp 0x6f: 050008006f000000
+clean close done
+clean close done

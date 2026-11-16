@@ -1,0 +1,6 @@
+socket: 5
+== FULL cldc, finalize patience 180s ==
+all chunks acked; waiting for verdict...
+still silent after 180s total
+clean close done
+clean close done

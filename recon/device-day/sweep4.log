@@ -1,0 +1,13 @@
+socket: 5
+== FULL cldc + bg-reader (72492B two-frame, bg-reader) ==
+   ...10 chunks / 20400B (async 22)
+   ...20 chunks / 40800B (async 42)
+   ...30 chunks / 61200B (async 62)
+   FINAL: silence 
+== MUT dataptr wild (72492B two-frame, bg-reader) ==
+   ...10 chunks / 20400B (async 96)
+   ...20 chunks / 40800B (async 116)
+   ...30 chunks / 61200B (async 136)
+   chunk resp 0x68: 0500080068000000
+clean close done
+clean close done

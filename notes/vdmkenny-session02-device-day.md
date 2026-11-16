@@ -952,3 +952,29 @@ a locked mode returns 09ff + the holder's name ("JavaLoader"). The
 clean remote restart from a live JL session is 0x72 CLOSE_AND_RESET
 (still untested live); battery pull remains the only proven full
 restart from a dead-USB state.
+
+## Part 31 — THE WALL FALLS: full-pipeline harness proven
+
+**WALL SOLVED — IN-pipe backpressure.** Device interleaves ~2 async
+packets (0x13/0x0b) per chunk; read-after-write host pattern lets EP_IN
+fill; device channel thread blocks on send; put stalls after 4-5
+chunks (count varies with async timing — matches all observations).
+FIX: dedicated background reader thread draining EP_IN continuously.
+With it: full 72,492B upload, ALL chunks acked, repeatable.
+Single-frame chunks (header+payload one SB frame): NOT understood by
+7.0.0.585 (0 acks) — two-frame jlcmd+jldata is correct.
+
+**VERDICT TIMING DECODED:** final chunk gets NO ack — the verdict
+reply takes its place. Genuine module => verdict 0x64 (accept,
+IDENTICAL to chunk ack — the "silent finalize" mystery: the accept WAS
+the last ack). Mutated => distinct code at same position.
+
+**SIGNATURE PATH LIVE:** interior code flip (0x602c) => 0x6f; data
+flip (0xcdac) => 0x6f. Both sections signature-covered. Header wild
+dataptr => 0x68 at header check (sentinels enforced).
+
+**INDUSTRIAL METHOD ONLINE:** mutate -> upload -> verdict code.
+0x64-on-mutation = bypass; hang/reset = corruption primitive.
+Next ladder: header-adjacent size/flag fields, alloc-boundary sizes,
+parse-relevant structures (the static parser-underflow sites from
+session 1), one put per boot (wedge rules).
