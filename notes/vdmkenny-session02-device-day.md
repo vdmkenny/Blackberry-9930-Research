@@ -789,3 +789,22 @@ static task (parts 25-27 map). Opener battery retired un-fired
 LIVE ENTRY ROUTES NOW: none without exploit or new information.
 Exploit line (COD parse-before-verify) = the remaining live door,
 toolchain ready (cod2jar + vineflower + simulator corpus).
+
+## Part 28 — Exploit line: PUT_MODULE path mapped (Jvm.dll, static)
+
+**Install flow (all decompiled, Jvm.dll):** PUT_MODULE = cmd 0x94
+(psize 4 = declared total; flags bit 0x10→2; reset byte) →
+`FUN_1011e360` receive loop (0x68 chunks, offset accumulation bounded
+by declared total; 0x7a abort) → first chunk parses header via
+`FUN_1004d430`→thunk→`FUN_1006e750` (fastcall): validation = ONLY
+{len>0x2f, magic 0xDEC0FFFF @ +0, dword @+0xC > 0x2fffffff, u16 @+0x26
+4-aligned, u16 @+0x28 4-aligned} → `module_create FUN_1004d250`:
+A = alloc(u16@+0x26 + 0x2c), B = alloc((total − hdrsize) + 8), fixed
+C = alloc(0x58); chunk_append `FUN_1004e1a0` routes by offset into
+A/B with per-branch bounds (negative B size → alloc rejects >0xffff →
+clean fail). **Shallow header overflow = NOT present (design covers
+the split).** The bug surface is the FINALIZE: `FUN_10054a40` — deep
+module parse (class defs/offsets/tables) on the assembled A+B buffer,
+signature check AFTER it (session-25's parse-before-verify). Result
+codes {0/1 ok, 2/3/5/9/0xb/0xc rejects}. NEXT: decompile 10054a40 +
+its parse children — that's the vulnerability class location.
