@@ -1,0 +1,295 @@
+
+########## no_bootrom consumer 100106b0 ##########
+
+undefined4 * __fastcall FUN_100106b0(undefined4 *param_1)
+
+{
+  undefined4 *this;
+  void *local_c;
+  undefined1 *puStack_8;
+  undefined4 local_4;
+  
+  local_4 = 0xffffffff;
+  puStack_8 = &LAB_1006b967;
+  local_c = ExceptionList;
+  ExceptionList = &local_c;
+  this = param_1 + 1;
+  *param_1 = LoaderRpcConnectionSpec::vftable;
+  FUN_1000db90(this,"conn_spec");
+  *param_1 = LoaderRpcConnectionSpecImpl::vftable;
+  *this = LoaderRpcConnectionSpecImpl::vftable;
+  param_1[0x19] = 0;
+  param_1[0x1a] = 0;
+  param_1[0x1b] = 0;
+  param_1[0x1c] = 0;
+  param_1[0x1d] = 0;
+  param_1[0x1e] = 0;
+  param_1[0x1f] = 0;
+  param_1[0x20] = 0;
+  param_1[0x21] = 0;
+  param_1[0x28] = 7;
+  param_1[0x27] = 0;
+  *(undefined2 *)(param_1 + 0x23) = 0;
+  param_1[0x2f] = 7;
+  param_1[0x2e] = 0;
+  *(undefined2 *)(param_1 + 0x2a) = 0;
+  local_4 = 2;
+  FUN_1000d8f0(this,"port",param_1 + 0x19);
+  FUN_1000d8f0(this,"speed",param_1 + 0x1a);
+  FUN_1000d8f0(this,"pin",param_1 + 0x1b);
+  FUN_1000d850(this,"guid",param_1 + 0x22);
+  FUN_1000d850(this,"pwd",param_1 + 0x29);
+  FUN_1000d8f0(this,"hwnd",param_1 + 0x1c);
+  FUN_1000d8f0(this,"no_locking",param_1 + 0x1e);
+  FUN_1000d8f0(this,"is_network_device",param_1 + 0x1f);
+  FUN_1000d8f0(this,"connection_no_bootrom",param_1 + 0x20);
+  FUN_1000d8f0(this,"connection_fail_device_detached",param_1 + 0x21);
+  FUN_1000d8f0(this,"HardwareId",param_1 + 0x1d);
+  ExceptionList = local_c;
+  return param_1;
+}
+
+
+
+########## bootrom_secure consumer 100108c0 ##########
+
+undefined4 * __fastcall FUN_100108c0(undefined4 *param_1)
+
+{
+  undefined4 *this;
+  void *local_c;
+  undefined1 *puStack_8;
+  undefined4 local_4;
+  
+  local_4 = 0xffffffff;
+  puStack_8 = &LAB_1006bab0;
+  local_c = ExceptionList;
+  ExceptionList = &local_c;
+  this = param_1 + 1;
+  *param_1 = LoaderRpcVersionCheckOptions::vftable;
+  FUN_1000db90(this,"verchk_opts");
+  *param_1 = LoaderRpcVersionCheckOptionsImpl::vftable;
+  *this = LoaderRpcVersionCheckOptionsImpl::vftable;
+  param_1[0x1f] = 7;
+  param_1[0x1e] = 0;
+  *(undefined2 *)(param_1 + 0x1a) = 0;
+  param_1[0x26] = 7;
+  param_1[0x25] = 0;
+  *(undefined2 *)(param_1 + 0x21) = 0;
+  param_1[0x2d] = 7;
+  param_1[0x2c] = 0;
+  *(undefined2 *)(param_1 + 0x28) = 0;
+  param_1[0x34] = 7;
+  param_1[0x33] = 0;
+  *(undefined2 *)(param_1 + 0x2f) = 0;
+  param_1[0x3b] = 7;
+  param_1[0x3a] = 0;
+  *(undefined2 *)(param_1 + 0x36) = 0;
+  param_1[0x3c] = 0;
+  param_1[0x3d] = 0;
+  param_1[0x3e] = 0;
+  param_1[0x3f] = 0;
+  param_1[0x40] = 0;
+  param_1[0x41] = 0;
+  param_1[0x42] = 0;
+  param_1[0x43] = 0;
+  param_1[0x44] = 0;
+  param_1[0x45] = 1;
+  param_1[0x46] = 0;
+  param_1[0x4d] = 7;
+  param_1[0x4c] = 0;
+  *(undefined2 *)(param_1 + 0x48) = 0;
+  param_1[0x54] = 7;
+  param_1[0x53] = 0;
+  *(undefined2 *)(param_1 + 0x4f) = 0;
+  param_1[0x5b] = 7;
+  param_1[0x5a] = 0;
+  *(undefined2 *)(param_1 + 0x56) = 0;
+  param_1[0x62] = 7;
+  param_1[0x61] = 0;
+  *(undefined2 *)(param_1 + 0x5d) = 0;
+  param_1[0x69] = 7;
+  param_1[0x68] = 0;
+  *(undefined2 *)(param_1 + 100) = 0;
+  param_1[0x70] = 7;
+  param_1[0x6f] = 0;
+  *(undefined2 *)(param_1 + 0x6b) = 0;
+  param_1[0x77] = 7;
+  param_1[0x76] = 0;
+  *(undefined2 *)(param_1 + 0x72) = 0;
+  param_1[0x7e] = 7;
+  param_1[0x7d] = 0;
+  *(undefined2 *)(param_1 + 0x79) = 0;
+  param_1[0x85] = 7;
+  param_1[0x84] = 0;
+  *(undefined2 *)(param_1 + 0x80) = 0;
+  param_1[0x8c] = 7;
+  param_1[0x8b] = 0;
+  *(undefined2 *)(param_1 + 0x87) = 0;
+  param_1[0x93] = 7;
+  param_1[0x92] = 0;
+  *(undefined2 *)(param_1 + 0x8e) = 0;
+  param_1[0x9a] = 7;
+  param_1[0x99] = 0;
+  *(undefined2 *)(param_1 + 0x95) = 0;
+  param_1[0xa1] = 7;
+  param_1[0xa0] = 0;
+  *(undefined2 *)(param_1 + 0x9c) = 0;
+  param_1[0xa8] = 7;
+  param_1[0xa7] = 0;
+  *(undefined2 *)(param_1 + 0xa3) = 0;
+  param_1[0xaf] = 7;
+  param_1[0xae] = 0;
+  *(undefined2 *)(param_1 + 0xaa) = 0;
+  local_4 = 0x14;
+  FUN_1000d850(this,"upd_msg",param_1 + 0x19);
+  FUN_1000d850(this,"imei",param_1 + 0x20);
+  FUN_1000d850(this,"bundle_ver",param_1 + 0x27);
+  FUN_1000d850(this,"os_ver",param_1 + 0x2e);
+  FUN_1000d850(this,"bb_ver",param_1 + 0x35);
+  FUN_1000d8f0(this,"parent_hwnd",param_1 + 0x3c);
+  FUN_1000d8f0(this,"num_declines",param_1 + 0x3d);
+  FUN_1000d8f0(this,"hardware_id",param_1 + 0x3e);
+  FUN_1000d8f0(this,"vendor_id",param_1 + 0x3f);
+  FUN_1000d8f0(this,"mode",param_1 + 0x40);
+  FUN_1000d8f0(this,"include_websl",param_1 + 0x41);
+  FUN_1000d8f0(this,"include_websl_for_rim",param_1 + 0x42);
+  FUN_1000d8f0(this,"eligible_bb_user",param_1 + 0x43);
+  FUN_1000d8f0(this,"interactive",param_1 + 0x44);
+  FUN_1000d8f0(this,"bootrom_secure",param_1 + 0x45);
+  FUN_1000d850(this,"radio_ver",param_1 + 0x47);
+  FUN_1000d850(this,"home_npc",param_1 + 0x4e);
+  FUN_1000d850(this,"current_npc",param_1 + 0x55);
+  FUN_1000d850(this,"efgid1",param_1 + 0x5c);
+  FUN_1000d850(this,"iccid",param_1 + 99);
+  FUN_1000d850(this,"msisdn",param_1 + 0x6a);
+  FUN_1000d850(this,"imsi",param_1 + 0x71);
+  FUN_1000d850(this,"display_locale",param_1 + 0x78);
+  FUN_1000d850(this,"legal_locale",param_1 + 0x7f);
+  FUN_1000d850(this,"bbid_id",param_1 + 0x86);
+  FUN_1000d850(this,"bbid_ecoid",param_1 + 0x8d);
+  FUN_1000d850(this,"bessrpid",param_1 + 0x94);
+  FUN_1000d850(this,"supported_bin_patch",param_1 + 0x9b);
+  FUN_1000d850(this,"sls_token",param_1 + 0xa2);
+  FUN_1000d850(this,"bsn",param_1 + 0xa9);
+  FUN_1000d8f0(this,"is_network_device",param_1 + 0x46);
+  ExceptionList = local_c;
+  return param_1;
+}
+
+
+
+########## bootrom_secure consumer 10012330 ##########
+
+undefined4 * __fastcall FUN_10012330(undefined4 *param_1)
+
+{
+  undefined4 *this;
+  void *local_c;
+  undefined1 *puStack_8;
+  undefined4 local_4;
+  
+  local_4 = 0xffffffff;
+  puStack_8 = &LAB_1006bf62;
+  local_c = ExceptionList;
+  ExceptionList = &local_c;
+  this = param_1 + 1;
+  *param_1 = LoaderRpcBundleSummaryOptions::vftable;
+  FUN_1000db90(this,"bundle_summary_opts");
+  *param_1 = LoaderRpcBundleSummaryOptionsImpl::vftable;
+  *this = LoaderRpcBundleSummaryOptionsImpl::vftable;
+  param_1[0x1f] = 7;
+  param_1[0x1e] = 0;
+  *(undefined2 *)(param_1 + 0x1a) = 0;
+  param_1[0x26] = 7;
+  param_1[0x25] = 0;
+  *(undefined2 *)(param_1 + 0x21) = 0;
+  param_1[0x2d] = 7;
+  param_1[0x2c] = 0;
+  *(undefined2 *)(param_1 + 0x28) = 0;
+  param_1[0x34] = 7;
+  param_1[0x33] = 0;
+  *(undefined2 *)(param_1 + 0x2f) = 0;
+  param_1[0x35] = 0;
+  param_1[0x36] = 0;
+  param_1[0x37] = 0;
+  param_1[0x38] = 0;
+  param_1[0x39] = 0;
+  param_1[0x3a] = 0;
+  param_1[0x42] = 7;
+  param_1[0x41] = 0;
+  *(undefined2 *)(param_1 + 0x3d) = 0;
+  param_1[0x49] = 7;
+  param_1[0x48] = 0;
+  *(undefined2 *)(param_1 + 0x44) = 0;
+  param_1[0x50] = 7;
+  param_1[0x4f] = 0;
+  *(undefined2 *)(param_1 + 0x4b) = 0;
+  param_1[0x57] = 7;
+  param_1[0x56] = 0;
+  *(undefined2 *)(param_1 + 0x52) = 0;
+  param_1[0x5e] = 7;
+  param_1[0x5d] = 0;
+  *(undefined2 *)(param_1 + 0x59) = 0;
+  param_1[0x65] = 7;
+  param_1[100] = 0;
+  *(undefined2 *)(param_1 + 0x60) = 0;
+  param_1[0x6c] = 7;
+  param_1[0x6b] = 0;
+  *(undefined2 *)(param_1 + 0x67) = 0;
+  param_1[0x73] = 7;
+  param_1[0x72] = 0;
+  *(undefined2 *)(param_1 + 0x6e) = 0;
+  param_1[0x7a] = 7;
+  param_1[0x79] = 0;
+  *(undefined2 *)(param_1 + 0x75) = 0;
+  param_1[0x81] = 7;
+  param_1[0x80] = 0;
+  *(undefined2 *)(param_1 + 0x7c) = 0;
+  param_1[0x88] = 7;
+  param_1[0x87] = 0;
+  *(undefined2 *)(param_1 + 0x83) = 0;
+  param_1[0x8f] = 7;
+  param_1[0x8e] = 0;
+  *(undefined2 *)(param_1 + 0x8a) = 0;
+  param_1[0x96] = 7;
+  param_1[0x95] = 0;
+  *(undefined2 *)(param_1 + 0x91) = 0;
+  param_1[0x9d] = 7;
+  param_1[0x9c] = 0;
+  *(undefined2 *)(param_1 + 0x98) = 0;
+  param_1[0xa4] = 7;
+  param_1[0xa3] = 0;
+  *(undefined2 *)(param_1 + 0x9f) = 0;
+  local_4 = 0x13;
+  FUN_1000d850(this,"imei",param_1 + 0x19);
+  FUN_1000d850(this,"bundle_ver",param_1 + 0x20);
+  FUN_1000d850(this,"os_ver",param_1 + 0x27);
+  FUN_1000d850(this,"bb_ver",param_1 + 0x2e);
+  FUN_1000d8f0(this,"device_pin",param_1 + 0x35);
+  FUN_1000d8f0(this,"hardware_id",param_1 + 0x36);
+  FUN_1000d8f0(this,"vendor_id",param_1 + 0x37);
+  FUN_1000d8f0(this,"include_websl",param_1 + 0x38);
+  FUN_1000d8f0(this,"upg_eligible",param_1 + 0x39);
+  FUN_1000d8f0(this,"bootrom_secure",param_1 + 0x3b);
+  FUN_1000d850(this,"radio_ver",param_1 + 0x3c);
+  FUN_1000d850(this,"home_npc",param_1 + 0x43);
+  FUN_1000d850(this,"current_npc",param_1 + 0x4a);
+  FUN_1000d850(this,"efgid1",param_1 + 0x51);
+  FUN_1000d850(this,"iccid",param_1 + 0x58);
+  FUN_1000d850(this,"msisdn",param_1 + 0x5f);
+  FUN_1000d850(this,"imsi",param_1 + 0x66);
+  FUN_1000d850(this,"display_locale",param_1 + 0x6d);
+  FUN_1000d850(this,"legal_locale",param_1 + 0x74);
+  FUN_1000d850(this,"bbid_id",param_1 + 0x7b);
+  FUN_1000d850(this,"bbid_ecoid",param_1 + 0x82);
+  FUN_1000d850(this,"bessrpid",param_1 + 0x89);
+  FUN_1000d850(this,"supported_bin_patch",param_1 + 0x90);
+  FUN_1000d850(this,"sls_token",param_1 + 0x97);
+  FUN_1000d850(this,"bsn",param_1 + 0x9e);
+  FUN_1000d8f0(this,"is_network_device",param_1 + 0x3a);
+  ExceptionList = local_c;
+  return param_1;
+}
+
+

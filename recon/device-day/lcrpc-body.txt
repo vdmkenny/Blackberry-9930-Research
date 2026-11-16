@@ -1,0 +1,161 @@
+
+########## connect_device xref in 100679e0 ##########
+
+undefined4 __thiscall FUN_100679e0(void *this,int param_1,undefined4 *param_2)
+
+{
+  char cVar1;
+  undefined4 uVar2;
+  undefined4 *puVar3;
+  undefined4 *local_d0;
+  undefined4 local_a8 [18];
+  undefined4 local_60;
+  int local_5c;
+  undefined4 local_58 [18];
+  void *local_10;
+  undefined1 *puStack_c;
+  int local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_10070c6e;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  if (param_1 == 0) {
+    uVar2 = 0xffffffff;
+  }
+  else {
+    local_5c = 0;
+    FUN_10005ba0(local_a8);
+    local_8 = 0;
+    FUN_10005bd0(local_58);
+    local_8._0_1_ = 1;
+    FUN_10009440((void *)(param_1 + 4),local_a8,(char *)0x0);
+    cVar1 = FUN_1000dd80((void *)((int)this + 0x70),L"connect_device",&local_5c,(int)local_a8,(int)local_58);
+    if (cVar1 == '\0') {
+      local_8 = (uint)local_8._1_3_ << 8;
+      FUN_10005bf0(local_58);
+      local_8 = 0xffffffff;
+      FUN_10005bc0(local_a8);
+      uVar2 = 0xfffffffe;
+    }
+    else if (local_5c == 0) {
+      local_8 = (uint)local_8._1_3_ << 8;
+      FUN_10005bf0(local_58);
+      local_8 = 0xffffffff;
+      FUN_10005bc0(local_a8);
+      uVar2 = 0xfffffffd;
+    }
+    else {
+      if (param_2 != (undefined4 *)0x0) {
+        puVar3 = (undefined4 *)FUN_10045d7b(0xd4);
+        local_8._0_1_ = 2;
+        if (puVar3 == (undefined4 *)0x0) {
+          local_d0 = (undefined4 *)0x0;
+        }
+        else {
+          local_d0 = FUN_10013a60(puVar3);
+        }
+        local_8._0_1_ = 1;
+        if (local_d0 != (undefined4 *)0x0) {
+          FUN_10009a40(local_d0 + 1,local_58,(char *)0x0);
+          *param_2 = local_d0;
+        }
+      }
+      uVar2 = FUN_1000e5b0(local_58);
+      local_8 = (uint)local_8._1_3_ << 8;
+      local_60 = uVar2;
+      FUN_10005bf0(local_58);
+      local_8 = 0xffffffff;
+      FUN_10005bc0(local_a8);
+    }
+  }
+  ExceptionList = local_10;
+  return uVar2;
+}
+
+
+
+########## connection_type xref in 100682e0 ##########
+
+void __thiscall FUN_100682e0(void *this,void *param_1,void *param_2)
+
+{
+  char cVar1;
+  uint uVar2;
+  undefined4 *puVar3;
+  undefined4 *local_254;
+  char local_250;
+  char local_24c;
+  char local_248;
+  undefined4 local_22c;
+  int *local_228;
+  undefined4 local_224;
+  undefined4 local_220;
+  undefined4 local_21c;
+  wchar_t local_218 [256];
+  uint local_18;
+  char local_11;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_10070d88;
+  local_10 = ExceptionList;
+  local_18 = DAT_10091710 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_21c = 0;
+  local_22c = 0;
+  local_224 = 0;
+  local_220 = 0;
+  uVar2 = FUN_10007550(param_1,"max_attempts",&local_21c);
+  local_11 = (char)uVar2;
+  if ((local_11 == '\0') || (uVar2 = FUN_10007550(param_1,"tries_left",&local_22c), (uVar2 & 0xff) == 0)) {
+    local_248 = '\0';
+  }
+  else {
+    local_248 = '\x01';
+  }
+  local_11 = local_248;
+  if ((local_248 == '\0') || (uVar2 = FUN_10007550(param_1,"device_pin",&local_224), (uVar2 & 0xff) == 0)) {
+    local_24c = '\0';
+  }
+  else {
+    local_24c = '\x01';
+  }
+  local_11 = local_24c;
+  if ((local_24c == '\0') || (uVar2 = FUN_10007550(param_1,"connection_type",&local_220), (uVar2 & 0xff) == 0)) {
+    local_250 = '\0';
+  }
+  else {
+    local_250 = '\x01';
+  }
+  local_11 = local_250;
+  if (((local_250 != '\0') && (local_228 = (int *)0x0, *(int *)((int)this + 0x10) != 0)) &&
+     (cVar1 = (**(code **)(**(int **)((int)this + 0x10) + 0x24))(0xc9f38a56,0x449fe694,0x1fd9c3a6,0xcd76461c,&local_228), cVar1 != '\0')) {
+    _memset(local_218,0,0x200);
+    puVar3 = (undefined4 *)FUN_10045d7b(0x74);
+    local_8 = 0;
+    if (puVar3 == (undefined4 *)0x0) {
+      local_254 = (undefined4 *)0x0;
+    }
+    else {
+      local_254 = FUN_1000fe00(puVar3);
+    }
+    local_8 = 0xffffffff;
+    FUN_1000f320(local_254,0,local_22c);
+    FUN_1000f320(local_254,1,local_21c);
+    FUN_1000f320(local_254,2,local_224);
+    FUN_1000f320(local_254,3,local_220);
+    (**(code **)(*local_228 + 0x30))(this,local_254,local_218);
+    if (local_254 != (undefined4 *)0x0) {
+      (**(code **)local_254[1])(1);
+    }
+    FUN_10007aa0(param_2,"password",local_218);
+  }
+  ExceptionList = local_10;
+  __security_check_cookie(local_18 ^ (uint)&stack0xfffffffc);
+  return;
+}
+
+

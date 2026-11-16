@@ -1,0 +1,22 @@
+<stdin>:6: DeprecationWarning: open_program() is deprecated, use open_project() and program_context() or program_loader() instead.
+fns: 3793
+STR: 10072dac 'connection_fail_device_detached'
+STR: 10072dcc 'connection_no_bootrom'
+STR: 10072efc 'bootrom_secure'
+STR: 10073e48 '[DIAG] EVENT=Syslog_disconnected, ERROR=%d, EVENTMSG="Connection'
+STR: 10074b40 '[DIAG] EVENT=Syslog_disconnected, ERROR=%d, EVENTMSG="Connect fa'
+STR: 10074bf0 '[DIAG] EVENT=Syslog_connected, EVENTMSG="Connected to %d.%d.%d.%'
+STR: 10074c78 '[DIAG] EVENT=Error_connecting_to_Syslog, ERROR=%d, EVENTMSG="Err'
+STR: 1007b3c8 'connection_type'
+STR: 1007b598 'connect_device'
+STR: 1007b5b8 'disconnect_device'
+STR: 10087ae6 'ResetEvent'
+STR: 10088591 'CreateLoaderRpcConnectionSpec'
+STR: 10089348 '.?AVLoaderRpcConnectionSpec@@'
+STR: 100895a0 '.?AVLoaderRpcConnectionResult@@'
+STR: 10089a58 '.?AVLoaderRpcConnectionSpecImpl@@'
+STR: 10089ae8 '.?AVLoaderRpcConnectionResultImpl@@'
+total: 16
+Traceback (most recent call last):
+  File "<stdin>", line 28, in <module>
+AttributeError: 'ghidra.program.database.symbol.SymbolManager' object has no attribute 'getSymbolsAt'. Did you mean: 'getSymbols'?

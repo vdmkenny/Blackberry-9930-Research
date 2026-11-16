@@ -255,3 +255,21 @@ corrupted the module store (the 507)**. Heap-grooming ladder designed
 0x0001 handshake → raw stream loader-9900-2012.bin → 0x0B → 0x0C →
 RTAS 0xD0 → metrics/MCT → E5 backup → FD flash rim0x07001204.sfi →
 battery in. Alt path: 0x8004 RIM Bypass F001. Then E8→type24→F4/F5.
+
+---
+
+## Addendum A — loaderclient.dll (decoded; corpus: desktop-cab)
+
+**Verdict:** RPC *client* only — no reset command lives here.
+`LoaderRpcConnectionSpec/Result` + `LoaderRpcVersionCheckOptions`
+structs marshal a property bag over COM to the Loader RPC SERVICE:
+connect_device / disconnect_device / connection_type /
+max_attempts / tries_left / device_pin + version-check properties
+(upd_msg, imei, bundle_ver, os_ver...). **`bootrom_secure` and
+`connection_no_bootrom` are property NAMES in the spec** (consumers
+@100106b0/100108c0/10012330) — the actual bootrom-mode trigger is
+server-side: the Loader RPC service implementation.
+**Next hop:** decode the RPC service in Loader.exe — the cab's 2012
+build (Loader.exe.24CE78C0..., 11 MB) is now in recon/desktop-cab;
+part-20's hunt moves there. Connection handler GUID
+{c9f38a56-449f-e694-1fd9-c3a6cd76461c}.
