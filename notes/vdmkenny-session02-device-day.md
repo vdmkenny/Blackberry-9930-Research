@@ -1087,3 +1087,29 @@ vs SB-wrapped at 0x0001 — with rate-set pre-step never yet sent.
 6. Session-1 parser-underflow sites (0x2c80-0x2d60 window, byte-
    identical 9900/9930): unaudited against the new tier knowledge —
    next static target.
+
+## Part 35 — Static phase closed: wire form resolved + security model
+
+**WIRE FORM RESOLVED (static synthesis):** 0x0B = "load the data
+transferred BEFORE me" — the flow is startSend config -> RAW IMAGE
+BYTES streamed on EP 0x02 -> 0x0B commit -> 0x0C -> image runs.
+Empty-load 0x0C success already live-proven (device booted its
+fallback). F-frames/SLIP belong to the COM/serial tiers only.
+Live sequence documented in vdmkenny_rtas_host.py.
+**Security model (BBCFPCOM wave 4-5):**
+- image_validate (FUN_10023ac0) = ADDRESS-RANGE CHECK ONLY: load addr
+  must fall in one of two device-permitted ranges (4 getters). No
+  signature at this layer (BootROM-side verify = session-1 L3
+  question, unchanged).
+- device class (metrics > 0x3000b -> this+0xd8): 2 = EDW image flavor,
+  3 = BRL (orchestrator string branches "EDW ramimage"/"BRL ramimage").
+- image_getter: metrics > 0x3000e -> descriptor table @this+0xe8,
+  entries [id u16][ptr u32][flag u8].
+- SecurityStuff class = thin stubs (crypto lives in BbDevMgr
+  HCRYPTKEY path, part 20).
+- metrics gates: 0x20000/0x30005/0x30002/0x3000b/0x3000e — the
+  versioned feature ladder; the 1382400-bps rate class with cabling
+  warnings on the prepare path.
+**Remaining static targets (documented, not blocking):** session-1
+loader-parser underflow window 0x2c80-0x2d60 audit; T3 info-command
+exact bytes (family mapped, encodings trivial from here).

@@ -1,0 +1,157 @@
+##### SecurityStuff vtable: ['0x1001f230', '0x1001f270', '0x1001f210', '0x1008db5c', '0x1001f4a0', '0x20202020', '0x20202020', '0x6c697542', '0x73552064', '0x203a7265']
+
+########## sec+0x0 @ 0x1001f230 ##########
+
+void FUN_1001f230(void)
+
+{
+  int in_ECX;
+  
+  *(undefined1 *)(in_ECX + 4) = 1;
+  return;
+}
+
+
+
+########## sec+0x4 @ 0x1001f270 ##########
+
+void FUN_1001f270(void)
+
+{
+  return;
+}
+
+
+
+########## sec+0x8 @ 0x1001f210 ##########
+
+void FUN_1001f210(byte param_1)
+
+{
+  void *in_ECX;
+  
+  FUN_1001f1a0();
+  if ((param_1 & 1) != 0) {
+    _free(in_ECX);
+  }
+  return;
+}
+
+
+
+########## sec+0x10 @ 0x1001f4a0 ##########
+
+void FUN_1001f4a0(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = RIM_CFP::DSPOS::vftable;
+  if ((param_1 & 1) != 0) {
+    _free(in_ECX);
+  }
+  return;
+}
+
+
+
+########## image_resource_loader @ 0x1001f240 ##########
+
+uint FUN_1001f240(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  uint in_EAX;
+  uint uVar1;
+  int in_ECX;
+  
+  if (*(char *)(in_ECX + 4) != '\0') {
+    return in_EAX & 0xffffff00;
+  }
+  uVar1 = (**(code **)(**(int **)(in_ECX + 8) + 0x1c))(param_1,param_2,param_3,0);
+  return uVar1;
+}
+
+
+
+########## device_class @ 0x10028160 ##########
+
+undefined4 FUN_10028160(void)
+
+{
+  int in_ECX;
+  
+  if (0x3000b < *(uint *)(in_ECX + 4)) {
+    return *(undefined4 *)(in_ECX + 0xd8);
+  }
+  return 0;
+}
+
+
+
+########## image_getter @ 0x100282b0 ##########
+
+undefined4 FUN_100282b0(short param_1,undefined4 *param_2,undefined1 *param_3)
+
+{
+  int iVar1;
+  int in_ECX;
+  undefined4 *puVar2;
+  short sVar3;
+  
+  if (0x3000e < *(uint *)(in_ECX + 4)) {
+    iVar1 = *(int *)(in_ECX + 0xe8);
+    sVar3 = *(short *)(iVar1 + 8 + in_ECX);
+    puVar2 = (undefined4 *)(iVar1 + 4 + in_ECX);
+    if (sVar3 != 0) {
+      while (puVar2 < (undefined4 *)(*(int *)(in_ECX + 0xec) + iVar1 + 4 + in_ECX)) {
+        if (sVar3 == param_1) {
+          *param_2 = *puVar2;
+          *param_3 = *(undefined1 *)((int)puVar2 + 6);
+          return 1;
+        }
+        sVar3 = *(short *)(puVar2 + 3);
+        puVar2 = puVar2 + 2;
+        if (sVar3 == 0) {
+          return 0;
+        }
+      }
+    }
+  }
+  return 0;
+}
+
+
+
+########## image_validate @ 0x10023ac0 ##########
+
+undefined4 FUN_10023ac0(undefined4 param_1,char *param_2,size_t param_3)
+
+{
+  uint uVar1;
+  uint uVar2;
+  uint uVar3;
+  uint uVar4;
+  uint uVar5;
+  undefined4 uVar6;
+  
+  uVar1 = FUN_1002bda0();
+  uVar2 = FUN_1002bdd0();
+  uVar3 = FUN_1002bd40();
+  uVar4 = FUN_1002bd70();
+  uVar5 = FUN_10029490();
+  if ((uVar3 <= uVar5) && (uVar5 = FUN_100281e0(), uVar5 <= uVar4)) {
+    return 0;
+  }
+  uVar5 = FUN_10029490();
+  if ((uVar1 <= uVar5) && (uVar5 = FUN_100281e0(), uVar5 <= uVar2)) {
+    return 0;
+  }
+  if (param_2 != (char *)0x0) {
+    uVar6 = FUN_100281e0(uVar3,uVar4,uVar1,uVar2);
+    uVar6 = FUN_10029490(uVar6);
+    __snprintf(param_2,param_3,"Command Range: 0x%08X-0x%08X, Allowed Range: 0x%08X-0x%08X or 0x%08X-0x%08X",uVar6);
+  }
+  return 4;
+}
+
+

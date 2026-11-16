@@ -1,0 +1,179 @@
+
+########## usb_write_core @ 100257e9 ##########
+
+void FUN_100257e9(void)
+
+{
+  uint unaff_EBP;
+  undefined4 uStack0000000c;
+  
+  ExceptionList = *(void **)(unaff_EBP - 0xc);
+  uStack0000000c = 0x10025801;
+  __security_check_cookie(*(uint *)(unaff_EBP - 0x14) ^ unaff_EBP);
+  return;
+}
+
+
+
+########## prepare_1a7f0 @ 1001a7f0 ##########
+
+void FUN_1001a7f0(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  char cVar1;
+  int iVar2;
+  int in_ECX;
+  undefined1 local_404 [1024];
+  uint local_4;
+  
+  local_4 = DAT_10094060 ^ (uint)local_404;
+  if (*(int *)(in_ECX + 0x14) != 1) {
+    FUN_10019d60();
+    Sleep(1000);
+  }
+  iVar2 = FUN_1002ce00(param_1,param_2,param_3,3);
+  if (iVar2 == 0) {
+    *(undefined4 *)(in_ECX + 0x14) = 3;
+    iVar2 = FUN_1002c910(local_404,0x400);
+    if (iVar2 == 0) {
+      iVar2 = FUN_10019450(local_404,0x400);
+      if (((iVar2 == 0) && (iVar2 = FUN_10022e90(in_ECX + 0xe0,0), iVar2 == 0)) && (cVar1 = FUN_1002b830(), cVar1 != '\0')) {
+        *(undefined4 *)(in_ECX + 0x14) = 2;
+      }
+    }
+  }
+  __security_check_cookie(local_4 ^ (uint)local_404);
+  return;
+}
+
+
+
+########## info_getDeviceInfo @ 1002e700 ##########
+
+int FUN_1002e700(int param_1,undefined4 param_2,int param_3)
+
+{
+  int iVar1;
+  code *pcVar2;
+  uint _Size;
+  int in_ECX;
+  undefined4 unaff_EBX;
+  int iVar3;
+  ushort *unaff_EBP;
+  undefined4 uVar4;
+  char *pcVar5;
+  char cVar6;
+  uint uStack_8;
+  size_t *psStack_4;
+  
+  if ((param_1 == 0) || (param_3 == 0)) {
+    return 4;
+  }
+  (**(code **)(**(int **)(in_ECX + 0x14) + 0x10))(3,"Retrieving MCT");
+  iVar3 = 0;
+  FUN_10039060();
+  iVar1 = FUN_10039090(0xd9,0,in_ECX + 0x1c,0);
+  if (iVar1 == 0) {
+    do {
+      iVar1 = FUN_100390f0((void *)(in_ECX + 0x4018),&stack0xfffffff3,*(undefined2 *)(in_ECX + 0x8016));
+      if (iVar1 != 0) {
+        return iVar1;
+      }
+      cVar6 = (char)((uint)unaff_EBX >> 0x18);
+      if (cVar6 == '\x1f') {
+        pcVar5 = "GET_MEMCFGTABLE failed due to timeout";
+        uVar4 = 3;
+LAB_1002e7ca:
+        pcVar2 = *(code **)(**(int **)(in_ECX + 0x14) + 0x10);
+      }
+      else {
+        if (cVar6 == '\x0f') {
+          pcVar5 = "CRC error on host";
+LAB_1002e7c8:
+          uVar4 = 2;
+          goto LAB_1002e7ca;
+        }
+        if (cVar6 != '\x15') {
+          if (cVar6 == -0x37) {
+            (**(code **)(**(int **)(in_ECX + 0x14) + 0x10))(3,"Got MemCfgTable");
+            _Size = (uint)*unaff_EBP;
+            if (uStack_8 < *unaff_EBP) {
+              _Size = uStack_8;
+            }
+            *psStack_4 = _Size;
+            _memcpy((void *)(in_ECX + 0x4018),(void *)(in_ECX + 0x401c),_Size);
+            return 0;
+          }
+          pcVar5 = "Unexpected response to GET_MEMCFGTABLE";
+          goto LAB_1002e7c8;
+        }
+        pcVar2 = *(code **)(**(int **)(in_ECX + 0x14) + 0x10);
+        if (*(char *)(in_ECX + 0x401c) == '\x04') {
+          (*pcVar2)(2,"GET_MEMCFGTABLE not supported on this device");
+          return 0x20;
+        }
+        pcVar5 = "Failure retrieving MCT";
+        uVar4 = 2;
+      }
+      (*pcVar2)(uVar4,pcVar5);
+      if (*(int *)(in_ECX + 0x8018) <= iVar3) {
+        (**(code **)(**(int **)(in_ECX + 0x14) + 0x10))(1,"GET_MEMCFGTABLE failed");
+        return 0xe;
+      }
+      Sleep(300);
+      iVar3 = iVar3 + 1;
+      FUN_10039060();
+      iVar1 = FUN_10039090(0xd9,0,in_ECX + 0x1c,0);
+    } while (iVar1 == 0);
+  }
+  return iVar1;
+}
+
+
+
+########## rate_calc @ 10023650 ##########
+
+void FUN_10023650(void)
+
+{
+  FUN_1002bfa0();
+  return;
+}
+
+
+
+########## metrics_version @ 10028020 ##########
+
+undefined1 FUN_10028020(void)
+
+{
+  int in_ECX;
+  
+  return *(undefined1 *)(in_ECX + 0x2ad);
+}
+
+
+
+########## metrics_flag @ 10028030 ##########
+
+undefined1 FUN_10028030(void)
+
+{
+  int in_ECX;
+  
+  return *(undefined1 *)(in_ECX + 0x2ae);
+}
+
+
+
+########## metrics_word @ 10028150 ##########
+
+undefined4 FUN_10028150(void)
+
+{
+  int in_ECX;
+  
+  return *(undefined4 *)(in_ECX + 4);
+}
+
+
