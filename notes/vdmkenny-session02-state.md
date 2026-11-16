@@ -1,6 +1,6 @@
-# vdmkenny session 1 — DEVICE DAY STATE (2026-11-16, end of day)
+# SESSION 2 — DEVICE DAY STATE
 
-**One-page pickup doc.** Full narrative: `vdmkenny-session01-firmware-loader-policy-and-callers.md` (parts 1–24).
+**One-page pickup doc.** Narrative: `vdmkenny-session02-device-day.md` (session 2 record) and `vdmkenny-session01-firmware-loader-policy-and-callers.md` (session 1, parts 1–14).
 Evidence & repro: `../recon/device-day/`. Verify against that before acting on anything here.
 
 ## Goal
