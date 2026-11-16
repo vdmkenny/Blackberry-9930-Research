@@ -989,3 +989,36 @@ limit ~2-3 complete puts before open degradation; harness auto-stops.
 Next: remaining header cases + SELF-CONSISTENT layout shifts
 (code smaller/data bigger, total constant) = heap-grooming probes;
 one put per boot for anything past #2.
+
+## Part 32 — BootROM door opened; 507 caused; F-frame transport hunt
+
+**CAUSE OF 507 (honest):** the codesize-1fb0 ladder mutation allocated
+A=code_size+0x2C (8,108B) but the full 72,492B still appended into it —
+the overflow class fired destructively; module store damaged; genuine
+reinstall accepted but store already corrupted. Recovery requires
+flash-tier reload (below). Phone stable at 507; nothing further lost.
+
+**BOOTROM CONTROL TIER SOLVED (0x0001, battery-out+USB):**
+SetMode(1) -> 0x08+channel table; GetPasswordInfo -> size-8 = no
+password (0x10 accept); ReadyForDataTransfer 0x13 must be READ;
+startSend 16B (Sachesi) -> info burst (must DRAIN fully — IN
+backpressure rule holds at EVERY tier); cmd 0x0B LoadTransferredData
+-> 0x0C SUCCESS (twice). With no data transferred, 0x0B = plain boot
+(-> no-battery screen 0x0004; battery-in -> 507).
+**F-frame transport (F007 lead + F009/F004/F00A/F005): NOT served at
+any reachable tier:** raw accepted-ignored at 0x0001; SLIP-led bytes
+WEDGE the endpoint permanently (per enumeration); 0x0004 loader state
+accepts-ignores; JL channel classifies F007 ChannelPacket as 0x71
+unknown. Sachesi/bb-usbdl both END before the data phase (their
+loader paths never implemented) — no open-source ground truth for the
+wire form.
+**Loader.exe RTTI map found:** RIM_CFP::Bootrom::vftable @0x93bbdc,
+RIM_CFP::CFP, RAMBootImage (FUN_005e3030 ctor), Notifier, MemoryMap,
+MemoryConfigTable, HWVAdapter<OS/RamImageMetrics>... The upload's send
+= object(this+4)->vtable+0x14; slot dump misaligned — needs proper
+vtable read. BBCFPCOM.dll (factory lib, day-1 partial decode: F007
+14B + SLIP) imported into Ghidra project 'bbcfpcom' — its Bootrom
+class send is the remaining decode target.
+**PIDs seen tonight: 0x100E (transient post-drain), 0x0004 (post-0x0B
+stable loader-ish state, dead-battery screen with no battery),
+0x8004.** One-shot-per-enumeration rule holds at bootrom tier.

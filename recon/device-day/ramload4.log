@@ -1,0 +1,13 @@
+image 176688B
+SetMode: 000031000801010052494d2d426f6f744c6f61646572000000
+pwd: 0000080010010200
+READY
+info: 0100f402f414f0f4f0020000000001ff0600000000000080...
+post-info drain: 1
+F007(0x0010)/raw: no reply
+F007(0x0010)/slip: TX fail USBTimeoutError
+F007(0x0001)/raw: TX fail USBTimeoutError
+F007(0x0001)/slip: TX fail USBTimeoutError
+F007(0x0000)/raw: TX fail USBTimeoutError
+F007(0x0000)/slip: TX fail USBTimeoutError
+F007 lead unanswered — tunnel not open
