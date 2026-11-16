@@ -727,3 +727,10 @@ runtime ptr) → state machine (0x4660532c byte + magic pair at
 0x46605330→0x401837f4) → service slots + boot-mode names → download-or-
 continue consumer (unlocated; among init+0x6dxx-0x74xx implementations
 or third-image components).
+
+**Part 27 addendum:** cb[6] allocates a 0x3c-byte struct typed 0x89
+(allocator init+0x9c34) and fills it from property requests via the
+CONFIG service vtable @ `*0x4660538c` (request IDs 0x9, 0xb via
+init+0xfe78/0xff64 — tagged/tagless vtable dispatch at [+0x24]/[+0x2c]).
+The config-bundle consumer chain continues at init+0x10a5c (cb[6]'s
+last init call).
