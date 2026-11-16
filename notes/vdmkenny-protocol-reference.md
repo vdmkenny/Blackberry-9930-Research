@@ -332,6 +332,16 @@ deviceupdate, Loader.exe).
 
 ---
 
+### 7.8 DeviceManagerProperties.dll + RimSerial.sys (cab wave close-out)
+**DMP (7,312 fns):** property/registration layer — BootromMetrics,
+ModelNames, ImagePath, DebugLogEncoding property tables; diag
+logging with DbgHelp/StackWalk symbol resolution. The ModelNames
+lookup lives here (deviceupdate's IDevice consumes it).
+**RimSerial.sys (147 fns):** kernel serial driver, device name
+"RIM Modem" — pure COM-port plumbing, no protocol layer; confirms
+the F-frame/SLIP world is the serial channel only (matches §4
+closure).
+
 ## 8. Security architecture (consolidated)
 
 1. **BootROM (mask ROM):** verifies the uploaded loader image (L3
