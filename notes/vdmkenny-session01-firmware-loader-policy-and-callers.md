@@ -674,6 +674,92 @@ pass (next session; ~hours, all materials saved). Note `RimUsb.sys`/NT.inf and
 `RimSerial.sys`/inf also extracted — the kernel drivers contain the raw
 endpoint/pipe logic if the service decode stalls.
 
+## Part 19 — rimser hunt, factory-stack completion, SB-layer discoveries
+
+**rimser.dll is legacy.** Traced the full chain: BbDevMgr/BBCFPCOM load
+`RIM_VSPLib*` dynamically from `\Research In Motion\USB Drivers\rimser.dll`
+(the LoadLibrary string is in BbDevMgr) — but no accessible era ships it:
+Desktop 7.1 Data1.cab (no), MML 2.0.1.3 (no), USB Drivers 5.0.0.2 (2016 MSI —
+WinUsb era, no), Desktop 6.1 (DM6.1 b038, 122 MB installer pulled from
+archive.lunar-project.org — its MSI+cab also no). Conclusion: the VSP
+protocol implementation lives **inside BbDevMgr.exe** in all accessible
+builds; the VSPLib import strings are legacy fallbacks. The reboot-to-bootrom
+command therefore = a focused disassembly of the Desktop-build
+`BbDevMgr.exe` (saved) — needs a working decompiler (Ghidra JVM broken on
+macOS 27; fix queued).
+
+**Complete loader API vocabulary recovered** from BBSAK 1.9.11's bundled
+RIM `javaloader.exe` (161 KB, also saved): 56 `loader*` entry names
+(alphabetical registry, not a command map) — includes
+`loaderRecoverFlash`, `loaderSetNoResetMode`, `loaderDebugMode`,
+`loaderJavaDump`, `loaderForcePendingUpdates` — several map to JL numbers
+we probed; `loaderSetNoResetMode` implies loads normally trigger resets.
+
+**SB-layer gap sweep (live, 44 commands).** Unknown SB commands mostly echo
+(`cmd 0x00` reply). Real finds: **SB `0x16` → reply `0x17`** = Extended
+Properties query (returns UTF-16 "Extended Properties Version" +
+"NetworkType" records — undocumented subsystem, param-indexed); SB `0x12` →
+sequence resync (`0x13`); **SB `0x20` with any 4-byte payload silently
+consumed and FREEZES the device UI** (serial-service wedge; battery-pull
+recovery; not a mode switch — device stays `0x8004`). Freeze reproduced
+once via socket-scoped `SB_RESET` too: channel-layer control commands can
+wedge the UI — probe with care.
+
+**Acquired this stretch:** Desktop 6.1 installer (122 MB, lunar archive),
+USB Drivers 5.0.0.2 MSIs x86/x64 (anpho/BlackBerryInstallers mirror),
+BBSAK 1.9.11 (`BBSAK.exe`, RIM `javaloader.exe`, `Language.txt`),
+`Interop.BBCFPCOMLib.dll` (full CFP COM API: `ConnectToBootrom`,
+`LoadBootrom`, `HeadInTheSandMode(bChangeMode, pbHISMode)`,
+`Connect/ConnectAnyUSB/ConnectUSB` all take `nResetTimeOutMs` — the reset
+is PART of connect), typelib fragments (`ConnectToBootrom(W,W,W)`), and the
+ICFPGRSCOM vtable (67 entries, thunks at `0x10065120` dispatcher).
+
+**Where the entry mechanism hides (next session):** BbDevMgr-desktop.exe
+device-IO cluster: CreateFileA sites `0x40fc3c/0x418862/0x41a7d8...`,
+overlapped WriteFile `0x418bba`, DeviceIoControl cluster `0x418faa+`;
+SetupAPI enumeration; PIDs `0008/8008/800A/800B` special modes.
+
+## Part 20 — Ghidra restored; BbDevMgr service protocol decoded
+
+**Ghidra working again** via the LG-project recipe: `JAVA_HOME=<temurin>
+GHIDRA_INSTALL_DIR=<install> ~/Library/ghidra/ghidra_12.1.3_PUBLIC/venv/bin/python`
++ pyghidra `open_program()` — NOT the Xcode python with pip pyghidra (SIGBUS)
+and NOT analyzeHeadless Java scripts (OSGi). Project locations must avoid
+dot-dirs (`~/.hermes/...` → IllegalArgumentException; use work/). The venv
+lives INSIDE the settings dir — do not rename it (I did; restored).
+
+**Desktop BbDevMgr.exe (2,672 fns analyzed) — the service architecture:**
+- `BbUsbDevice` (ctor 0x41a696, vtable @ 0x45c8a4, 19 methods): opens
+  `\\.\{SetupAPI path}\MAIN` (CreateFileA 0xc0000000), completion port,
+  overlapped Write (0x418b69), ioctl cluster 0x222038/0x22203c/0x222044/
+  0x222048/0x22204e/0x222054 (RimUsb.sys driver interface).
+- `_IntDevice` COM class (vtable @ 0x456184, 16 methods): device channel API.
+  idev[13] (0x414bd6) = **the service connect/handshake**; idev[9] (0x41429b)
+  takes a wide-string property (ConnectUSB(bstrProperty,bstrValue)-shaped).
+- **SB packet builder 0x411c9b** — byte-exact match to bb_jl `pkt()`:
+  `[u16 socket=0][u16 size=len+8][u8 cmd][u8 target][u8 unknown][u8 seq][data]`
+  — our framing was always correct.
+
+**Service handshake (full sequence, 0x414bd6 + 0x412797):**
+1. SB `0x01` (echo) with 8-byte QueryPerformanceCounter timestamp (0x412797)
+2. SB `0x05` ladder with u32 attr words: `0x10014, 0x40008, 0x50004, 0x60004,
+   0x70004, 0x80004, 0xa0004, 0xb0004, 0x207d0`, then `0x110004` ×N (loop
+   until `ipv4address` property set, ≤10 × 1 s)
+3. SB `0x1b` with u32=1 — version-gated (`fw >= 0x202 && flag==0`)
+4. BbUsbDevice ioctl channel opens; `HubAddress` property write
+- Password path: SB `0x0f` with 0x44-byte crypto blob (HCRYPTKEY), challenge
+  from `SB_PASSWORD_CHALLENGE` — 0x40c641.
+- Properties dispatcher (0x41620c, resp to 0x16): case1=GUID(20B),
+  2="BR Metrics", 3="OS Metrics", 4="NetworkType"+"BBPIN" — matches our live
+  0x16/0x1b probe results.
+
+**No reset-to-bootrom found in the service** — transport/handshake only.
+The reset lives in the client layer: `loaderclient.dll` (642 KB, Desktop's
+loader client) has `connection_no_bootrom` / `bootrom_secure` / mode strings —
+Ghidra project `loaderclient` queued; command senders with parameters are the
+next decode target. Our JL gap sweep was BARE commands only; RIM's own
+param'd JL usage from loaderclient will map that space.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
