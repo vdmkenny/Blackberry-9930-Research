@@ -978,3 +978,14 @@ dataptr => 0x68 at header check (sentinels enforced).
 Next ladder: header-adjacent size/flag fields, alloc-boundary sizes,
 parse-relevant structures (the static parser-underflow sites from
 session 1), one put per boot (wedge rules).
+
+**Ladder 1 (fuzzer v3):** T0 accept (reproducible). codesize-0/-4 =>
+0x6a at chunk 1 (alloc guard, early). codesize-0x1FB0 (valid+aligned)
+=> 0x68 at chunk 36: FULL upload then LATE header-consistency reject —
+two-pass validation confirmed (door alloc check + finalize consistency
+check). modinfo->header 0x2C => 0x68 at chunk 36 (modinfo validated at
+finalize). modinfo->code (put #4) => open noreply = multi-put-per-boot
+limit ~2-3 complete puts before open degradation; harness auto-stops.
+Next: remaining header cases + SELF-CONSISTENT layout shifts
+(code smaller/data bigger, total constant) = heap-grooming probes;
+one put per boot for anything past #2.
