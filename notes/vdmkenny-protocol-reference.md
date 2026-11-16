@@ -332,3 +332,37 @@ payload + FF pad; 5,637 records; dest bases 46/49/4a/4c/4d/4e/4f/ff
 (2133/370/1014/28/1043/406/640/3); flags 0x20=data, 0x21=fill
 (zero-payload); tail 17,545,164 B = manifest clusters (session-1
 anchors). rebuild() round-trip IDENTICAL — parser is exact.
+
+---
+
+## Addendum D — Carrier branding & OS-customization pipeline
+
+**How carrier mods ship (from the cab's 46 ALX manifests):**
+carriers never flash custom OS images — RIM compiles ONE OS with
+carrier-conditional package sets, and the desktop AppLoader installs
+by the device's factory-set **vendor ID**:
+- `platform.alx`: `<os series="Dakota">UMTS/rim0x07001204.sfi</os>`
+  binds the SFI to hardware; `_vendorID="~100|102"` = NOT-condition
+  (~ prefix, pipe-list).
+- **Theme CODs = the visible branding** (boot splash after the fixed
+  boot-chain screen, wallpapers, icons):
+  `net_rim_theme_tmobile_BlackBerry7_640x480_b.cod` gated on
+  `_vendorID="123|134|169|170|171|202|250|271"` (T-Mobile family);
+  att / telekom / china_unicom / china_openmark variants in the set.
+- **Carrier apps** = dedicated ALX+COD pairs (bbcequinttmo vs
+  bbcequintverizon = T-Mobile/Verizon caller-ID), installed only on
+  matching vendorID.
+- **Media packs**: net_rim_bb_medialoader backgrounds/ringtones `_t`
+  variant sets, `<self-destruct>true</self-destruct>` (installer
+  files self-remove after load).
+- **Install path = the CMM/JL pipeline we decoded** — carrier
+  content rides the same COD install court (RIM-signed, theme/media
+  under the RIM keys; carrier apps plausibly CTPC/RBA-signed —
+  matches the three-key court).
+**The pre-OS splash (BB logo on black) is fixed in the boot chain**
+(BootROM/OSBL content — not carrier-mutable). Carrier branding
+starts one screen later, from theme content.
+**Runtime carrier layer**: service books + IT policies provisioned
+over the network per SIM/carrier relationship (OTA channel).
+**Vendor ID** itself: factory-set device property (NV storage) —
+the _vendorID conditionals read it from the unit, not the SIM.
