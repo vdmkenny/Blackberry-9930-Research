@@ -455,3 +455,19 @@ across device-era crypto tiers (ECC-512 modern, RSA-SHA1 legacy).
 verifier accepts the RSA-SHA1 tier alone (SHA-1 collision era),
 signature forgery drops to SHA-1 collision work (≈2^63 classic,
 broken-prefix practical). Audit which tier OSBL actually enforces.
+
+---
+
+## Addendum I — deviceupdate.dll (IDevice layer) + host-stack wiring
+
+**deviceupdate.dll (8,665 fns)** = the desktop device abstraction:
+`IDeviceImpl::initialize/add_transport` (hwid, PIN, VendorId via
+rdm/BbDevMgr; "Device pin reported as 0 → updating with..."),
+`bootrom_metrics` property reads (the metrics family from part 18),
+`IDeviceMonitorImpl::DeviceAttached` transport registration.
+Update endpoints: `https://cs.sl.blackberry.com/cse/ping/1.0.0/`,
+`blackberry.com/Desktop/Download/XML/MediaManager.xml`,
+MediaManager/Rhapsody/VZW legacy URLs. **Crypto = CE.dll imports**
+(SHA1/224/256/384/512_Update) — confirms CE.dll as the shared
+crypto primitive layer across the desktop stack (loaderclient,
+deviceupdate, Loader.exe).
