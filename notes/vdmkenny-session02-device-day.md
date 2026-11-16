@@ -654,3 +654,39 @@ init+0x188ccc, init+0x2fa0). **Next static step:** find the installer
 that populates the hook table from these descriptors (in the bridge's
 descriptor-processing loop at init+0xcaa90-0xcab40), decompile the
 [+0x3c] hook = the counter-vs-N decision, and extract N.
+
+## Part 26 — Door 1: the boot-state handshake machine (ARM, init+0x95xx)
+
+The 8 boot callbacks are RECORD-INITIALIZED: record @0x466051f0 (156 B)
+fills 0x46605200-0x4660521c = {init+0x40bc, +0x4f70, +0x4b8c, +0x4c28,
++0x4fe0, +0x40d8, +0x4e28, +0xd980} plus a SECOND interface table
+0x4660523c-0x46605288 (20 entries, init+0x6988.. veneer farm →
+implementations at init+0x6dxx-0x74xx). Nearby records also initialize
+0x466051b0 (12 ptrs) and the identity/metric blocks ("RIM BlackBerry
+Device", "07 0000 SHA1/SHA256" selectors, RAM-test magics 0x0123456789abcdef...).
+
+**The inter-stage state machine (init+0x95d0-0x96c0, ARM):**
+- `init+0x95d0` get-or-init: state byte @ `0x4660532c`; if !=1, sets
+  action-ptr default `0xfffe7fe2` and state=1.
+- `init+0x95f8` SET(0/1/2/3): writes a MAGIC PAIR through the action
+  pointer @ `0x4660532c+4`:
+  state 0 → 0 ; **state 1 → 0x12345678 / 0x9abcdef0** ; state 2 →
+  0x01928374 / 0x7faebdc7 ; state 3 → 0xfcde8462 / 0x0f1e2d3c
+- `init+0x9688` VERIFY: reads the pair back, compares → classification.
+- cb[5] (init+0x40d0 veneer): `bl init+0x95d0; bl init+0x9688; strb
+  result → 0x46605194` — **boot-state detect + store**.
+- cb[0] (init+0x40bc): maps an input byte (1→state 2, else→state 3) —
+  the classifier feeding the setter.
+
+**Interpretation:** stage-to-stage handshake mailbox — each boot stage
+leaves a magic marker; the next stage verifies and stores a state code
+at `0x46605194`. The download-or-continue consumer reads THAT state;
+its code is among the second-table implementations (init+0x6dxx-0x74xx
+via the veneer farm) or the bridge's conditional thunks. Magic pairs
+also appear in record @0x466055f0 (RAM-test table) — same constant
+family, different use.
+
+**Next:** decompile init+0x6dxx implementations (the 20-slot interface);
+find the reader of state @0x46605194 that branches to the USB download
+PID (0x8008 family) — that is the download-mode decision; N and the
+counter tie in via the transformer (part 25) feeding this state machine.
