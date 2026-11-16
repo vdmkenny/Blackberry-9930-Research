@@ -937,6 +937,23 @@ invalid (no reply). The 0x95 psize-2 query also returns 0x64 = success.
 - `05 00 08 00 64 00 c2 00`-style replies queue/desync — read_response
   timing assumptions need a drain/retry discipline per command
 
+**0x89(1) + broadcast reset — EXECUTED LIVE, NEGATIVE for flash entry:**
+0x89(1) acked `05 00 08 00 64 00 02 00` (ACK + seq counter — the trailing
+u16 is a SEQUENCE number, not status: observed 0, 2, 0x28, 0xc2 across a
+session), then SB_RESET(0x03→0x00FF) was sent. Phone stayed 0x8004 during
+a 75 s watch, then the channel threw USB I/O errors and pyusb lost the
+device while ioreg still showed 0x8004 — **the reboot was DELAYED ~1–2 min
+and the user observed a normal boot** ("normal boot again"). No 0x8008/
+0x800A transit observed. Conclusion: 0x89 param 1 does not arm a
+flash-state boot flag on a healthy OS; the delayed reset timing (vs the
+usual ~30 s immediate SB_RESET) suggests 0x89 did change SOMETHING in the
+reset path scheduling. Values 2 / 0xFFFFFFFF remain untested in the
+reset-combo.
+
+**Async packet identities resolved (from bb_jl constants):**
+`SB_CLOSE_SOCKET = 0x0B` and `SB_SEQUENCE_HANDSHAKE = 0x13` — the socket-0
+broadcasts were close/seq-handshake notifications, not new commands.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
