@@ -913,3 +913,31 @@ convention / valid small offsets, not finite-wild values. flags=69.
 Session-25's successful install was 1,128B = 1 chunk (never crossed
 any wall); their MODIFIED module got finalize 0x6F (signature reject)
 = the verdict we still chase for a full-size module.
+
+## Part 30 — CMM verdict court fully decoded + the three signer keys
+
+**FUN_10054a40 (CMM install verdict):** after full upload, switch on
+FUN_10054a40(...) → case 1 = INSTALL OK + "reset! codfile
+overwritten"; 2/3 = 0x6f (sig reject); 5 = 0x6d; 9 = 0x73; 0xb = 0x70;
+0xc = 0x72; default 0x68. Reject string: "no sig from 0x33 or RBA or
+CTPC and 3rd party app install not allowed".
+
+**Accept chain (FUN_100574a0):** module type must be 8; policy read
+FUN_1005a500(h, 0x18, 0x74, &f) requires (f & 8); then three
+verifiers FUN_10052ad0(ctx, mod, KEYID, pubkey, 0x80):
+- KEYID 0x33  → pubkey @Jvm.dll 0x104b6c90 (sha256 80a66afd..)
+- KEYID "RBA" (0x414252) → 0x104b6eb0 (7e7bd0d4..)
+- KEYID "CTPC" (0x43505443) → 0x104b6da0 (ae6f68ae..)
+FUN_10057450 = 3rd-party fallback: same policy 0x18/0x74; if unset,
+FUN_10058720(h,1,&f) → bit 1 = allow-3rd-party-install (IT policy!).
+
+**0x0004 mystery SOLVED (put_module line 37):** reply (0,4) = "chunk
+size + accumulated > declared total" — overflow guard, not an install
+gate. Mid-put SILENCE = channel recv returned 0 = framing-level
+desync: my two-USB-transfer chunks (jlcmd 8B + jldata) work ~4-5
+frames then the device channel drops. Loader.exe sends header+payload
+as ONE channel frame. Fix = single SB frame per chunk
+(jlcmd(0x68,psize=len)+payload in one USB write) — sweep3 armed.
+**Boot state:** elevated boots now throw App Error 104 at startup
+(JVM halted at dialog; USB alive, SB silent) — needs Continue click or
+pull; auto-retry loop armed to fire sweeps when JVM returns.

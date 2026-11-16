@@ -1,0 +1,366 @@
+########## verdict_FUN_10054a40 ##########
+
+void FUN_10054a40(undefined4 param_1,int param_2,uint param_3,char param_4,int param_5,undefined4 param_6,undefined4 param_7)
+
+{
+  byte bVar1;
+  char cVar2;
+  int *piVar3;
+  undefined4 uVar4;
+  int iVar5;
+  byte *pbVar6;
+  int iVar7;
+  int iVar8;
+  byte *pbVar9;
+  uint uVar10;
+  undefined4 uVar11;
+  byte *pbVar12;
+  uint uVar13;
+  uint uVar14;
+  bool bVar15;
+  undefined1 auStack_428 [2];
+  char local_426;
+  undefined1 local_425;
+  uint local_424;
+  byte *local_420;
+  int local_41c;
+  uint local_418;
+  int local_414;
+  undefined4 local_410;
+  int local_40c;
+  uint local_408;
+  uint local_404;
+  uint local_400;
+  int local_3fc;
+  int local_3f8;
+  int local_3f4;
+  uint local_3f0;
+  uint local_3ec;
+  undefined1 local_3e8;
+  undefined1 local_3e7;
+  uint local_3e4 [4];
+  undefined4 local_3d4;
+  undefined4 local_3d0;
+  undefined4 local_3cc;
+  uint local_3c8;
+  undefined1 local_3c4 [20];
+  undefined4 local_3b0;
+  undefined8 local_3ac;
+  undefined1 local_3a4 [32];
+  byte local_384 [128];
+  undefined1 local_304 [128];
+  undefined1 local_284 [128];
+  ushort local_204 [256];
+  uint local_4;
+  
+  local_4 = DAT_1101d2c8 ^ (uint)auStack_428;
+  local_426 = param_5 != 0;
+  local_410 = param_1;
+  if (param_2 != 0) {
+    local_40c = 0;
+    piVar3 = &DAT_11038fe0;
+    while (*piVar3 != param_2) {
+      piVar3 = piVar3 + 1;
+      local_40c = local_40c + 1;
+      if (0x11038fff < (int)piVar3) {
+        __security_check_cookie(local_4 ^ (uint)auStack_428);
+        return;
+      }
+    }
+    if (((-1 < local_40c) && (local_41c = *(int *)(&DAT_11039000 + local_40c * 4), local_41c != 0)) && (local_414 = *(int *)(&DAT_11039020 + local_40c * 4), local_414 != 0)) {
+      uVar4 = FUN_10079b00(local_41c);
+      FUN_10079b00(param_2);
+      cVar2 = FUN_100756e0(local_41c,uVar4,&LAB_1004d880);
+      if (cVar2 != '\0') {
+        _memset(local_3e4 + 2,0,0x58);
+        local_3c8 = DAT_110390f4 | param_3;
+        local_3e4[2] = 0xffffda7b;
+        local_3d4 = 0;
+        local_3d0 = 0;
+        local_3e4[3] = param_2;
+        local_3cc = 0;
+        local_3b0 = 1;
+        local_3ac = FUN_1010e3f0();
+        iVar5 = FUN_1004e2e0(local_41c,local_3c4);
+        if (iVar5 == 0) {
+          iVar5 = FUN_1004e3f0(local_41c,local_3a4);
+          if (iVar5 == 0) {
+            FUN_10079ba0(local_3e4 + 2,local_414,0,0x58);
+            uVar4 = FUN_1006e7b0(4);
+            FUN_10079ba0(&local_41c,param_2,uVar4);
+            uVar4 = FUN_1006e7c0(4);
+            FUN_10079ba0(&local_414,param_2,uVar4);
+            cVar2 = FUN_100526c0(param_1,local_3e4 + 2);
+            if (cVar2 != '\0') {
+              pbVar6 = (byte *)FUN_1004e590(param_2,0,local_284,0x80);
+              local_420 = pbVar6;
+              if (pbVar6 != (byte *)0x0) {
+                cVar2 = FUN_100574a0(param_1,param_2,param_7);
+                if (cVar2 == '\0') {
+                  cVar2 = FUN_10057450(param_1);
+                  if (cVar2 != '\0') {
+                    cVar2 = FUN_100545b0(param_1,param_2);
+                    if (cVar2 == '\0') {
+                      cVar2 = FUN_100545d0(param_1,param_2);
+                      if (cVar2 == '\0') {
+                        cVar2 = FUN_10054600(param_1,param_2);
+                        if (cVar2 == '\0') {
+                          FUN_1010c9f0("%s%s(%d) no sig from 0x33 or RBA or CTPC and 3rd party app install not allowed\n","CMM: ",pbVar6,param_2);
+                          goto LAB_100552bc;
+                        }
+                      }
+                    }
+                  }
+                  cVar2 = FUN_10057510(param_1,local_3c4,param_2);
+                  if (cVar2 == '\0') {
+                    local_424 = local_424 & 0xffffff00;
+                    local_408 = 0;
+                    local_418 = 0;
+                    local_425 = 0;
+                    if ((char)param_6 == '\0') {
+                      iVar7 = FUN_1004e500(param_2,0,local_304,0x80);
+                      iVar5 = 1;
+                      while (iVar7 != 0) {
+                        iVar8 = FUN_10050140(iVar7,1,0);
+                        if (iVar8 != 0) {
+                          FUN_1010c9f0("%s%s defines an alias %s that matches an existing codfile\n","CMM: ",pbVar6,iVar7);
+                          goto LAB_100552bc;
+                        }
+                        iVar8 = FUN_10052890(iVar7,local_384,0x80);
+                        if (iVar8 != 0) {
+                          pbVar12 = local_384;
+                          pbVar9 = pbVar6;
+                          do {
+                            bVar1 = *pbVar9;
+                            bVar15 = bVar1 < *pbVar12;
+                            if (bVar1 != *pbVar12) {
+LAB_10054d80:
+                              iVar8 = (1 - (uint)bVar15) - (uint)(bVar15 != 0);
+                              goto LAB_10054d85;
+                            }
+                            if (bVar1 == 0) break;
+                            bVar1 = pbVar9[1];
+                            bVar15 = bVar1 < pbVar12[1];
+                            if (bVar1 != pbVar12[1]) goto LAB_10054d80;
+                            pbVar9 = pbVar9 + 2;
+                            pbVar12 = pbVar12 + 2;
+                          } while (bVar1 != 0);
+                          iVar8 = 0;
+LAB_10054d85:
+                          if (iVar8 != 0) {
+                            FUN_1010c9f0("%s%s alias already defined by %s\n","CMM: ",iVar7,local_384);
+                            goto LAB_100552bc;
+                          }
+                        }
+                        iVar7 = FUN_1004e500(param_2,iVar5,local_304,0x80);
+                        iVar5 = iVar5 + 1;
+                      }
+                      iVar5 = FUN_10052890(pbVar6,local_384,0x80);
+                      if (iVar5 != 0) {
+                        FUN_1010c9f0("%s%s matches alias defined by %s\n","CMM: ",pbVar6,local_384);
+                        goto LAB_100552bc;
+                      }
+                      local_400 = FUN_1004fcc0(local_3e4);
+                      local_404 = 0;
+                      if (local_400 != 0) {
+                        do {
+                          uVar13 = local_3e4[local_404];
+                          pbVar9 = (byte *)FUN_1004e590(uVar13,0,local_384,0x80);
+                          pbVar6 = pbVar9;
+                          pbVar12 = local_420;
+                          uVar14 = local_418;
+                          if (pbVar9 == (byte *)0x0) goto switchD_10055005_caseD_1;
+                          do {
+                            bVar1 = *pbVar6;
+                            bVar15 = bVar1 < *pbVar12;
+                            if (bVar1 != *pbVar12) {
+LAB_10054e60:
+                              iVar5 = (1 - (uint)bVar15) - (uint)(bVar15 != 0);
+                              goto LAB_10054e65;
+                            }
+                            if (bVar1 == 0) break;
+                            bVar1 = pbVar6[1];
+                            bVar15 = bVar1 < pbVar12[1];
+                            if (bVar1 != pbVar12[1]) goto LAB_10054e60;
+                            pbVar6 = pbVar6 + 2;
+                            pbVar12 = pbVar12 + 2;
+                          } while (bVar1 != 0);
+                          iVar5 = 0;
+LAB_10054e65:
+                          if (iVar5 != 0) goto switchD_10055005_caseD_1;
+                          FUN_1010c9f0("%s%s(%d) already exists\n","CMM: ",local_420,uVar13);
+                          uVar10 = FUN_1004f330(uVar13);
+                          uVar4 = local_410;
+                          uVar14 = uVar13;
+                          if ((uVar10 & 4) == 0) goto switchD_10055005_caseD_1;
+                          if ((uVar10 & 1) != 0) {
+                            local_424 = CONCAT31(local_424._1_3_,1);
+                          }
+                          local_408 = uVar13;
+                          cVar2 = FUN_100545b0(local_410,uVar13);
+                          if (cVar2 != '\0') {
+                            cVar2 = FUN_100545b0(uVar4,param_2);
+                            if (cVar2 == '\0') {
+                              FUN_1010c9f0("%s%s(%d) is attempting to replace a 0x33 signed module\n","CMM: ",local_420,param_2);
+                              goto LAB_100552bc;
+                            }
+                          }
+                          cVar2 = FUN_10050380(uVar13,param_2);
+                          if (cVar2 == '\0') {
+                            cVar2 = FUN_10050470(param_2);
+                            if (cVar2 == '\0') {
+                              FUN_1010c9f0("%s%s(%d) is attempting to replace a signed MIDlet\n","CMM: ",local_420,param_2);
+                              goto LAB_100552bc;
+                            }
+                          }
+                          if (local_426 != '\0') {
+                            cVar2 = FUN_1004d4e0();
+                            if (cVar2 == '\0') goto LAB_100552bc;
+                            uVar14 = 0;
+                            do {
+                              iVar5 = FUN_1007f760(param_5);
+                              if (*(int *)(uVar14 + iVar5) == -1) break;
+                              iVar5 = *(int *)(uVar14 + 0xc + iVar5);
+                              if (iVar5 != 0) {
+                                cVar2 = FUN_1004e100(iVar5);
+                                if (cVar2 != '\0') {
+                                  iVar7 = FUN_10050170(iVar5,local_204,0x100);
+                                  iVar8 = 0;
+                                  if (0 < iVar7) {
+                                    do {
+                                      if (local_204[iVar8] == uVar13) {
+                                        local_424 = CONCAT31(local_424._1_3_,1);
+                                        FUN_1010c9f0("%s(%s) eldest sibling already processed (%d)\n","CMM: ",pbVar9,iVar5);
+                                        uVar14 = local_418;
+                                        goto switchD_10055005_caseD_1;
+                                      }
+                                      iVar8 = iVar8 + 1;
+                                    } while (iVar8 < iVar7);
+                                  }
+                                }
+                              }
+                              uVar14 = uVar14 + 0x18;
+                            } while (uVar14 < 0x7ff8);
+                            if (param_4 != '\0') {
+                              local_424 = CONCAT31(local_424._1_3_,1);
+                              FUN_1010c9f0("%stransaction %d note: short circuit deletion check: %s\n","CMM: ",param_5,local_420);
+                              uVar14 = local_418;
+                              goto switchD_10055005_caseD_1;
+                            }
+                          }
+                          uVar4 = local_410;
+                          uVar11 = 0;
+                          if (local_426 == '\0') {
+                            if (param_4 != '\0') {
+                              uVar11 = 1;
+                            }
+                          }
+                          else {
+                            uVar11 = 2;
+                          }
+                          uVar11 = FUN_10054530(local_410,uVar13,uVar11,1);
+                          uVar14 = local_418;
+                          switch(uVar11) {
+                          case 0:
+                            if (local_426 != '\0') break;
+                            local_408 = 0;
+                          default:
+                            goto switchD_10055005_caseD_1;
+                          case 6:
+                            break;
+                          case 7:
+switchD_10055005_caseD_7:
+                            if (local_426 == '\0') goto LAB_10055029;
+                            break;
+                          case 8:
+                            if (local_426 != '\0') {
+                              if (param_4 == '\0') {
+                                local_425 = 1;
+                              }
+                              else {
+                                FUN_1010c9f0("%stransaction %d note: persistent compatibility check will be skipped for module since forced: %s\n","CMM: ",param_5,local_420);
+                              }
+                              goto switchD_10055005_caseD_7;
+                            }
+                            if ((DAT_110390f4 & 8) == 0) {
+                              FUN_1004d7b0();
+                              cVar2 = FUN_10077bb0();
+                              if (cVar2 == '\0') goto LAB_100552bc;
+                            }
+LAB_10055029:
+                            if (param_4 == '\0') {
+                              FUN_10054530(uVar4,uVar13,1,1);
+                            }
+                            break;
+                          case 9:
+                            goto LAB_100552bc;
+                          }
+                          local_424 = CONCAT31(local_424._1_3_,1);
+                          uVar14 = local_418;
+switchD_10055005_caseD_1:
+                          local_418 = uVar14;
+                          local_404 = local_404 + 1;
+                        } while (local_404 < local_400);
+                      }
+                    }
+                    if ((local_426 == '\0') && (local_418 != 0)) {
+                      FUN_10050710(0x70);
+                    }
+                    (&DAT_11038fe0)[local_40c] = 0;
+                    *(undefined4 *)(&DAT_11039000 + local_40c * 4) = 0;
+                    *(undefined4 *)(&DAT_11039020 + local_40c * 4) = 0;
+                    if (local_426 == '\0') {
+                      FUN_10050520(local_410,local_41c,local_414,local_424,param_6,0);
+                    }
+                    else {
+                      cVar2 = FUN_1004d4e0();
+                      if (cVar2 != '\0') {
+                        iVar7 = FUN_1007f760(param_5);
+                        iVar5 = 0;
+                        uVar13 = 0;
+                        do {
+                          if (*(int *)(iVar5 + iVar7) == -1) break;
+                          if (*(int *)(iVar5 + 0x18 + iVar7) == -1) {
+                            uVar13 = uVar13 + 1;
+                            iVar5 = iVar5 + 0x18;
+                            break;
+                          }
+                          if (*(int *)(iVar5 + 0x30 + iVar7) == -1) {
+                            uVar13 = uVar13 + 2;
+                            iVar5 = iVar5 + 0x30;
+                            break;
+                          }
+                          if (*(int *)(iVar5 + 0x48 + iVar7) == -1) {
+                            uVar13 = uVar13 + 3;
+                            iVar5 = iVar5 + 0x48;
+                            break;
+                          }
+                          if (*(int *)(iVar5 + 0x60 + iVar7) == -1) {
+                            uVar13 = uVar13 + 4;
+                            iVar5 = iVar5 + 0x60;
+                            break;
+                          }
+                          uVar13 = uVar13 + 5;
+                          iVar5 = iVar5 + 0x78;
+                        } while (uVar13 < 0x555);
+                        if (uVar13 == 0x555) {
+                          FUN_1010c9f0("%s transaction full %d\n","CMM: ",param_5);
+                        }
+                        else {
+                          local_3f4 = local_414;
+                          local_3f8 = local_41c;
+                          local_3e8 = local_425;
+                          local_3f0 = local_408;
+                          local_3ec = local_418;
+                          local_3e7 = (undefined1)local_424;
+                          local_3fc = param_2;
+                          FUN_1007f7a0(&local_3fc,param_5,iVar5,0x18);
+                        }
+                      }
+                    }
+                  }
+                  else {
+                    FUN_1010c9f0("%s%s(%d) is excluded by application control\n","CMM: ",pbVar6,param_2);
+                  }
+                }
+            
