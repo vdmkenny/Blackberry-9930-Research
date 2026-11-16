@@ -1022,3 +1022,34 @@ class send is the remaining decode target.
 **PIDs seen tonight: 0x100E (transient post-drain), 0x0004 (post-0x0B
 stable loader-ish state, dead-battery screen with no battery),
 0x8004.** One-shot-per-enumeration rule holds at bootrom tier.
+
+## Part 33 — BBCFPCOM full decode: RTAS = session-1 wire format (synthesis)
+
+**USER CORRECTION (binding): session-1 static was underused.** Tonight
+re-derived SLIP/frame layouts/endpoint behavior that session 1 and
+cfp_host already contained. Corpus-first from here on.
+
+**THREE frame formats, mapped:**
+1. RTAS/BootImage USB tier — FUN_10039090 (BBCFPCOM host) builds
+   [u16 total=len+8][u8 cmd][u8 b][payload][u32 crc] = EXACTLY session-1
+   device-side decode @40018fcc = cfp_host.Frame (correct all along).
+   Handshake FUN_10030eb0: +0x28 rate config (0,0,0xe / slow variant),
+   then rtas_send/recv loop; reply TAG = frame byte 2:
+   0x1f timeout-retry, 0x0f host CRC, 0x2E device security failure,
+   0x2D no-RTAS-driver, 0xB5 bugdisp log, 0xD0 CONNECTED,
+   0xC8 flash-id data (cmd 0xB1 GET_FLASH_ID post-connect),
+   0x15+04 = not-supported. rtas_recv: total self-check, CRC over
+   total-2, strip 8.
+2. Serial-COM sendrecv tier ([crc][total][seq u16][cmd u16][fields]):
+   F001 metrics / F002 / F006 password / F008 nuke / F004 upload —
+   COM-port world (SerialDriver = real CreateFile/PurgeComm port);
+   NOT served on USB (ep-matrix: all forms dead both endpoints).
+3. Loader.exe 2015 private upload layout — separate again.
+**The USB RAM-image recovery path = tier 1**: cfp_host.Frame +
+RTAS handshake + (F009/F004/F00A/F005 equivalents, RTAS-framed —
+command numbers per FUN_1002d4e0's 0xf004 loop semantics but in
+format-1 frames; exact RTAS upload command set pending decode of
+the RAMBootImage upload on the RTAS path — FUN_10030eb0's caller).
+**Static-only phase (user directive): phone unplugged, USB
+privileges revoked until everything decodable is decoded and
+reimplemented.**

@@ -1,0 +1,19 @@
+SetMode: 000031000801010052494d2d426f6f744c6f61646572000000
+pwd: 0000080010010200
+READY
+info ok
+[EP01] hsk-raw: TX USBTimeoutError | noreply
+[EP01] f001-raw: TX USBTimeoutError | noreply
+[EP01] f001-slip: TX USBTimeoutError | noreply
+[EP01] 0606-raw: TX USBTimeoutError | noreply
+[EP01] 0606-slip: TX USBTimeoutError | noreply
+[EP02] hsk-raw: TX ok | noreply
+[EP02] f001-raw: TX USBTimeoutError | noreply
+[EP02] f001-slip: TX USBTimeoutError | noreply
+[EP02] 0606-raw: TX USBTimeoutError | noreply
+[EP02] 0606-slip: TX USBTimeoutError | noreply
+matrix done
+Traceback (most recent call last):
+  File "/Users/vdmkenny/.hermes/cache/scratch/bb9900-day/ep_matrix.py", line 101, in <module>
+    sys.exit(main())
+SystemExit: 0

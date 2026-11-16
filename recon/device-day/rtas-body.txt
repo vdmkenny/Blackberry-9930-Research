@@ -1,0 +1,153 @@
+
+########## rtas_init_60 @ 0x10039060 ##########
+
+void FUN_10039060(void)
+
+{
+  undefined4 *in_ECX;
+  
+  (**(code **)(*(int *)*in_ECX + 0x24))(0,0xffffffff,0xffffffff);
+  return;
+}
+
+
+
+########## rtas_send_90 @ 0x10039090 ##########
+
+void FUN_10039090(undefined1 param_1,undefined1 param_2,ushort *param_3,short param_4)
+
+{
+  undefined4 *in_ECX;
+  
+  *param_3 = param_4 + 8U;
+  *(undefined1 *)(param_3 + 1) = param_1;
+  *(undefined1 *)((int)param_3 + 3) = param_2;
+  FUN_10032e00(param_3,(ushort)(param_4 + 8U) - 4);
+  *(undefined4 *)((*param_3 - 4) + (int)param_3) = 0;
+  (**(code **)(*(int *)*in_ECX + 0x18))(param_3,*param_3);
+  return;
+}
+
+
+
+########## rtas_recv_f0 @ 0x100390f0 ##########
+
+int FUN_100390f0(ushort *param_1,undefined1 *param_2,uint param_3)
+
+{
+  ushort *puVar1;
+  int iVar2;
+  undefined4 *in_ECX;
+  uint uVar3;
+  
+  puVar1 = param_1;
+  uVar3 = param_3 & 0xffff;
+  do {
+    iVar2 = (**(code **)(*(int *)*in_ECX + 0x1c))(puVar1,&param_1,0x3ffc,uVar3);
+    if (iVar2 != 0) {
+      return iVar2;
+    }
+    if (param_1 == (ushort *)0xffffffff) {
+      *param_2 = 0x1f;
+      return 0;
+    }
+  } while (param_1 < (ushort *)0x2);
+  if (param_1 != (ushort *)(uint)*puVar1) {
+    *param_2 = 0x2f;
+    return 0;
+  }
+  param_3 = 0xffffffff;
+  FUN_10032e00(puVar1,(ushort *)(uint)*puVar1 + -2);
+  if (~param_3 != *(uint *)((*puVar1 - 4) + (int)puVar1)) {
+    *param_2 = 0xf;
+    return 0;
+  }
+  *param_2 = (char)puVar1[1];
+  *puVar1 = *puVar1 - 8;
+  return 0;
+}
+
+
+
+########## post_conn_e8b0 @ 0x1002e8b0 ##########
+
+int FUN_1002e8b0(int param_1,undefined4 param_2,int param_3)
+
+{
+  int iVar1;
+  code *pcVar2;
+  uint _Size;
+  int in_ECX;
+  undefined4 unaff_EBX;
+  int iVar3;
+  ushort *unaff_EBP;
+  undefined4 uVar4;
+  char *pcVar5;
+  char cVar6;
+  uint uStack_8;
+  size_t *psStack_4;
+  
+  if ((param_1 == 0) || (param_3 == 0)) {
+    return 4;
+  }
+  (**(code **)(**(int **)(in_ECX + 0x14) + 0x10))(3,"Retrieving Flash IDs");
+  iVar3 = 0;
+  FUN_10039060();
+  iVar1 = FUN_10039090(0xb1,0,in_ECX + 0x1c,0);
+  if (iVar1 == 0) {
+    do {
+      iVar1 = FUN_100390f0((void *)(in_ECX + 0x4018),&stack0xfffffff3,*(undefined2 *)(in_ECX + 0x8016));
+      if (iVar1 != 0) {
+        return iVar1;
+      }
+      cVar6 = (char)((uint)unaff_EBX >> 0x18);
+      if (cVar6 == '\x1f') {
+        pcVar5 = "GET_FLASH_ID failed due to timeout";
+        uVar4 = 3;
+LAB_1002e97a:
+        pcVar2 = *(code **)(**(int **)(in_ECX + 0x14) + 0x10);
+      }
+      else {
+        if (cVar6 == '\x0f') {
+          pcVar5 = "CRC error on host";
+LAB_1002e978:
+          uVar4 = 2;
+          goto LAB_1002e97a;
+        }
+        if (cVar6 != '\x15') {
+          if (cVar6 == -0x38) {
+            (**(code **)(**(int **)(in_ECX + 0x14) + 0x10))(3,"Got Flash ID");
+            _Size = (uint)*unaff_EBP;
+            if (uStack_8 < *unaff_EBP) {
+              _Size = uStack_8;
+            }
+            *psStack_4 = _Size;
+            _memcpy((void *)(in_ECX + 0x4018),(void *)(in_ECX + 0x401c),_Size);
+            return 0;
+          }
+          pcVar5 = "Unexpected response to GET_FLASH_ID";
+          goto LAB_1002e978;
+        }
+        pcVar2 = *(code **)(**(int **)(in_ECX + 0x14) + 0x10);
+        if (*(char *)(in_ECX + 0x401c) == '\x04') {
+          (*pcVar2)(2,"GET_FLASH_ID not supported on this device");
+          return 0x20;
+        }
+        pcVar5 = "Failure retrieving flash id";
+        uVar4 = 2;
+      }
+      (*pcVar2)(uVar4,pcVar5);
+      if (*(int *)(in_ECX + 0x8018) <= iVar3) {
+        (**(code **)(**(int **)(in_ECX + 0x14) + 0x10))(1,"GET_FLASH_ID failed");
+        return 0xe;
+      }
+      Sleep(300);
+      iVar3 = iVar3 + 1;
+      FUN_10039060();
+      iVar1 = FUN_10039090(0xb1,0,in_ECX + 0x1c,0);
+    } while (iVar1 == 0);
+  }
+  return iVar1;
+}
+
+
