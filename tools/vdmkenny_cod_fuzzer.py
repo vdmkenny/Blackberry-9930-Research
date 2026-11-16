@@ -51,7 +51,7 @@ def watch(tmo=8):
     return None
 
 def main():
-    name = (sys.argv[1] if len(sys.argv) > 1 else "net_rim_bis_client_res").encode()
+    name = (sys.argv[1] if len(sys.argv) > 1 else "net_rim_cldc").encode()
     jl = J.JL(reset=True)
     sock = jl.select_open()
     print("socket:", sock, flush=True)
@@ -67,19 +67,47 @@ def main():
     def ack(tmo=8000):
         return J.readpkt(d, tmo, verbose=False)
 
+    def drainq():
+        drain(d); time.sleep(0.3); drain(d)
+
+    # clean close on EVERY exit path (desktop-mode + mode-lock lessons)
+    def close_all():
+        try:
+            send(0x8d); time.sleep(0.2); ack(2000)
+        except Exception: pass
+        try:
+            d.write(J.EP_OUT, J.pkt(sock, J.SB_CLOSE_SOCKET), timeout=1500)
+            J.readpkt(d, 2000, verbose=False)
+            d.write(J.EP_OUT, J.pkt(0x00FF, J.SB_CLOSE_SOCKET), timeout=1500)
+            J.readpkt(d, 2000, verbose=False)
+            print("clean close done", flush=True)
+        except Exception as e:
+            print("close:", e, flush=True)
+
+    import atexit
+    atexit.register(close_all)
+
     # ---- pull base module ----
-    send(0x80, name); time.sleep(0.4)
+    drainq()
+    send(0x80, name); time.sleep(0.5)
     a = ack(); mid = None
     if a and a[4] == 0x64 and struct.unpack_from("<H", a, 6)[0] == 2:
         dd = ack()
         if dd: mid = struct.unpack_from(">H", dd, 4)[0]
     if mid is None:
         print("base module not found:", a.hex() if a else None); return
-    send(0x7e, struct.pack(">H", mid)); time.sleep(0.4)
-    a = ack(); size = None
-    if a and a[4] == 0x64:
-        dd = ack()
-        if dd: size = struct.unpack_from(">I", dd, 4)[0]
+    drainq()
+    send(0x7e, struct.pack(">H", mid)); time.sleep(0.6)
+    size = None
+    for _ in range(3):
+        a = ack()
+        print("  0x7e ack:", a.hex() if a else None, flush=True)
+        if a and a[4] == 0x64:
+            dd = ack(10000)
+            print("  0x7e data:", dd.hex()[:40] if dd else None, flush=True)
+            if dd: size = struct.unpack_from(">I", dd, 4)[0]
+            if size: break
+        time.sleep(0.8)
     if not size:
         print("no size"); return
     base = b""
