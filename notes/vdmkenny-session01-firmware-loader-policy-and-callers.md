@@ -921,6 +921,22 @@ was Thumb code false positive).
 record-region images (r49/r4a) as the JL dispatcher home; (3) the 0x0b
 reply deserves a dedicated listen (async channel messages on socket 5?).
 
+**CORRECTION (async-capture session):** `05 00 08 00 | 64 00 | XX 00`
+replies are **status 0x64 = SUCCESS/OK** (it also appears on successful
+HELLO), with a varying u16 field — NOT a "declined" code. Re-reading the
+0x89 matrix: **0x89 with BE-u32 1/2/0xFFFFFFFF EXECUTED SUCCESSFULLY**
+(internal action, no visible mode change on a healthy OS); values 0/3 are
+invalid (no reply). The 0x95 psize-2 query also returns 0x64 = success.
+
+**Async channel surface (socket-0 broadcasts + pushed data):**
+- `[0000][0008][0b][05 01 00]` — SB cmd 0x0b notification
+- `[0000][000c][13][05 01 00 06 00 00 00]` — SB cmd 0x13 notification
+- `0500c602 + ~350 ascending u16 module IDs` — the module directory
+  PUSHED asynchronously after a 0x6d (dir) request; the channel
+  multiplexes replies and unsolicited data on the IN endpoint
+- `05 00 08 00 64 00 c2 00`-style replies queue/desync — read_response
+  timing assumptions need a drain/retry discipline per command
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
