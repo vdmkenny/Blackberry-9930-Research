@@ -823,6 +823,19 @@ by name: `/services/jvm` (3 copies), `/services/nfc`, `/services/input`,
 service-registry tables. "Reload Software" string is in the SFI record
 stream (file 0x5012e5), not the tail.
 
+**Base correction (corrects a prior-session assumption):** the third image
+loads at **`0x46000000`**, NOT `0x4ce00000` — 218 K internal pointer hits
+cluster at 0x46 (peaks 0x460/0x462/0x463 MB), none at 0x4c. Re-analyzed at
+0x46000000 (`thirdimg`, 54,280 fns). Service-name strings resolve as TRACE
+arguments (e.g. "Opening /services/nfc channel" pool-refs are inside
+assert/trace macro sites at 0x460455ca/0x4604f16c/0x46050984/0x460571ba →
+assert printer FUN_4605c33a with source-line numbers) — the image is
+correctly based; the service-registry itself is table-driven beyond string
+xrefs. Continuation: resolve the service table structs via the trace-line
+numbers (FUN_4605c33a's line args map to source files) or via the JVM
+bridge message format (`bridge connection ... to jvm` family), then walk to
+the JVM service command handlers and the flash-reboot command.
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
