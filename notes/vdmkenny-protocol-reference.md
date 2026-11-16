@@ -471,3 +471,66 @@ MediaManager/Rhapsody/VZW legacy URLs. **Crypto = CE.dll imports**
 (SHA1/224/256/384/512_Update) — confirms CE.dll as the shared
 crypto primitive layer across the desktop stack (loaderclient,
 deviceupdate, Loader.exe).
+
+---
+
+## Addendum J — exploit-surface audit (synthesis; PROVEN vs HYPOTHESIS)
+
+**E-A. COD put-parser overflow — PROVEN (destructively).** Declared
+total (BE u32 @open 0x67) vs streamed chunk accumulation: guard
+replies (0,4) only AFTER the chunk lands; the ~64 KB overflow into a
+~19 KB allocation corrupted the module store → Error 507. Control
+(redirection, not corruption) UNPROVEN — heap layout on the target
+build unknown. Precondition: a valid open (header checks pass) —
+i.e., exploitation rides the same channel as legitimate installs.
+**E-B. Alloc-cap refusal — PROVEN (negative).** code_size > 0xFFFF
+→ 0x6a create-failed (FUN_10079a10). Bounds the overflow staging:
+payload must declare ≤ 0xFFFF while streaming more — exactly the
+shape that fired E-A.
+**E-C. Signature empty-slot confusion — HYPOTHESIS.** Trailer f5
+padding = unfilled slots (sim CODs ship so). If FUN_10052ad0's
+return for "empty slot" collides with a verified-state code, a
+crafted f5 trailer bypasses the court. Static check pending: decode
+verifier return-value handling at the call site.
+**E-D. Trailer self-length confusion — HYPOTHESIS.** Trailer
+{u16 len} not provably clamped to file size on-device; length games
+= the E-A class applied to the sig parser instead of the data
+parser.
+**E-E. SFI SHA-1 tier — HYPOTHESIS.** Triple-signed SFI (ECC-512/
+ECC-256/RSA-SHA1): if any boot-path verifier accepts the RSA-SHA1
+tier alone, forgery = SHA-1 collision work (practical since 2017
+for chosen-prefix). Which tier OSBL enforces: undecoded.
+**E-F. RTAS RAM-image path — OPEN.** Upload primitives decoded;
+verification scope of the RTAS-loaded image unknown. If RTAS loads
+before signature verification (RAM images are factory-signed —
+MFI-40572 cmd 5 path), this is the cleanest code-exec door; live
+test parked behind USB.
+**E-G. Bootrom wait-state commit — PROVEN (benign).** 0x0B→0x0C
+leaves the wait state with zero payload transferred — state machine
+reachable and manipulable; what OTHER mode transitions exist past
+READY is mapped only partially (0x07/0x0B seen).
+**E-H. IT-policy third-party bit — KNOWN-BENIGN.** FUN_10058720
+bit 1 gates unsigned installs; a device with the bit set accepts
+3rd-party CODs — policy, not a bug, but it converts E-A from
+"requires signed module" to "any module" on policy-set devices.
+**E-I. Loader underflow window — PROVEN STATIC (session 1).**
+0x2c80-0x2d60 window family-wide (all 55 loaders); exploitability
+on the wire gated behind loader-tier entry (never reached live).
+
+## Addendum K — hidden/service-feature register (living list)
+
+- **MFGAUX.dll** — manufacturing aux protocol (part 17): ABSENT
+  from corpus (gap; needs MML re-acquisition). Highest-value hidden
+  surface outstanding.
+- **Loader command table** — session-1 dispatch table mapped
+  partially; full byte-sweep of the table (all arms, incl. never-
+  documented commands) pending below.
+- **JL dispatcher arms** — known 0x67/0x68/0x8a-8c/0x89/0x70/0x91/
+  0x95/0x82/0x8d/0x13; unhandled-arm sweep pending.
+- **/rpcservermode, /resettofactory** — Loader.exe CLI switches
+  (addendum E): the service-mode entries on the host side.
+- **0x55aa1230 magic** — RimUsb ioctl 0x22204e handle guard: an
+  internal/service channel selector; the guarded path's full
+  behavior undecoded.
+- **fledge option flags** — RIM_NO_RTAS / BOOTROM_LINK_ADDRESS:
+  simulator service knobs (addendum B).
