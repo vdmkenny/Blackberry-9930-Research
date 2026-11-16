@@ -760,6 +760,35 @@ Ghidra project `loaderclient` queued; command senders with parameters are the
 next decode target. Our JL gap sweep was BARE commands only; RIM's own
 param'd JL usage from loaderclient will map that space.
 
+## Part 21 — OS image (native2) analyzed: mode channels + JvmOSReset
+
+**Initial image fully analyzed in Ghidra** (project `native2`, ARM:LE:32:Cortex
+@ 0x40000000, 18,321 functions; headless import `-loader-baseAddr` works fine —
+only Java postScripts are broken; pyghidra needs
+`nested_project_location=False` for headless-created projects).
+
+**Mode channel registrations found:** `RIM_JavaLoader` registered by
+FUN_40277028 (`UsbRegisterChannel` with limits {0x100, 0x10, 0, 1, 0x800,
+0x800, 1}); `RIM_JVMDebug` by FUN_4021d980 ({0x100,0x10,0,1,0x700,0x700,1}).
+Both invoked from **`FUN_4019ff7c` = `JvmOSReset(type, reason)`** — the OS
+reset orchestrator: re-registers ALL USB channels (~15 registration calls),
+distinguishes reset classes via `param_1` (0 vs non-zero) and reason codes
+(0x73 = MMU error → `FUN_4019ddb8` error path). Reset executor path
+FUN_402266e0 handles backlight/domains bookkeeping around resets.
+
+**No static callers of JvmOSReset in the image** (reached from the Java layer
+via the JNI/native-method bridge, or by computed dispatch) — the trigger
+chain from a JL/SB command to a bootrom-class reset passes through the JVM
+tier (apps image, record regions). ARM-BL scans into Thumb regions give
+false positives — use Ghidra xrefs only.
+
+**Session-bottom state:** every layer decoded and saved; the one open
+question (the exact reboot-into-flash trigger) is bounded to: (a) JVM-tier
+native method tables in the record-region apps image, or (b) the OSBL
+persistent-flag semantics we already partially mapped (flags 0x19/0x1a).
+All tooling restored and proven: pyghidra-venv Ghidra, r2, pyusb stack,
+bb_jl channel, live device on desk (9900, 7.0.0.585).
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
