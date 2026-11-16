@@ -755,3 +755,19 @@ re-open a JL session and send the clean close — JL_GOODBYE (0x8d, ack
 000008000c050002) → broadcast SB_CLOSE_SOCKET (reply
 00000a000dff00030100).** Phone returns to home screen immediately.
 RULE: every JL session ends with this three-packet close, no exceptions.
+
+**Boot-cycler verdict — approach retired (user-confirmed harm):** the
+host-side interrupt cycler (vdmkenny_boot_cycler.py) caused the
+full-progress-bar hang: its fresh-enumeration step (pyusb d.reset())
+fires USB PORT RESETS at the phone during late boot, and a port reset
+while the JVM brings up its USB service wedges the boot (two hang
+episodes coincide exactly with cycler activity). Session resets mostly
+dropped anyway (7+ silent drops vs the few early landings); the one
+"tick" it recorded was actually the user's battery pull (off-bus
+verification cannot distinguish cause). RULES: (1) never d.reset() or
+session-probe a mid-boot enumeration — act only on a settled device;
+(2) the reliable counter tick = battery pull at progress bar (user
+hands) or organic stall/watchdog; (3) host role = passive PID watch +
+latency measurement + flash-state capture only. Boot-to-enumeration
+latency so far: 27s -> 62s (counter footprint, lengthening confirmed
+across two organic cycles).
