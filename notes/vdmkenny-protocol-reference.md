@@ -414,3 +414,23 @@ function 6..19, both methods) map to:
   (ctx+8 must equal it — internal handle validation, else
   0xC0000008-style deny); reads [+0x60]+4.
 Host stack complete: BbDevMgr → these ioctls → wire.
+
+---
+
+## Addendum G — COD signature-trailer layout (from 200-COD survey)
+
+Trailer structure (min form, 132 B): **{u16 type=0x0003, u16
+len=0x0084, KEYID u32, RSA-1024 signature 128 B}** — len
+self-describes; the 128-B block is exactly the court verifier's
+0x80-byte input (FUN_10052ad0). KEYID values seen on real modules:
+0x33 (LE `33 00 00 00`), "RBA\0", "CTPC" — matching the three-key
+court. Larger trailers (300/404/540 B) extend the sig region (single
+KEYID at +0). **Unfilled signature slots are 0xF5-padded**: sim9900
+CODs (simulator set — never pass the device court) carry empty
+placeholders (e.g. RimGanInjector: 0x33 KEYID + 128×F5).
+**Exploit lens:** (a) audit FUN_10052ad0 for empty-slot/padding
+confusion vs verified state; (b) KEYID-selects-key means forged
+KEYIDs don't bypass — unless key lookup can be made to miss all
+three and fall through to the 3rd-party bit path; (c) trailer
+self-length (u16 len) — check the device parser clamps it against
+file size (length-confusion = the 507 overflow class).
