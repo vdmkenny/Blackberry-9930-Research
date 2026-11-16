@@ -600,3 +600,42 @@ prior 35-opener campaign covered JL/brm/SLIP forms — silent), or
 ENGINEERING IS COMPLETE as a surface: every command named, framed, and
 the close/reset semantics decoded (0x78 = reboot-required code,
 CLOSE_AND_RESET = the clean reboot).
+
+## Part 25 — Door 1: the boot-failure counter mechanism mapped
+
+**The persistent-table counter (static, initial image):**
+- TLV getter entry = `init+0x4c5da` (prior notes' 0x4004c5c6 was a function
+  interior). Subsystem is callback-invoked (table at `0x40002224+`, entry
+  `0x4004c5c7` at slot `0x40002248`); NO BL callers exist anywhere — call-graph
+  scans for it will always come up empty.
+- Transformer `init+0x27f60` case-tree decodes the counter:
+  - `get_TLV(0x1b)` present → span-based size path
+  - else `get_TLV(0x19)` = **counter base**, `get_TLV(0x1a)` = **current count**
+    (missing either → assert via `init+0x2c4a8` with encoded file/line ids
+    `0x155c09xx`)
+  - `threshold = **(u32*)0x46613748` (runtime pointer, third-image region;
+    static content there is uninitialized — value set by earlier boot code)
+  - `if (count >= threshold) { trace(0x155c093f); threshold--; }` — the
+    counter CLAMPS at N (trace id 0x155c093f fires at clamp)
+  - result `(count - base) * **(u32*)0x46613734` = byte-size of the counter
+    log region (multiplier also a runtime pointer)
+- Sister transformers `init+0x28262`/`init+0x2860c` repeat the 0x19/0x1a
+  pattern; `init+0x548a0` area = table SERIALIZER (writes type byte 0x19,
+  builds entries, "incorrect data check" CRC text) — not the decision.
+
+**Still open in door 1:** (a) the DECISION function — the boot callback
+that reads the clamped count and branches "download-or-continue"; next
+entry = decompile the bridge function at `init+0xa9fc` (push {r4-r7,lr})
+which walks the 8-entry callback list populated at runtime 0x46605200;
+(b) the VALUE of N (threshold) — runtime-set, needs either the setter
+code (static) or a live read of the threshold target.
+
+**Live corroboration:** battery-pull ticks lengthen the boot transit
+1 s → 8 s (observed repeatedly) — the counter is consulted at every boot
+on this unit. If N is small (2–5), repeated battery-pulls during the
+progress bar = the deterministic, no-exploit download-mode entry.
+
+**Tool notes:** Thumb-BL scanner bug fixed (S-bit at bit 24 was dropped —
+all backward branches misdecoded); Ghidra ArmDisassembleCommand needs
+`(AddressSet, null, boolean)` + TaskMonitor.DUMMY; CreateFunctionCmd needs
+a SourceType overload — r2 remains faster for targeted reads.
