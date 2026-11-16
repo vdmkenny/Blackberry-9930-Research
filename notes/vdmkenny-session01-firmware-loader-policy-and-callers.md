@@ -994,6 +994,32 @@ module pull (candidates: the JL/USB service module — enumerate names via
 → decompile COD (Java bytecode + possibly native libs) → 0x89 handler
 semantics → the flash-reboot trigger.
 
+**BATCH MODULE PULL — DONE (live):** after a reset cycle (mode-lock freed
+by reboot; boot-stall episode + battery pull — battery FULL, stall was
+software not brown-out), one fresh session pulled:
+- **net_rim_os: id 0x06e9, 87,844/89,884 B** (98%)
+- **net_rim_cldc: id 0x2c44, 72,492/72,492 B (COMPLETE)**
+saved to `bb9900-day/cods/`. Read protocol proven: `0x80 name→id`,
+`0x7e id→size`, `0x68` loop (`0x6e` data, `0x64` end); errors: `0x69` =
+no such module (net_rim_bb_loader_api, net_rim_usb are not module names),
+`0x0004` on net_rim_ssync (name TOO LONG? — different error class than
+0x69, worth noting).
+
+**COD analysis status:** CODs are v6 (`dec0ffff` magic), NOT plain
+strings (high-entropy sections; no zlib streams; u16-prefix name scan
+empty). coddec (george-hopkins mirror, compiled OK with jdk javac — 254
+sources, no gradle needed) parses the header ("VERSION = 6", class refs
+@0x4b50) then dies on OS7 field-def layout ("yay" exceptions) — output
+unusable. cod2jar (waltermin/bb-tools, Rust) is the right tool for OS7
+but REQUIRES `.debug` files (ship in simulator installs).
+
+**Simulator lead REVIVED:** archive.lunar-project.org
+`/BlackBerry OS/Simulators/Generic Simulators/OS7 Simulators.zip` EXISTS
+(the prior session's dead download) — downloading now; also `Mac Debug/`
+folder has Debug zips (6.0-era so far: 9800/9780/9670). If OS7 sims
+include a 99xx Debug folder → .debug files → cod2jar full decompile of
+our live-pulled CODs → the JL server classes (0x89 handler is Java).
+
 ## Evidence and saved work
 
 [Detailed evidence and reproduction](../recon/vdmkenny-session01-evidence.md)
