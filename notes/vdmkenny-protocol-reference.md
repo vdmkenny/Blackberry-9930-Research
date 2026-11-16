@@ -475,11 +475,14 @@ i.e., exploitation rides the same channel as legitimate installs.
 → 0x6a create-failed (FUN_10079a10). Bounds the overflow staging:
 payload must declare ≤ 0xFFFF while streaming more — exactly the
 shape that fired E-A.
-**E-C. Signature empty-slot confusion — HYPOTHESIS.** Trailer f5
-padding = unfilled slots (sim CODs ship so). If FUN_10052ad0's
-return for "empty slot" collides with a verified-state code, a
-crafted f5 trailer bypasses the court. Static check pending: decode
-verifier return-value handling at the call site.
+**E-C. Signature empty-slot confusion — CLOSED, NOT EXPLOITABLE.**
+Full accept chain (FUN_100574a0) decompiled: type==8 gate →
+FUN_10059ce0 precondition → policy bit → three wrapper verifiers
+(100545b0/100545d0/10054600) each requiring an explicit `== 0`
+(verified) for accept; any failure falls through to `return 0`
+(reject → 0x6f/3rd-party path). f5-empty trailers fail verification
+positively — no default-accept state. Positive-verification-only
+design.
 **E-D. Trailer self-length confusion — HYPOTHESIS.** Trailer
 {u16 len} not provably clamped to file size on-device; length games
 = the E-A class applied to the sig parser instead of the data
