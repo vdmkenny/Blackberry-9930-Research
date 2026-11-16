@@ -124,7 +124,7 @@ builders in tools/vdmkenny_cfp_host.py):
 | 0xF2 | reshape | {type_sel, new_span} |
 | 0xF6 | table→19a1 | – |
 | 0xF3 | table query · 0xF4 component count · 0xF5 component get | |
-| 0xEE · 0xDC · 0xE4 · 0xEB · 0xDA · 0xAF · 0xB3 · 0xE0 · **0xE8** · 0xEF | *undocumented tail* — builders exist, semantics partially mapped (E8 = persistent-table write; EF = exit) ❓ |
+| 0xEE · 0xDC · 0xE4 · 0xEB · 0xDA · 0xAF · 0xB3 · 0xE0 · **0xE8** · 0xEF | tail — mapped (session-1 host-protocol): **0xE8** = set item2814 bit4, arg `[0:4]=8` required, @40001a84; **0xEF** = exit — sets finish flag → shutdown+spin (400167f8), device resets on the restart path. DA=159a4 op · AF=120d0 · B3=metadata 11ba4 · E0=12428(0) ✓ |
 
 **Device-side gates (session 1, statically proven):** memory-read 0x12
 triple-gated (session flag + `b8000958` fuse shadow + range); **FD path
