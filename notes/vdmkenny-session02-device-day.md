@@ -771,3 +771,21 @@ hands) or organic stall/watchdog; (3) host role = passive PID watch +
 latency measurement + flash-state capture only. Boot-to-enumeration
 latency so far: 27s -> 62s (counter footprint, lengthening confirmed
 across two organic cycles).
+
+**Counter route CLOSED (empirical, definitive):** pull campaign results —
+boot-to-enumeration latency 33s -> 62s after first tick, then FLAT 60-63s
+plateau across 10+ consecutive early pulls AND very-late pulls (never
+past the plateau; never any flash PID). Cold boots show NO 0x0001 transit
+at all (0.15s poller; straight to 0x8004) — the transit was a
+reset-commanded phenomenon only. Combined: (a) the counter clamps
+(count cannot reach the force level via failed boots — matches the
+transformer clamp of part 25), and (b) the lengthened boot time is OS
+caution, not a download listener — no USB-visible window exists to
+handshake into (and 0x8008/A/B never appear). The "N failures force
+download mode" note from the OSBL map must be conditional (manufacturing
+build? different counter?) — extraction of the real semantics stays a
+static task (parts 25-27 map). Opener battery retired un-fired
+(vdmkenny_window_openers.py kept for reset-transit contexts).
+LIVE ENTRY ROUTES NOW: none without exploit or new information.
+Exploit line (COD parse-before-verify) = the remaining live door,
+toolchain ready (cod2jar + vineflower + simulator corpus).
