@@ -449,3 +449,53 @@ Carriers never flash custom OS images — RIM compiles ONE OS with carrier-condi
 ### 11.3 MEP — the SIM-lock file (format decoded)
 
 Plaintext INI, 474 B (MEP-04103-001, the universal default). `[General]` MepFileID (16 bytes hex-space), then five lock categories — **[Network] [NetworkSubset] [ServiceProvider] [Corporate] [SIM]** — each `{Activated, Enabled, Entries, Retries, PasswordLength=16}`. All-zeros = fully unlocked; that is the "universal unlock MEP" MML flashed (via GRSNVLib, §10.2). Carrier locks = nonzero categories with entry counts/retry budgets; the unlock-code space is the MEP password per category.
+
+## 12. Qualcomm DIAG / DM tier (the mask-ROM route)
+
+**What it is:** the MSM8655's built-in diagnostics monitor (DM) — Qualcomm's
+vendor protocol served by the baseband silicon itself. Publicly documented
+across two decades of QCDM/QXDM/QPST tooling; RIM's own factory stack is
+built on it (RIMRadioDriver.dll wraps **QLIB** — Qualcomm's diag library;
+RIMRadioCOM/RIM.NETRadio/DmProtocol layer the calibration vocabulary on top).
+
+**Framing (public spec + tonight's proof):** `0x7E`-SLIP frames, `0x7D ^0x20`
+escapes, CRC-16 X.25-family (init FFFF, final-XOR; the SAME codec family as
+the OSBL link decoded in §2 — one CRC implementation serves both worlds).
+Payload = `{diag_code u8, params…}`; replies echo the code.
+
+**Endpoint candidates:** the 0x0001 device exposes TWO bulk pairs
+({0x01/0x81} + {0x02/0x82}, both vendor-class FF/01/FF) — the DM channel is
+a prime candidate for the unused pair; at 0x8004 the composite's modem/
+serial interface (RimSerial "RIM Modem") is the classic DM COM.
+
+**What RIM's own tools did through it (corpus evidence, RIMRadioCOM strings):**
+radio calibration (AFC, gain offsets, power ramp factors, RxCompensation,
+IQ balancing, DVGA/LNA/IM2 offsets), NV-file read/write, GPS + BT firmware
+version + BT MAC read/write, **flash test reads (FLASHTEST_SPANSION_*)**,
+**"bootrom hw version table"** — RIM queried the BOOTROM HW VERSION via
+radio commands: the DM path sees bootrom-adjacent data by design.
+GRSNVLib rides it for NV ops (WriteNV, ESN, MSL/OTKSL retrieval);
+DmProtocol adds network-mode cal and SPC-gated provisioning.
+
+**What we can do with it on the 9900 (ranked):**
+1. **Dump the mask ROM** — the DMSS memory-access commands (public QCDM
+   set) read silicon memory; on the single-die MSM8655 the bootrom region
+   is in the diag address space. Success = the bootrom binary as a file =
+   the entire data-phase parser decompiled = the transfer solved at the
+   source.
+2. **NV read/write** — direct NV-item access bypassing GRSNV's algebra:
+   read the lock items, the ESN, provisioning; the unlock/MEP story
+   without the ESN derivation.
+3. **Flash reads** (FLASHTEST family) — raw NOR reads = firmware backups
+   without the JL channel.
+4. **FTM/test-mode ops** — radio test states, GPIO, burst control.
+5. **Event/log streams** — runtime introspection.
+
+**Gates:** some NV/diag ops are SPC-gated (the service-programming code —
+on BB7 typically the ESN-derived MSL family per GRSNV); memory ops may
+require FTM/test-mode entry. Probe order: DIAG_VER (0x00) presence →
+status → memory probe at a known VA (the OSBL descriptor 0x40000178 as
+oracle) → bootrom region sweep.
+
+**Status:** codec built and verified against tonight's X.25 proof; endpoint
+probes armed; first live test pending fresh enumeration.
