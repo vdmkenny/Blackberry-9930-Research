@@ -1486,3 +1486,28 @@ the device at 0x0001 with the persona frame unanswered (8 attempts) and a port r
 nothing - matching the wedged description - but a USB replug brought the phone back to the
 0x8004/507 screen, from which the bootrom cycle then worked normally. A replug was sufficient;
 no battery pull was needed. Keep "battery pull" as the fallback, not the requirement.
+
+### 2.35 The message catalogue (deliverable) and what it corrected
+
+`research/message-catalogue.md` (885 lines) + `research/message-catalogue.json`: **55 messages**,
+each with name, tier, direction, exact command/tag, field-by-field payload layout, observed hex
+with real counts and timestamps, the reply, an evidence level (LIVE / ARM / DECOMPILE / DOC /
+INFERRED) and a source citation. Built by parsing traffic.log (145,370 lines, streamed) and every
+rtas*.log; every LIVE count is asserted against the parse. The ARM claims were independently
+re-verified with capstone and match the skill reference.
+
+Corrections it produced:
+
+- **Stage-1 cmd 0x0D's reply is `{0x15, 0x80000001}`**, live-observed - NOT the `0x7FC` that
+  PROTOCOL.md guessed.
+- The stage-2 hello reply is 16 bytes (the request is 12).
+- The `cmd 0x02` probe frame is a zero-filled 166-byte payload.
+- The RAMLoader mode-table reply carries `0x1fc3f` write units, matching the loader's 508-byte
+  unit - a useful consistency check.
+
+It also carries the two sections that matter most: everything NEVER SEEN LIVE, and the
+only-inferred values with what would confirm each.
+
+**Staleness corrected:** the catalogue snapshotted its logs at 16:21, before that day's successful
+run, so its "never seen live" list wrongly includes 0xF1/0xF6, 0xDC/0xCE and 0xE5, all of which
+were observed live afterwards (2.34). A correction section was appended to the catalogue itself.
