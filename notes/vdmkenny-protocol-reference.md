@@ -797,3 +797,37 @@ Host side (Windows):
 - BBCFPCOM/BBToolAuth expose the CFP/RTAS COM objects (CLSID
   0379C87F-28BC-4BDF-9744-DAF0C4285BE4) to any local user; the "RTAS permission"
   step is a host-side authorization gate (BBToolAuth), not a device-side check.
+
+### 2.15 RimUsb.sys IOCTL dispatch (full) + device->host trust surface
+
+FUN_0001fdaa is the whole dispatch (param_5 = IOCTL). Complete surface, all
+METHOD_BUFFERED / FILE_ANY_ACCESS:
+
+    0x222018  device info out (>= 0x12), copies ctx+4..+0x14
+    0x222020  copy stored buffer, len = min(user_len, ctx+0x18[2])
+    0x222034  name/len query (FUN_000130e6)
+    0x222038  copy stored buffer, user_len must be >= ctx+0xbc
+    0x22203c  one byte*2 out (>= 4)
+    0x222040  FUN_00012ae4
+    0x222044  GET_DRIVER_KEY (RtlInitUnicodeString(ctx+0xac) + FUN_000124f4)
+    0x222048  SET_DRIVER_KEY: pool 'RIMp' of in_len*2+2, ANSI->wide copy bounded
+              by in_len with a NUL inside the allocation — no overflow
+    0x22204e  requires magic **0x55aa1230** in a device-reported structure, then
+              branches on a length read FROM THE DEVICE: < 8 -> err, >= 0x8001 ->
+              err, > 0x3ff -> FUN_00014654, else returns 8 bytes (ctx+0xe8)
+    0x222050  gated on ctx+0x8b, calls DAT_0001e2bc(ctx+0x8c)
+    0x222054  returns byte(ctx+0x25)+1
+
+**No control-transfer IOCTL exists** — RimUsb.sys is bulk transport plus key/info
+storage. It never issues SET_DESCRIPTOR, so the persona handshake is not driven
+from this driver (candidate: the Windows USB stack on the host's behalf, or a
+path not yet located).
+
+**Exploit direction (device -> host).** The driver trusts lengths and a magic
+(0x55aa1230) taken from structures the DEVICE reports, then uses them for its
+own buffer handling (0x22204e path: length drives a branch and a buffer
+operation). Since this project controls the device firmware, a crafted
+device-reported structure is a plausible device->host kernel surface — the
+classic malicious-USB-device direction, and the one we are uniquely positioned
+to drive. All other paths check lengths before copying and size allocations from
+the same length, so the dispatch itself is otherwise clean.
