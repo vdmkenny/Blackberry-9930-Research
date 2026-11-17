@@ -172,6 +172,21 @@ class LoaderSession(Session):
         self.exchanges += 1
         return self.t.read(EP_IN, timeout=3000)
 
+    # --- RTAS port open (the state gate) -------------------------------------
+    # Verified in the loader image (ARM, FUN_00018c00):
+    #   cmd 7  (case 7 @0x18d2c): memcmp(buf+8, "RIM-BootLoader"/"RIM-RAMLoader", 16);
+    #          on match with port state 0 -> port state 1, reply len 0x31 type 08.
+    #   cmd 0x0A (case 10 @0x18dcc): byte+5 (the control frame's mode) == 2 and
+    #          port state == 1 -> port state 5, reply len 8 type 0x10.
+    # State 5 is the only state in which the RTAS server (FUN_00010bcc) polls.
+    def open_rtas_port(self, persona: bytes = PERSONA_RAMLOADER, mode: int = 2):
+        """cmd 7 + persona, then cmd 0x0A with mode 2. Returns (r1, r2)."""
+        r1 = self.query(0x07, persona)
+        self.t.write(EP_OUT, control_frame(0x0A, b"", mode))
+        self.exchanges += 1
+        r2 = self.t.read(EP_IN, timeout=3000)
+        return r1, r2
+
     def unwedge(self):
         """Port-reset the spent pipe; phone reboots through to 0x8004."""
         return port_reset(self.dev)

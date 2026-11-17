@@ -749,7 +749,12 @@ allowOpenChannelReqs = FALSE").
 Still open: the trailer contents, byte +1 semantics, and how the 16-byte channel
 name at +4 relates to the type byte in the same slot.
 
-### 2.13 SYNTHESIS: the gate is a standard SET_DESCRIPTOR control transfer
+### 2.13 (SUPERSEDED by 2.16) — SET_DESCRIPTOR reading was wrong
+
+The reading below came from Ghidra's C, where the engine's buffer pointer is
+typed `undefined4 *`, so `puVar3 + 2` is byte offset 8, not 2. The ARM shows the
+engine parses OUR control frame (cmd at +4, data at +8) — see 2.16. Kept only to
+record that the SET_DESCRIPTOR conclusion was wrong and why.
 
 FUN_00019414 in the loader is the USB setup-packet dispatcher:
 `switch (*(ushort *)(pkt + 2) >> 8)` = descriptor type, with wIndex at +4 and
@@ -831,3 +836,34 @@ device-reported structure is a plausible device->host kernel surface — the
 classic malicious-USB-device direction, and the one we are uniquely positioned
 to drive. All other paths check lengths before copying and size allocations from
 the same length, so the dispatch itself is otherwise clean.
+
+### 2.16 THE GATE, DEFINITIVELY: two control frames (ARM-verified)
+
+FUN_00018c00 disassembled (ARM, loader image):
+`ldrb r0, [r6, #4]` -> switch on **byte 4** of the received buffer, jump table of
+20 entries (`cmp r0, #0x14; addlo pc, pc, r0, lsl #2`). Our control frame is
+`{00 00}{len u16}{cmd}{mode}{00 00}{data}` -> cmd at +4, mode at +5, data at +8.
+
+- **cmd 7** (case 7 @0x18d2c): `add r0, r6, #8` + `mov r2, #0x10` +
+  memcmp against `RIM-BootLoader` then `RIM-RAMLoader`. On match with port
+  state 0: response `{len 0x31}{type 08}{byte5 02}{byte6 01}`, copies 0x19 bytes,
+  and `strb r5, [r7]` -> **port state = 1**.
+- **cmd 0x0A** (case 10 @0x18dcc): `ldrb r0, [r6, #5]; cmp r0, #2` (the mode
+  byte) and port state == 1 -> `mov r0,#5; strb r0,[r7]` -> **port state = 5**,
+  response len 8, type 0x10.
+
+Port state 5 is the only state in which the RTAS server (FUN_00010bcc) polls, so
+the handshake is exactly:
+
+    control_frame(0x07, "RIM-RAMLoader\0\0\0")   -> state 1, reply 0x31/type08
+    control_frame(0x0A, b"", mode=2)               -> state 5, reply 8/type 0x10
+    then the RTAS command frame (0xB0 hello = 08 00 b0 01 00 00 00 00)
+
+Cross-checks that confirm this: case 7 copies exactly 0x19 = 25 bytes = the
+length of the cmd-7 frame; case 10 replies with exactly 8 bytes = the length of
+the cmd-0x0A frame; the arm replies we captured live are literally these two
+responses (`0000310008020100...` = case 7, and type 09 = case 7's
+"already in state 1" error when a second arm was sent). Our earlier arms set
+state 1 correctly — we simply never sent the cmd-0x0A mode-2 frame.
+
+Library: `bb9900/sessions.py` `LoaderSession.open_rtas_port(persona, mode=2)`.
