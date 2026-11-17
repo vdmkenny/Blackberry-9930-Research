@@ -1106,6 +1106,30 @@ Not established: the byte offset of the MCT inside block 0 (data-dependent signa
 block-0 dump exists).
 MCT's correct content source.
 
+### 7.1c The CRC primitive, and why zlib.crc32 is exact
+
+Both the MCT checksum and the frame checksum come from one function, Loader-2012.exe FUN_005d4160:
+
+    void FUN_005d4160(u32* state, const u8* buf, u32 len)
+    {
+        for (i = 0; i < len; i++)
+            *state = (*state >> 8) ^ table[((buf[i] ^ *state) & 0xff)];
+    }
+
+- It is table-driven and reflected, one byte at a time, with the table at VA 0x009459a8.
+- The first argument is a pointer to the CRC STATE, not the buffer, so it is streaming: callers can
+  accumulate across calls. That is why the frame sender can checksum a buffer whose trailer it then
+  overwrites (section 10.6).
+- It seeds and finalises nothing itself. The callers seed 0xFFFFFFFF and invert the result.
+
+Verified: the 256-entry table at 0x009459a8 is byte-identical to the standard reflected CRC-32 table
+(polynomial 0xEDB88320), and replaying the loop with seed 0xFFFFFFFF and a final inversion reproduces
+`zlib.crc32` exactly. On the real device MCT all three agree: the stored CRC at chunk offset 0xD4 is
+0xC191B54C, the replayed host loop gives 0xC191B54C, and `zlib.crc32(mct[0:0xD4])` gives 0xC191B54C.
+
+So `mct.py`'s `zlib.crc32(block[0:crc_offset])` is exact rather than merely close, and the same
+function is the right primitive for the frame trailer.
+
 ### 7.2 The descriptor (flash-backed)
 
 - **0x400304C0 is a flash-backed descriptor buffer, NOT the RX buffer.** The RTAS RX buffer is
