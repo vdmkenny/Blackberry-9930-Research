@@ -497,5 +497,11 @@ require FTM/test-mode entry. Probe order: DIAG_VER (0x00) presence →
 status → memory probe at a known VA (the OSBL descriptor 0x40000178 as
 oracle) → bootrom region sweep.
 
-**Status:** codec built and verified against tonight's X.25 proof; endpoint
-probes armed; first live test pending fresh enumeration.
+**Status (first live round):** DIAG_VER probed on every bulk pair at 0x0001
+(bare, post-handshake state unknown) and 0x0004 — TX dead or silent on all.
+**Discovery at 0x0004:** the no-battery state exposes TWO interfaces — the
+vendor pairs PLUS **interface 1 = USB Mass Storage (class 08/06/50, EP
+0x03/0x83)**; macOS claims it but no media/LUN mounts in this state (empty
+until further boot). The composite 0x8004 (battery in) remains the prime
+DM/MSC candidate — QLIB's COM lived there — and carries the JL repair in
+the same session.
