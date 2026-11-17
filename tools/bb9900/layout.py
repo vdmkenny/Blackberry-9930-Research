@@ -158,3 +158,31 @@ def records_to_flash(records, partition_block: int, unit: int = 0x10000,
         ok = True if partition_end_block is None else (partition_block <= fa < partition_end_block)
         out.append((fb, fa, length, r.payload, ok))
     return out
+
+def partition_image(records, partition_block: int, partition_end_block: int,
+                    unit: int = 0x10000, fill: int = 0xFF) -> bytes:
+    """A byte image of a flash partition, with each record's payload at its mapped offset.
+
+    The SFI is a sparse memory image, so the records do not tile the partition. The gaps are filled
+    with `fill` (0xFF, the erased state), which is what a program of the whole partition writes.
+
+    Returns the partition's bytes; length is (end - start) * unit.
+    """
+    base = partition_block * unit
+    size = (partition_end_block - partition_block) * unit
+    buf = bytearray([fill]) * size
+    placed = skipped = 0
+    for r in records:
+        fb, _fa = image_to_flash(r.dest, partition_block, unit)
+        off = fb - base
+        payload = r.payload
+        if payload is None:
+            # Records with no payload are page-sized copy records; the source is elsewhere.
+            skipped += 1
+            continue
+        if 0 <= off and off + len(payload) <= size:
+            buf[off:off + len(payload)] = payload
+            placed += 1
+        else:
+            skipped += 1
+    return bytes(buf), placed, skipped
