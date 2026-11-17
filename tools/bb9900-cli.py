@@ -1,46 +1,537 @@
 #!/usr/bin/env python3
-"""bb9900-cli — drive the BlackBerry 9900 protocol from the command line.
+"""bb9900-cli — command-line front end for the BlackBerry Bold 9900/9930 loader work.
 
-Examples:
-  bb9900-cli status
-  bb9900-cli load loader-9900-2012.bin          # full bootrom cycle + stream
-  bb9900-cli loader                               # cycle to 0x8001 and drop to facts
-  bb9900-cli rtas                                 # cycle + RTAS 0xB0 hello
-  bb9900-cli probe-length-lie                     # brick-safe probes
+Offline (no device at all):
+  sfi     <image> [--expect-hwid N] [--json FILE]     verify an SFI before flashing      READ
+  store   <dump> [--scan] [--describe OFF]            scan/describe a module store       READ
+  regions <info-block> [--json FILE]                  decode a captured bootrom info block READ
+  plan    <image> [--region ADDR:SIZE] [--chunk N]    build a FlashPlan and print its
+          [--data FILE] [--json FILE]                 ordered steps + exact frames       DRY
+
+Device, read-only (cycle -> gate -> hello, then read/checksum/probe):
+  status                                              device PID and state               READ
+  probe   [--range ADDR:SIZE ...] [--tlv-type B]      descriptor install, flash-id, then
+                                                      0xDC + 0xE5 per range, cross-checked READ
+  read    <addr:size> [...]                           0xE5 read (hex + printable)        READ
+  checksum <addr:size> [...]                          0xDC device CRC vs our crc32 of a
+                                                      follow-up 0xE5 read                READ
+  descriptor <addr:size> [...] [--tlv-type B]         0xF1 install the host descriptor   READ (RAM only)
+
+Device, WRITE PATH — every one is a DRY RUN unless --commit AND --confirm TOKEN are given:
+  erase   <addr:size>                                0xEE erase a range                 WRITES FLASH
+  program <addr:size> <file>                         0xFD stage file bytes (no commit)  WRITES FLASH
+  complete                                          0xC0 THE durability commit         WRITES FLASH
+  end                                               0xEF exit the loader's loop        WRITES (state)
+  flash   <image> [--region ADDR:SIZE] [--data FILE] the whole plan via flash.run       WRITES FLASH
+
+Existing device verbs (unchanged arguments):
+  load <image>, loader, rtas
+
+SAFETY — non-negotiable:
+  * A write verb with no --commit opens NOTHING; it prints the exact wire frame(s) it would
+    send and exits 0. To actually send it you must pass --commit AND --confirm TOKEN, where
+    TOKEN is exactly the string the dry run prints (an ADDR:SIZE target, or the word
+    `complete` / `end`). --commit with a wrong/missing token refuses and sends nothing.
+  * It is impossible to fire a write by accident: two explicit flags are required and the
+    token is target-specific.
+  * Exit codes: 0 success, 1 failure, 3 a verification/validation failure (distinct on purpose).
+  * Nothing here hand-rolls framing or CRC — every frame/payload comes from the bb9900 library.
+
+HONESTY — what is and is not confirmed:
+  * The descriptor-frame form (magic 0x92be564a, header 0x0001001a, 12-byte range TLVs with
+    field2 = addr+size, 8-byte CRC TLV) is ARM-verified and matches a live 2-range case
+    byte-for-byte.  The TLV TYPE (--tlv-type, default 0x1c) is a knob: the loader's region
+    table is populated at runtime, so the type's correctness is NOT proven.
+  * 0xF1 -> 0xF6 only means the frame parsed; it does NOT prove the loader's region table filled.
+    Until it does, 0xDC/0xE5 answer 0xCE with the 1-byte 0x03 = RANGE-INVALID (the validator's
+    own rejection status), which is the expected state today.
+  * The stage-2 host-request DIRECTION byte (obj+3 = frame+7) is encoded per the reference
+    (0xF0 host) because the loader's 0xC0 commit case tests bit 6 of it (ARM @0x4001366c). Every
+    captured host frame used 0x00 there and only the handlers that do not test the byte were
+    reached, so the marker is UNCONFIRMED live: pass --dir 0 to reproduce the captured frames.
+  * store.py has never been run against real flash (no dump exists): its output is a hypothesis.
+  * The module store is NOT in the OS image (0 hits of 0xDA7ABA5E), so a surgical repair by
+    copying image bytes cannot work; a full flash re-creates the store.
 """
-import argparse, sys, time, os
+import argparse
+import json
+import os
+import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from bb9900 import (PID_BOOTED_JVM, PID_BOOTROM_WAIT, PID_LOADER, STATUS_OK,
-                    UNIT_BOOTROM, UNIT_LOADER)
-from bb9900.usbdev import pid, find, wait_pid, port_reset
-from bb9900.sessions import (BootromSession, LoaderSession, SessionError,
-                             reboot_to_bootrom)
-from bb9900.frames import control_frame, PERSONA_BOOTLOADER
-from bb9900.regions import parse_info_block
+from bb9900.rtas import (DIR_HOST, reply_tag, reply_payload, request_frame)
+from bb9900 import flash, regions, sfi, store
+from bb9900.crc import crc32
+
+EXIT_OK = 0
+EXIT_FAIL = 1
+EXIT_VERIFY = 3            # verification / validation failure (distinct from a runtime error)
+
+DEFAULT_PROBE_RANGE = (0x41100000, 0x1000)   # the descriptor region 0x41100000..0x41101000
+_LOADER_IMAGE_CANDIDATES = (
+    os.environ.get("BB9900_LOADER_IMAGE") or "",
+    "/Users/vdmkenny/.hermes/cache/scratch/bb9900-day/loader-family/loader-53-00986ae8-176688.bin",
+)
 
 
+# --------------------------------------------------------------------- helpers
+def _parse_range(s):
+    """'ADDR:SIZE' (hex) -> (addr, size)."""
+    if ":" not in s:
+        raise argparse.ArgumentTypeError(f"expected ADDR:SIZE in hex, got {s!r}")
+    a, _, b = s.partition(":")
+    try:
+        addr = int(a, 16)
+        size = int(b, 16) if b else 0
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"bad ADDR:SIZE {s!r} (both fields are hex)")
+    if size <= 0:
+        raise argparse.ArgumentTypeError(f"size must be > 0 in {s!r}")
+    return (addr, size)
+
+
+def _rs(a, n):
+    return f"{a:#0{n}x}"
+
+
+def _fmt_frame(frame, head=48, tail=16):
+    n = len(frame)
+    if n <= head + tail:
+        return frame.hex()
+    return f"{frame[:head].hex()} … [{n} B] … {frame[-tail:].hex()}"
+
+
+def _printable(data, limit=256):
+    out = []
+    for i in range(0, min(len(data), limit), 16):
+        chunk = data[i:i + 16]
+        hexs = " ".join(f"{b:02x}" for b in chunk)
+        text = "".join(chr(b) if 32 <= b < 127 else "." for b in chunk)
+        out.append(f"    {i:04x}  {hexs:<47}  {text}")
+    if len(data) > limit:
+        out.append(f"    … {len(data) - limit} more bytes")
+    return "\n".join(out)
+
+
+def _loader_image(args):
+    path = getattr(args, "loader_image", None)
+    if path:
+        if not os.path.exists(path):
+            raise SystemExit(f"loader image not found: {path}")
+        return open(path, "rb").read()
+    for cand in _LOADER_IMAGE_CANDIDATES:
+        if cand and os.path.exists(cand):
+            return open(cand, "rb").read()
+    raise SystemExit("no RAM-loader image: pass --loader-image FILE (the 176,688-B 9900 loader), "
+                     "or set $BB9900_LOADER_IMAGE")
+
+
+def _open_rtas(args):
+    """The ONE session-open path (cycle -> gate -> hello) via bb9900.sessions."""
+    from bb9900.sessions import open_loader_rtas, SessionError
+    image = _loader_image(args)
+    print(f"opening RTAS session (cycle -> gate -> hello, direction {args.dir:#04x})…")
+    try:
+        return open_loader_rtas(image, settle=args.settle, direction=args.dir,
+                                skip_cycle=getattr(args, "skip_cycle", False))
+    except SessionError as ex:
+        raise SystemExit(f"session open FAILED: {ex}")
+    except Exception as ex:                                   # noqa: BLE001
+        raise SystemExit(f"session open FAILED: {type(ex).__name__}: {ex}")
+
+
+def _show(label, r):
+    """Print a reply by name; return its tag byte."""
+    t = reply_tag(r)
+    p = reply_payload(r)
+    line = f"  {label}: {flash.reply_name(t)}"
+    if p:
+        line += f"  payload {p.hex()}"
+    print(line)
+    if t == flash.R_RANGE_INVALID:
+        err = flash.range_reply_error(r)
+        if err:
+            print(f"    ^ {err[1]}")
+    return t
+
+
+def _commit_gate(args, token, what):
+    """None = dry run; True = send; SystemExit(1) if --commit was passed with a bad token."""
+    if not args.commit:
+        return None
+    if args.confirm != token:
+        print(f"REFUSED: --commit for {what} requires --confirm {token!r} "
+              f"(got {args.confirm!r}). Nothing was sent.")
+        raise SystemExit(EXIT_FAIL)
+    return True
+
+
+def _dry_banner(token, frames=1):
+    print(f"DRY RUN — nothing was sent ({frames} frame{'s' if frames != 1 else ''} shown above).")
+    print(f"To actually send:  re-run with  --commit --confirm {token}")
+    print("This writes the device's flash. Make sure that is what you want.")
+
+
+# ============================================================ offline verbs
+def cmd_sfi(args):
+    rep = sfi.verify(args.image, expect_hwid=args.expect_hwid)
+    print(sfi.format_report(rep))
+    if args.json:
+        with open(args.json, "w") as f:
+            json.dump(rep, f, indent=1)
+        print(f"  report -> {args.json}")
+    return EXIT_VERIFY if rep["verdict"] == "fail" else EXIT_OK
+
+
+def cmd_store(args):
+    buf = open(args.dump, "rb").read()
+    print(f"module store dump: {args.dump}  ({len(buf):,} B)")
+    print("UNVALIDATED: store.py has never been run against real flash (no dump exists),")
+    print("             so treat everything below as a hypothesis to confirm, not as fact.")
+    if args.describe is not None:
+        off = int(args.describe, 0)
+        if off < 0 or off + store.SECTOR_HDR > len(buf):
+            print(f"  describe @ {off:#x}: offset out of range")
+            return EXIT_FAIL
+        d = store.describe(buf, off)
+        print(f"  sector @ {off:#x}: valid={d['valid']} records={d['records']}")
+        print(f"    installed descriptors @ {[hex(x) for x in d['installed']]}")
+        print(f"    creating  descriptors @ {[hex(x) for x in d['creating']]}")
+        return EXIT_OK
+    offs = store.scan(buf)
+    print(f"  sector headers (magic {store.MAGIC:#010x} v{store.VERSION}): {len(offs)}")
+    if args.scan:
+        for o in offs[:64]:
+            print(f"    @ {o:#x}")
+        if len(offs) > 64:
+            print(f"    … {len(offs) - 64} more")
+    elif offs:
+        print(f"    first @ {offs[0]:#x} … last @ {offs[-1]:#x}")
+    if not offs:
+        print("  (0 found — expected for a non-store file; a real store dump would show sectors)")
+    return EXIT_OK
+
+
+def cmd_regions(args):
+    buf = open(args.info_block, "rb").read()
+    info = regions.parse_info_block(buf)
+    print(f"bootrom info block: {args.info_block}  ({len(buf)} B)")
+    print(f"  len      : {info['len']}")
+    if len(buf) < 0x100:
+        print("  NOTE: shorter than the 0x100-B minimum the parser expects; only `len` is "
+              "meaningful. The full 768-B capture is recon/device-day/info-full.bin.")
+    if "checksum" in info:
+        print(f"  checksum : {info['checksum']:#010x}  (@0xf4)")
+    if info.get("cmd_sizes"):
+        print("  header cmd->size pairs (from 0x8):")
+        for c, s in info["cmd_sizes"]:
+            print(f"    cmd {c:#04x} -> {s:#06x}")
+    else:
+        print("  header cmd->size pairs: none parsed")
+    print("  bootrom writable windows (info 0x0c23 masks — NOT what the loader validator uses):")
+    for lo, hi in regions.BOOTROM_WRITABLE:
+        print(f"    {lo:#010x} .. {hi:#010x}")
+    print("  loader region structures (ARM-verified):")
+    print(f"    descriptor table {regions.LOADER_TABLE_BASE:#010x}  count {regions.LOADER_TABLE_COUNT:#010x}"
+          f"  unit {regions.LOADER_TABLE_UNIT:#010x}  (sole writer FUN_0001db2c)")
+    print(f"    resident 4-entry table {regions.LOADER_RESIDENT_TABLE:#010x} (flash probe FUN_00013dc0)")
+    print(f"    rejection status {regions.LOADER_REJECT_STATUS:#04x} -> reply 0xCE")
+    if args.json:
+        with open(args.json, "w") as f:
+            json.dump(info, f, indent=1)
+        print(f"  info -> {args.json}")
+    return EXIT_OK
+
+
+def cmd_plan(args):
+    region = args.region
+    data = open(args.data, "rb").read() if args.data else b""
+    try:
+        plan, rep = flash.FlashPlan.from_sfi(args.image, expect_hwid=args.expect_hwid,
+                                             region=region, chunk=args.chunk,
+                                             require_verified=not args.allow_unverified)
+    except ValueError as ex:
+        print(f"REFUSED: {ex}")
+        return EXIT_VERIFY
+    print(f"plan for {rep['file']}: verdict={rep['verdict'].upper()}  "
+          f"{rep['range_count']} descriptor ranges  span {rep['span'][0]:#x}..{rep['span'][1]:#x}")
+    print(f"region={region}  chunk={args.chunk:#x}  data={len(data):,} B")
+    steps = plan.steps(data)
+    frames = plan.frames(data)
+    print(f"ordered steps ({len(steps)}):")
+    for i, (t, payload, note, dirn) in enumerate(steps):
+        print(f"  {i:2d}  tag {t:#04x}  dir {dirn:#04x}  payload {len(payload):7d} B  {note}")
+    print("exact frames (nothing is sent):")
+    for i, (t, frame, note, dirn) in enumerate(frames):
+        print(f"  {i:2d}  tag {t:#04x}  {len(frame):7d} B  {_fmt_frame(frame)}")
+    if region and not data:
+        print("  NOTE: --region given without --data, so no 0xFD program steps are included.")
+        print("        Pass --data FILE (the raw bytes to program into the region) to add them.")
+    print("  NOTE: the descriptor's TLV type is a knob (unconfirmed); 0xF1 -> 0xF6 only means the")
+    print("        frame parsed, not that the region table filled.")
+    if args.json:
+        doc = {"image": rep["file"], "verdict": rep["verdict"], "range_count": rep["range_count"],
+               "span": rep["span"], "ranges": rep["ranges"], "region": region, "chunk": args.chunk,
+               "steps": [{"index": i, "tag": t, "direction": dirn, "note": note,
+                          "frame": frames[i][1].hex()} for i, (t, _, note, dirn) in enumerate(steps)]}
+        with open(args.json, "w") as f:
+            json.dump(doc, f, indent=1)
+        print(f"  plan -> {args.json}")
+    return EXIT_OK
+
+
+# ============================================================ device, read-only
 def cmd_status(args):
+    from bb9900.usbdev import pid
     p = pid()
     print(f"device: {p}")
-    if p == "0x8004":
-        print("state: recovery JVM (507 screen class) — bootrom entry via soft reboot")
-    elif p == "0x0001":
-        print("state: bootrom window — needs persona arming for a serving session")
-    elif p == "0x8001":
-        print("state: RIM loader running (black screen; port-reset to exit)")
-    elif p == "off":
-        print("state: off bus")
-    return 0
+    states = {"0x8004": "recovery JVM / 507 screen (where the cycle starts)",
+              "0x0001": "bootrom window (needs persona arming for a serving session)",
+              "0x8001": "RIM loader running (black screen; port-reset to exit)",
+              "off": "off bus"}
+    print(f"state : {states.get(p, 'unknown')}")
+    return EXIT_OK
 
 
+def cmd_probe(args):
+    ranges = args.range or [DEFAULT_PROBE_RANGE]
+    dev, ls, rs = _open_rtas(args)
+    from bb9900.usbdev import pid
+    print(f"connected: pid {pid(dev)}")
+
+    print("\n[1] descriptor install (0xF1, RAM only)")
+    r = rs.descriptor(ranges, tlv_type=args.tlv_type, direction=args.dir)
+    _show("0xF1", r)
+    print("    (0xF6 + 01000000 = parsed; it does NOT prove the region table filled)")
+
+    print("\n[2] flash-id read (0xB1)")
+    r = rs.get_flash_id(direction=args.dir)
+    _show("0xB1", r)
+    print("    (NEGATIVE RESULT §2.36: this is not a 4-byte flash ID — do not use it as a chip ID)")
+
+    print("\n[3] checksum (0xDC) + read (0xE5) per range, cross-checked")
+    mismatches = 0
+    for addr, count in ranges:
+        cr = rs.checksum(addr, count, direction=args.dir)
+        t = _show(f"0xDC {addr:#x}+{count:#x}", cr)
+        dev_crc = flash.verify_reply_crc(cr)
+        rr = rs.read_range(addr, count, direction=args.dir)
+        _show(f"0xE5 {addr:#x}+{count:#x}", rr)
+        hdr, data = flash.read_reply_data(rr)
+        if t == flash.R_RANGE_INVALID or reply_tag(rr) == flash.R_RANGE_INVALID:
+            print(f"    both range commands rejected — the descriptor does not cover {addr:#x}")
+            mismatches += 1
+            continue
+        if data:
+            our = crc32(data)
+            ok = dev_crc is not None and our == dev_crc
+            print(f"    read {len(data):,} B (cap header {hdr if hdr is None else hex(hdr)}); "
+                  f"device crc {dev_crc if dev_crc is None else hex(dev_crc)}  "
+                  f"our crc32 {our:#010x}  MATCH={ok}")
+            if dev_crc is not None and not ok:
+                mismatches += 1
+        else:
+            print("    no read data returned")
+    print(f"\nprobe done: {len(ranges)} range(s), {mismatches} mismatch/rejection(s)")
+    return EXIT_OK if mismatches == 0 else EXIT_VERIFY
+
+
+def _read_or_checksum(args, mode):
+    dev, ls, rs = _open_rtas(args)
+    bad = 0
+    for addr, count in args.range:
+        if mode == "checksum":
+            cr = rs.checksum(addr, count, direction=args.dir)
+            t = _show(f"0xDC {addr:#x}+{count:#x}", cr)
+            dev_crc = flash.verify_reply_crc(cr)
+            if t == flash.R_RANGE_INVALID:
+                bad += 1
+                continue
+            rr = rs.read_range(addr, count, direction=args.dir)
+            hdr, data = flash.read_reply_data(rr)
+            if data:
+                our = crc32(data)
+                ok = dev_crc is not None and our == dev_crc
+                print(f"    device crc {dev_crc if dev_crc is None else hex(dev_crc)}  "
+                      f"our crc32 {our:#010x} over {len(data):,} B  MATCH={ok}")
+                if not ok:
+                    bad += 1
+            else:
+                print(f"    read gave no data ({flash.reply_name(reply_tag(rr))})")
+                bad += 1
+        else:
+            r = rs.read_range(addr, count, direction=args.dir)
+            t = _show(f"0xE5 {addr:#x}+{count:#x}", r)
+            if t == flash.R_RANGE_INVALID:
+                bad += 1
+                continue
+            hdr, data = flash.read_reply_data(r)
+            if hdr is not None and hdr != flash.R_READ_CAP:
+                print(f"    note: reply header {hdr:#x} != cap {flash.R_READ_CAP:#x}")
+            print(f"    {len(data):,} B returned:")
+            print(data.hex() if len(data) <= 64 else _fmt_frame(data))
+            print(_printable(data))
+    return EXIT_OK if bad == 0 else EXIT_VERIFY
+
+
+def cmd_read(args):
+    return _read_or_checksum(args, "read")
+
+
+def cmd_checksum(args):
+    return _read_or_checksum(args, "checksum")
+
+
+def cmd_descriptor(args):
+    dev, ls, rs = _open_rtas(args)
+    r = rs.descriptor(args.range, tlv_type=args.tlv_type, direction=args.dir)
+    _show("0xF1", r)
+    print("  (RAM only — the descriptor lives in loader RAM, not flash)")
+    print("  (0xF6 means the frame parsed; it does NOT prove the region table filled)")
+    return EXIT_OK if reply_tag(r) == flash.R_DESCRIPTOR else EXIT_FAIL
+
+
+# ============================================================ device, WRITE PATH
+def _load_file(path):
+    if not os.path.exists(path):
+        raise SystemExit(f"file not found: {path}")
+    return open(path, "rb").read()
+
+
+def cmd_erase(args):
+    addr, size = args.range
+    token = f"{addr:x}:{size:x}"
+    payload = flash.erase_payload(addr, size)
+    frame = request_frame(flash.T_ERASE, payload, args.dir)
+    print(f"erase {addr:#010x} .. {addr + size:#010x}  ({size:#x} B)")
+    print(f"  0xEE SHORT form (body_len {len(frame) - 4:#x} < 0x24; length from COUNT)")
+    print(f"  frame: {frame.hex()}")
+    send = _commit_gate(args, token, f"erase {token}")
+    if send is None:
+        _dry_banner(token)
+        return EXIT_OK
+    dev, ls, rs = _open_rtas(args)
+    r = rs.erase(addr, size, direction=args.dir)
+    t = _show("0xEE", r)
+    return EXIT_OK if t == flash.R_ERASE else EXIT_FAIL
+
+
+def cmd_program(args):
+    addr, size = args.range
+    data = _load_file(args.file)
+    token = f"{addr:x}:{size:x}"
+    if len(data) > size:
+        print(f"WARNING: file is {len(data):,} B > the declared range {size:#x}; only the "
+              f"declared range is meaningful.")
+    frames = []
+    for off in range(0, len(data), args.chunk):
+        blk = data[off:off + args.chunk]
+        frames.append((addr + off, blk, request_frame(flash.T_PROGRAM,
+                                                      flash.program_payload(addr + off, blk), args.dir)))
+    print(f"program {addr:#010x} .. {addr + size:#010x} from {args.file}")
+    print(f"  {len(data):,} B in {len(frames)} x 0xFD frame(s), chunk {args.chunk:#x}")
+    print("  COUNT = 0xFF pad bytes (0 here); the declared address IS the flash address;"
+          " 0xFD only STAGES — it does not commit")
+    for i, (a, blk, fr) in enumerate(frames):
+        if i < 8 or i >= len(frames) - 2:
+            print(f"    [{i}] @ {a:#010x}  {len(fr):6d} B  {_fmt_frame(fr)}")
+        elif i == 8:
+            print(f"    … {len(frames) - 10} more frames …")
+    send = _commit_gate(args, token, f"program {token}")
+    if send is None:
+        _dry_banner(token, frames=len(frames))
+        return EXIT_OK
+    dev, ls, rs = _open_rtas(args)
+    bad = 0
+    for a, blk, _ in frames:
+        r = rs.program(a, blk, direction=args.dir)
+        if _show(f"0xFD @ {a:#010x}", r) != flash.R_PROGRAM:
+            bad += 1
+            break
+    print("  0xFD stages only — run `complete` (0xC0) to commit to flash")
+    return EXIT_OK if bad == 0 else EXIT_FAIL
+
+
+def cmd_complete(args):
+    token = "complete"
+    frame = request_frame(flash.T_COMPLETE, flash.complete_payload(), flash.complete_direction(args.dir))
+    print("complete — 0xC0 THE durability commit (program -> read-back verify -> clear -> 0x06 -> reset)")
+    print(f"  direction byte {flash.complete_direction(args.dir):#04x} (bit 6 must be set; 0x00 no-ops)")
+    print(f"  frame: {frame.hex()}")
+    send = _commit_gate(args, token, "complete")
+    if send is None:
+        _dry_banner(token)
+        return EXIT_OK
+    dev, ls, rs = _open_rtas(args)
+    r = rs.complete(direction=args.dir)
+    t = _show("0xC0", r)
+    return EXIT_OK if t == flash.R_COMPLETE else EXIT_FAIL
+
+
+def cmd_end(args):
+    token = "end"
+    frame = request_frame(flash.T_EXIT, b"", args.dir)
+    print("end — 0xEF exit the loader's service loop (send LAST)")
+    print(f"  frame: {frame.hex()}")
+    send = _commit_gate(args, token, "end")
+    if send is None:
+        _dry_banner(token)
+        return EXIT_OK
+    dev, ls, rs = _open_rtas(args)
+    r = rs.end(direction=args.dir)
+    t = _show("0xEF", r)
+    return EXIT_OK if t == flash.R_EXIT else EXIT_FAIL
+
+
+def cmd_flash(args):
+    try:
+        plan, rep = flash.FlashPlan.from_sfi(args.image, expect_hwid=args.expect_hwid,
+                                             region=args.region, chunk=args.chunk,
+                                             require_verified=not args.allow_unverified)
+    except ValueError as ex:
+        print(f"REFUSED (verification): {ex}")
+        return EXIT_VERIFY
+    if args.region:
+        token = f"{args.region[0]:x}:{args.region[1]:x}"
+    else:
+        token = f"{rep['span'][0]:x}:{rep['span'][1]:x}"
+    data = _load_file(args.data) if args.data else b""
+    print(f"flash plan: {rep['file']}  verdict={rep['verdict'].upper()}  "
+          f"{rep['range_count']} ranges  span {rep['span'][0]:#x}..{rep['span'][1]:#x}")
+    if rep["verdict"] == "warn":
+        print("  WARNING — image verified with warnings:")
+        for w in rep["warnings"]:
+            print(f"    - {w}")
+    if args.region and not data:
+        print("  NOTE: --region without --data — the plan has no 0xFD program steps.")
+    send = _commit_gate(args, token, f"flash {token}")
+    if send is None:
+        flash.run(None, plan, data, dry_run=True)
+        _dry_banner(token, frames=len(plan.steps(data)))
+        return EXIT_OK
+    dev, ls, rs = _open_rtas(args)
+    results = flash.run(rs, plan, data, dry_run=False)
+    bad = [(t, r) for t, r, _ in results if r is not None and reply_tag(r) in
+           (flash.R_RANGE_INVALID, flash.R_ERROR, flash.R_COMMIT_FAIL, flash.R_PROGRAM_OVERFLOW)]
+    if bad:
+        print(f"flash FAILED: {len(bad)} step(s) rejected")
+        return EXIT_FAIL
+    print("flash sequence completed; verify each reply above before trusting it")
+    return EXIT_OK
+
+
+# ============================================================ existing verbs
 def cmd_load(args):
+    from bb9900 import PID_BOOTED_JVM
+    from bb9900.usbdev import find
+    from bb9900.sessions import BootromSession, reboot_to_bootrom
     image = open(args.image, "rb").read()
     print(f"image: {len(image):,}B  base={args.base:#x}")
     d = find(PID_BOOTED_JVM)
     if d is None:
-        print("no 0x8004 — cycle the device first"); return 1
+        print("no 0x8004 — cycle the device first")
+        return EXIT_FAIL
     brd = reboot_to_bootrom(d, None)
     s = BootromSession(brd)
     info = s.handshake()
@@ -60,87 +551,199 @@ def cmd_load(args):
         except Exception:
             ld = None
         if ld:
-            print(f"loader up: 0x8001")
-    return 0
+            print("loader up: 0x8001")
+    return EXIT_OK
 
 
 def cmd_loader(args):
+    from bb9900 import PID_BOOTED_JVM
+    from bb9900.usbdev import find
+    from bb9900.sessions import BootromSession, LoaderSession, reboot_to_bootrom
+    from bb9900.frames import PERSONA_BOOTLOADER
     d = find(PID_BOOTED_JVM)
     if d is None:
-        print("no 0x8004 — cycle the device first"); return 1
-    brd = reboot_to_bootrom(d, None)
-    s = BootromSession(brd)
-    s.handshake()
-    s.load(open(args.image, "rb").read()) if args.image else None
-    ld = s.exec_and_reattach()
-    print("loader at 0x8001 — control tier facts:")
-    ls = LoaderSession(ld)
-    for persona_name, persona in (("BootLoader", PERSONA_BOOTLOADER),):
-        r = ls.setmode(persona)
-        print(f"  setmode {persona_name}: {(r.hex() if r else 'silent')}")
-    for c in (0x01, 0x03, 0x0B):
-        r = ls.query(c)
-        print(f"  cmd {c:#04x}: {(r.hex() if r else 'silent')}")
-    print(f"  pipe budget: {ls.exchanges}/{LoaderSession.PIPE_BUDGET} spent")
-    return 0
-
-
-def cmd_rtas(args):
-    """RTAS command session against a fresh loader enumeration."""
-    from bb9900.rtas import RTASSession, cmd_frame
-    d = find(PID_BOOTED_JVM)
-    if d is None:
-        print("no 0x8004 — cycle the device first"); return 1
+        print("no 0x8004 — cycle the device first")
+        return EXIT_FAIL
     brd = reboot_to_bootrom(d, None)
     s = BootromSession(brd)
     s.handshake()
     if args.image:
         s.load(open(args.image, "rb").read())
     ld = s.exec_and_reattach()
-    print(f"hello frame: {cmd_frame(0xB0, 1).hex()}")
-    rs = RTASSession(ld)
-    r = rs.hello()
-    print(f"hello reply: {r}")
-    if r and r[0] == 0xD0:
-        print(f"CONNECTED — payload {r[2].hex()}")
-        print(f"flash id: {rs.get_flash_id()}")
-    return 0
+    print("loader at 0x8001 — control tier facts:")
+    ls = LoaderSession(ld)
+    r = ls.setmode(PERSONA_BOOTLOADER)
+    print(f"  setmode BootLoader: {(r.hex() if r else 'silent')}")
+    for c in (0x01, 0x03, 0x0B):
+        r = ls.query(c)
+        print(f"  cmd {c:#04x}: {(r.hex() if r else 'silent')}")
+    print(f"  pipe budget: {ls.exchanges}/{LoaderSession.PIPE_BUDGET} spent")
+    return EXIT_OK
 
 
-def cmd_sfi(args):
-    """Verify an SFI image before flashing it."""
-    from bb9900 import sfi as _sfi
-    rep = _sfi.verify(args.image, expect_hwid=args.expect_hwid)
-    print(_sfi.format_report(rep))
-    if args.json:
-        import json
-        with open(args.json, "w") as f:
-            json.dump(rep, f, indent=1)
-        print(f"  report -> {args.json}")
-    return 0 if rep["verdict"] != "fail" else 1
+def cmd_rtas(args):
+    """RTAS command session against a fresh loader enumeration."""
+    from bb9900 import PID_BOOTED_JVM
+    from bb9900.usbdev import find
+    from bb9900.sessions import BootromSession, LoaderSession, reboot_to_bootrom
+    from bb9900.rtas import RTASSession, request_frame
+    d = find(PID_BOOTED_JVM)
+    if d is None:
+        print("no 0x8004 — cycle the device first")
+        return EXIT_FAIL
+    brd = reboot_to_bootrom(d, None)
+    s = BootromSession(brd)
+    s.handshake()
+    if args.image:
+        s.load(open(args.image, "rb").read())
+    ld = s.exec_and_reattach()
+    print(f"hello frame: {request_frame(0xB0, b'', args.dir).hex()}")
+    LoaderSession(ld).open_rtas_port()
+    rs = RTASSession(ld, direction=args.dir)
+    r = rs.hello(direction=args.dir)
+    print(f"hello reply: {flash.reply_name(reply_tag(r))}  payload {reply_payload(r).hex()}")
+    if reply_tag(r) == flash.R_HELLO:
+        print("CONNECTED")
+        r2 = rs.get_flash_id(direction=args.dir)
+        print(f"flash id: {flash.reply_name(reply_tag(r2))}  payload {reply_payload(r2).hex()}")
+    return EXIT_OK
+
+
+# ============================================================ argument plumbing
+def _add_device_args(p):
+    p.add_argument("--loader-image", metavar="FILE", default=None,
+                   help="RAM-loader blob to stream (176,688 B for the 9900); defaults to "
+                        "$BB9900_LOADER_IMAGE or a known scratch copy")
+    p.add_argument("--settle", type=float, default=10.0,
+                   help="seconds to let the phone settle before cycling (default 10)")
+    p.add_argument("--dir", type=lambda x: int(x, 0), default=DIR_HOST,
+                   help=f"stage-2 host-request direction byte (obj+3 / frame+7), default "
+                        f"{DIR_HOST:#04x}. The 0xC0 commit needs bit 6 set; pass 0 to reproduce "
+                        f"the captured 0x00 frames")
+    p.add_argument("--skip-cycle", action="store_true",
+                   help="use a loader already enumerated at 0x8001 (no reboot)")
+
+
+def _add_commit_args(p):
+    p.add_argument("--commit", action="store_true",
+                   help="REALLY write: open the device and send the command. Without it the verb "
+                        "is a dry run that prints the exact frame and touches nothing")
+    p.add_argument("--confirm", metavar="TOKEN", default=None,
+                   help="must exactly match the token the dry run prints; --commit alone will "
+                        "not fire")
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="bb9900-cli", description=__doc__)
+    ap = argparse.ArgumentParser(prog="bb9900-cli", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("status", help="device PID and state")
-    p_load = sub.add_parser("load", help="bootrom cycle + stage-1 stream + verify + exec")
-    p_load.add_argument("image")
-    p_load.add_argument("--base", type=lambda x: int(x, 0), default=0x40000000)
-    p_load.add_argument("--save-info", metavar="FILE")
-    p_load.add_argument("--reattach", action="store_true", help="exec + deconfig -> 0x8001")
-    p_loader = sub.add_parser("loader", help="cycle to the 0x8001 loader state")
-    p_loader.add_argument("--image", help="optional image to load first")
-    p_rtas = sub.add_parser("rtas", help="cycle to loader + RTAS 0xB0 hello (cmd frame)")
-    p_rtas.add_argument("--image", help="optional image to load first")
-    p_sfi = sub.add_parser("sfi", help="verify an SFI image before flashing (no device needed)")
-    p_sfi.add_argument("image")
-    p_sfi.add_argument("--expect-hwid", type=lambda x: int(x, 0),
-                       help="model/version field the image must carry, e.g. 0x07001204 for the 9900")
-    p_sfi.add_argument("--json", metavar="FILE", help="write the report as JSON")
+
+    # offline
+    sub.add_parser("status", help="device PID and state (no session)")
+
+    p = sub.add_parser("sfi", help="verify an SFI image before flashing (READ)")
+    p.add_argument("image")
+    p.add_argument("--expect-hwid", type=lambda x: int(x, 0),
+                   help="model/OS-line field the image must carry, e.g. 0x07001204 for the 9900")
+    p.add_argument("--json", metavar="FILE", help="write the report as JSON")
+
+    p = sub.add_parser("store", help="scan/describe a module-store dump (READ, format unvalidated)")
+    p.add_argument("dump")
+    p.add_argument("--scan", action="store_true", help="list every plausible sector offset")
+    p.add_argument("--describe", metavar="OFF", help="describe the sector at this offset (decimal or 0x..)")
+
+    p = sub.add_parser("regions", help="decode a captured bootrom info block (READ)")
+    p.add_argument("info_block")
+    p.add_argument("--json", metavar="FILE")
+
+    p = sub.add_parser("plan", help="build a FlashPlan from an SFI and print steps+frames (DRY)")
+    p.add_argument("image")
+    p.add_argument("--region", type=_parse_range, metavar="ADDR:SIZE")
+    p.add_argument("--chunk", type=lambda x: int(x, 0), default=0x1000)
+    p.add_argument("--data", metavar="FILE", help="raw bytes to program into --region")
+    p.add_argument("--expect-hwid", type=lambda x: int(x, 0))
+    p.add_argument("--allow-unverified", action="store_true",
+                   help="plan even when the SFI verification returns 'fail'")
+    p.add_argument("--json", metavar="FILE")
+
+    # device, read-only
+    p = sub.add_parser("probe", help="descriptor install + flash-id + 0xDC/0xE5 cross-check (READ)")
+    _add_device_args(p)
+    p.add_argument("--range", type=_parse_range, action="append", metavar="ADDR:SIZE",
+                   help=f"a range to checksum/read (repeatable; default {DEFAULT_PROBE_RANGE[0]:#x}:"
+                        f"{DEFAULT_PROBE_RANGE[1]:x})")
+    p.add_argument("--tlv-type", type=lambda x: int(x, 0), default=0x1C,
+                   help="descriptor TLV type (UNCONFIRMED; default 0x1c)")
+
+    p = sub.add_parser("read", help="0xE5 validated-range read (READ)")
+    _add_device_args(p)
+    p.add_argument("range", type=_parse_range, nargs="+", metavar="ADDR:SIZE")
+
+    p = sub.add_parser("checksum", help="0xDC device CRC vs our crc32 of a 0xE5 read (READ)")
+    _add_device_args(p)
+    p.add_argument("range", type=_parse_range, nargs="+", metavar="ADDR:SIZE")
+
+    p = sub.add_parser("descriptor", help="0xF1 install the host descriptor (READ, RAM only)")
+    _add_device_args(p)
+    p.add_argument("range", type=_parse_range, nargs="+", metavar="ADDR:SIZE")
+    p.add_argument("--tlv-type", type=lambda x: int(x, 0), default=0x1C,
+                   help="descriptor TLV type (UNCONFIRMED; default 0x1c)")
+
+    # device, WRITE PATH
+    p = sub.add_parser("erase", help="0xEE erase a range (WRITES FLASH; dry-run unless --commit --confirm)")
+    _add_device_args(p)
+    _add_commit_args(p)
+    p.add_argument("range", type=_parse_range, metavar="ADDR:SIZE")
+
+    p = sub.add_parser("program", help="0xFD stage file bytes (WRITES FLASH; dry-run unless --commit --confirm)")
+    _add_device_args(p)
+    _add_commit_args(p)
+    p.add_argument("range", type=_parse_range, metavar="ADDR:SIZE")
+    p.add_argument("file", metavar="FILE")
+    p.add_argument("--chunk", type=lambda x: int(x, 0), default=0x1000)
+
+    p = sub.add_parser("complete", help="0xC0 THE durability commit (WRITES FLASH; dry-run unless --commit --confirm)")
+    _add_device_args(p)
+    _add_commit_args(p)
+
+    p = sub.add_parser("end", help="0xEF exit the loader's loop (WRITES state; dry-run unless --commit --confirm)")
+    _add_device_args(p)
+    _add_commit_args(p)
+
+    p = sub.add_parser("flash", help="run the whole plan (WRITES FLASH; dry-run unless --commit --confirm)")
+    _add_device_args(p)
+    _add_commit_args(p)
+    p.add_argument("image")
+    p.add_argument("--region", type=_parse_range, metavar="ADDR:SIZE")
+    p.add_argument("--data", metavar="FILE", help="raw bytes to program into --region")
+    p.add_argument("--chunk", type=lambda x: int(x, 0), default=0x1000)
+    p.add_argument("--expect-hwid", type=lambda x: int(x, 0))
+    p.add_argument("--allow-unverified", action="store_true")
+
+    # existing device verbs
+    p = sub.add_parser("load", help="bootrom cycle + stage-1 stream + verify + exec")
+    p.add_argument("image")
+    p.add_argument("--base", type=lambda x: int(x, 0), default=0x40000000)
+    p.add_argument("--save-info", metavar="FILE")
+    p.add_argument("--reattach", action="store_true", help="exec + deconfig -> 0x8001")
+
+    p = sub.add_parser("loader", help="cycle to the 0x8001 loader state")
+    p.add_argument("--image", help="optional image to load first")
+
+    p = sub.add_parser("rtas", help="cycle to loader + gate + RTAS 0xB0 hello")
+    p.add_argument("--image", help="optional image to load first")
+    p.add_argument("--dir", type=lambda x: int(x, 0), default=DIR_HOST,
+                   help=f"stage-2 host-request direction byte (default {DIR_HOST:#04x})")
+
     args = ap.parse_args()
-    return {"status": cmd_status, "load": cmd_load, "loader": cmd_loader,
-            "rtas": cmd_rtas, "sfi": cmd_sfi}[args.cmd](args)
+    table = {
+        "status": cmd_status, "sfi": cmd_sfi, "store": cmd_store, "regions": cmd_regions,
+        "plan": cmd_plan, "probe": cmd_probe, "read": cmd_read, "checksum": cmd_checksum,
+        "descriptor": cmd_descriptor, "erase": cmd_erase, "program": cmd_program,
+        "complete": cmd_complete, "end": cmd_end, "flash": cmd_flash, "load": cmd_load,
+        "loader": cmd_loader, "rtas": cmd_rtas,
+    }
+    return table[args.cmd](args)
 
 
 if __name__ == "__main__":

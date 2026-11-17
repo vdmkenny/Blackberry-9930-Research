@@ -1637,3 +1637,38 @@ Full evidence: `research/flash-address-mapping.md` (372 lines, ARM + host decomp
 image's record destinations are RAM load addresses; this report says the same spans are what the
 host programs to flash. Both may be right if a record carries BOTH a load address and a flash
 address in different fields. Not settled.
+
+### 2.39 The tooling is complete: 17-verb CLI + library integration
+
+`tools/bb9900-cli.py` rewritten and the library integrated with every settled finding
+(1,058 insertions across 5 files: the CLI, flash.py, regions.py, rtas.py, sessions.py).
+
+**Verbs.** Offline (no device): `status`, `sfi`, `store`, `regions`, `plan`. Device read-only:
+`probe`, `read`, `checksum`, `descriptor`. WRITE: `erase`, `program`, `complete`, `end`, `flash`.
+Plus the existing `load`, `loader`, `rtas`. Exit codes: 0 ok, 1 fail, **3 verification failure**.
+
+**Safety model.** Every write verb defaults to DRY RUN: it prints the exact frame bytes and the
+warning "This writes the device's flash", and sends nothing. Actually sending requires BOTH
+`--commit` AND `--confirm ADDR:SIZE` matching exactly - verified: `erase 41100000:1000 --commit`
+refuses with exit 1 and "Nothing was sent"; a wrong `--confirm` also refuses. Device verbs were
+never run and no USB device was opened during this work.
+
+**Independently verified by the parent** (not just self-reported): `--help` exits 0; `sfi` on the
+585 image returns verdict OK, round-trip byte-identical, 16 spans, sha256
+21c600d7...; `descriptor_frame` still byte-exact against the recipe.
+
+**Library changes:** `regions.loader_region_ok()` rewritten to the ARM bound
+`unit*addr + (length-1) <= (limit+1)*unit` with NO base term (base is only a floor) and a unit<=0
+guard - the old port was wrong; the two region structures are now documented separately
+(descriptor table 0x4010AD8C/0x40030460/0x40030054 writer FUN_0001db2c, vs the fixed 4-entry table
+at 0x40101E00 built by FUN_00013dc0); named reply constants + `reply_name()`; `read_reply_data()`
+strips 0xE5's `{u32 cap}` header; a shared `open_loader_rtas()` opener in sessions.py.
+
+**Consistency check worth noting:** `--dir 0` reproduces the CAPTURED RIM host frames exactly
+(hello `02000c000800b0004b593500`), whereas our own live frames used direction 0xF0 and also
+worked. The direction byte is only actually tested by the 0xC0 case (`tst dir,#0x40`), so 0x00
+would fail THAT gate. Both remain knobs; neither is confirmed as "the" value.
+
+**Flagged, not fixed:** `regions.parse_info_block` reports a checksum of 0x92be564a for
+info-full.bin - that is the descriptor magic, so the parser likely has a stale offset. Out of
+scope for this pass; needs its own look.

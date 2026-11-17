@@ -8,7 +8,10 @@ preceding verify. exec + SET_CONFIGURATION(0) re-enumerates the loader at
 
 Loader: control tier serves setmode/mode tables and small queries (reply
 cmd = request + 1); all table commands reject ("USB Port not set!").
-Pipe budget per enumeration: ~3 exchanges. Port reset unwedges.
+The old "~3 writes per enumeration" budget was a HOST-SIDE artifact (§2.34):
+one enumeration carries the gate, the hello, the descriptor install and several
+range commands, each answered. Serialize strictly (send, read reply, send).
+Port reset unwedges.
 """
 from __future__ import annotations
 import struct, time
@@ -46,6 +49,44 @@ def reboot_to_bootrom(dev, log=None, settle: float = 10.0) -> usb.core.Device:
     if d is None:
         raise SessionError("no 0x0001 window after reboot")
     return d
+
+
+def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
+                     settle: float = 10.0, log_path: str = "traffic.log",
+                     direction: int | None = None, hello: bool = True,
+                     skip_cycle: bool = False):
+    """Bring the RTAS command session up the ONE way: cycle -> gate -> hello.
+
+       0x8004 --reboot_to_bootrom--> 0x0001 --handshake + load--> exec_and_reattach
+              -> 0x8001 --open_rtas_port--> port state 5 --wait 0x13--> hello (0xB0)
+
+    `loader_image` is the RAM-loader blob to stream (176,688 B for the 9900). Pass
+    `skip_cycle=True` to drive a loader already enumerated at 0x8001.
+
+    `direction` sets the stage-2 host-request direction byte on the RTAS session
+    (default bb9900.rtas.DIR_HOST = 0xF0). Returns (dev, loader_session, rtas_session).
+    """
+    from .rtas import RTASSession, DIR_HOST
+
+    dev = find(PID_LOADER) if skip_cycle else None
+    if dev is None:
+        d = find(PID_BOOTED_JVM)
+        if d is None:
+            raise SessionError(f"no 0x8004 device (pid={pid()}) and no loader at 0x8001")
+        brd = reboot_to_bootrom(d, None, settle=settle)
+        bs = BootromSession(brd, log_path=log_path)
+        bs.handshake()
+        if loader_image:
+            bs.load(loader_image, base=base)
+        dev = bs.exec_and_reattach(base=base)
+
+    ls = LoaderSession(dev, log_path=log_path)
+    ls.open_rtas_port()
+    rs = RTASSession(dev, log_path=log_path,
+                     direction=DIR_HOST if direction is None else direction)
+    if hello:
+        rs.hello()
+    return dev, ls, rs
 
 
 class BootromSession(Session):

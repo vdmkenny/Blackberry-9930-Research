@@ -65,16 +65,57 @@ CMD_ERROR = 0xD4
 # answers {0xFF, cmd} (observed: request tag 0x09F0 -> reply tag 0xFF09).
 DIR_REQUEST = 0xF0
 DIR_RESPONSE = 0xFF
+# The stage-2 host-request DIRECTION marker. The message object (frame+4) holds the tag as a
+# u16 at obj+2: LOW byte = command, HIGH byte (obj+3 = frame+7) = direction. The loader's 0xC0
+# commit case (ARM @0x4001366c) does `ldrb r0,[r4,#3]; tst r0,#0x40` and no-ops when bit 6 is
+# clear, so a host request that must pass it has to carry 0xF0 there.
+# UNCONFIRMED LIVE: every captured host frame used 0x00 at obj+3, and only the handlers that do
+# not test that byte (hello 0xB0, descriptor 0xF1, 0xDC, 0xE5) were reached. Pass direction=0
+# to reproduce the captured frames.
+DIR_HOST = DIR_REQUEST
+DIR_DEV = DIR_RESPONSE
 
 
 def tag(cmd: int) -> int:
-    """Stage-2 command tag: the command in the low byte, high byte 0 (PROTOCOL.md [V]).
+    """Stage-2 command tag with direction 0 — the wire form of every captured frame.
 
-    Observed host request tags are single bytes: 0x00F7 data write, 0x00B0 hello, and
-    the device answers with its own tag (0x00DF ack, 0x00D0 hello reply). Direction is
-    NOT encoded in a stage-2 tag (that is the stage-1 `dir` field).
+    Kept for the proven paths. For a host REQUEST prefer `request_tag`, which carries the
+    direction marker in the tag's high byte.
     """
     return cmd & 0xFF
+
+
+def request_tag(cmd: int, direction: int = DIR_HOST) -> int:
+    """Stage-2 tag for a HOST REQUEST: {high byte = direction, low byte = command}."""
+    return ((direction & 0xFF) << 8) | (cmd & 0xFF)
+
+
+def request_frame(cmd: int, payload: bytes = b"", direction: int = DIR_HOST) -> bytes:
+    """Build a stage-2 HOST REQUEST frame (framing/CRC from _s1_frames.build_s2)."""
+    return build_s2(request_tag(cmd, direction), payload)
+
+
+def reply_tag(reply):
+    """Reply command byte from a (tag, seq, payload) tuple, or None if silent."""
+    if not reply:
+        return None
+    try:
+        return reply[0] & 0xFF
+    except (TypeError, IndexError):
+        return None
+
+
+def reply_payload(reply) -> bytes:
+    """Reply payload from a (tag, seq, payload) tuple (b'' if absent)."""
+    if not reply or len(reply) < 3 or reply[2] is None:
+        return b""
+    return reply[2]
+
+
+def reply_crc32(reply):
+    """First 4 LE bytes of a reply payload as a u32, or None."""
+    p = reply_payload(reply)
+    return struct.unpack_from("<I", p, 0)[0] if len(p) >= 4 else None
 
 
 # ---------- command frames (compact) ----------
@@ -160,19 +201,24 @@ def set_persona_ctrl(dev, persona: bytes = PERSONA_RAMLOADER, bm: int = 0x40,
 
 class RTASSession(Session):
     """One RTAS session attempt against a fresh 0x8001 enumeration."""
-    def __init__(self, dev, log_path="traffic.log"):
+
+    def __init__(self, dev, log_path="traffic.log", direction: int = DIR_HOST):
         super().__init__(dev, log_path=log_path, config=1)
         self.seq = 0
         self.exchanges = 0
+        self.direction = direction
 
     def _drain(self, tmo=300, ep: int = EP_IN):
         return self.t.read(ep, timeout=tmo)
 
     def send(self, cmd: int, payload: bytes = b"", tmo=4000,
-             ep_out: int = EP_OUT, ep_in: int = EP_IN, wire: bool = True):
+             ep_out: int = EP_OUT, ep_in: int = EP_IN, wire: bool = True,
+             direction: int | None = None):
+        if direction is None:
+            direction = self.direction
         self.seq += 1
         self._drain(500, ep=ep_in)
-        frame = build_s2(tag(cmd), payload) if wire else cmd_frame(cmd, self.seq, payload)
+        frame = request_frame(cmd, payload, direction) if wire else cmd_frame(cmd, self.seq, payload)
         self.t.write(ep_out, frame)
         self.exchanges += 1
         r = self.t.read(ep_in, timeout=tmo)
@@ -186,14 +232,71 @@ class RTASSession(Session):
         except Exception:
             return parse_cmd_frame(r)
 
-    def hello(self, tmo=4000):
-        return self.send(CMD_HELLO, tmo=tmo)
+    def hello(self, tmo=4000, direction: int | None = None):
+        return self.send(CMD_HELLO, tmo=tmo, direction=direction)
 
-    def alive(self, tmo=4000):
-        return self.send(CMD_ALIVE, bytes([0x11]), tmo=tmo)
+    def alive(self, tmo=4000, direction: int | None = None):
+        return self.send(CMD_ALIVE, bytes([0x11]), tmo=tmo, direction=direction)
 
-    def get_flash_id(self, tmo=4000):
-        return self.send(CMD_FLASH_ID, tmo=tmo)
+    def get_flash_id(self, tmo=4000, direction: int | None = None):
+        """0xB1 metrics/flash-id probe (CMD_FLASH_ID).
 
-    def end(self, tmo=3000):
-        return self.send(CMD_END, tmo=tmo)
+        NEGATIVE RESULT (§2.36): the reply is not a 4-byte flash ID (it came back as tag 0xC8
+        with a large, mostly-zero structure). Do not use this as a chip-ID source.
+        """
+        return self.send(CMD_FLASH_ID, tmo=tmo, direction=direction)
+
+    def end(self, tmo=3000, direction: int | None = None):
+        """0xEF end — exits the loader's service loop -> reply 0xC7. Send it LAST."""
+        return self.send(CMD_END, tmo=tmo, direction=direction)
+
+    # --- the flash command set (payloads from flash.py, framing from here) ------
+    def _flash(self):
+        from . import flash
+        return flash
+
+    def descriptor(self, ranges, tlv_type: int = 0x1C, tmo=8000, direction: int | None = None):
+        """0xF1 install the host (address,size) descriptor — RAM only, no flash.
+
+        Reply 0xF6 with payload 01 00 00 00. That the frame parsed does NOT prove the loader's
+        region table filled (the TLV type is unconfirmed), so a following 0xDC/0xE5 may still
+        answer 0xCE/0x03.
+        """
+        f = self._flash()
+        return self.send(f.T_DESCRIPTOR_SETUP, f.descriptor_frame(ranges, tlv_type),
+                         tmo=tmo, direction=direction)
+
+    def checksum(self, addr: int, count: int, tmo=8000, direction: int | None = None):
+        """0xDC checksum a range -> 0xCC + 4-byte CRC, or 0xCE with 1 byte 0x03 if invalid."""
+        return self.send(self._flash().T_VERIFY, self._flash().range_payload(addr, count),
+                         tmo=tmo, direction=direction)
+
+    def read_range(self, addr: int, count: int, tmo=8000, direction: int | None = None):
+        """0xE5 validated-range read -> 0xE9 with {u32 cap}{data}; request bound count <= 0x3FE8."""
+        return self.send(self._flash().T_READ, self._flash().read_payload(addr, count),
+                         tmo=tmo, direction=direction)
+
+    def erase(self, addr: int, size: int, tmo=8000, direction: int | None = None):
+        """0xEE erase (short form) -> reply 0xDE with payload 01 00 00 00."""
+        return self.send(self._flash().T_ERASE, self._flash().erase_payload(addr, size),
+                         tmo=tmo, direction=direction)
+
+    def program(self, addr: int, data: bytes, pad: int = 0, tmo=10000,
+                direction: int | None = None):
+        """0xFD stage `data` to be programmed at `addr` -> reply 0xDF.
+
+        Staging only — this does NOT commit to flash; that is `complete()` (0xC0).
+        """
+        return self.send(self._flash().T_PROGRAM, self._flash().program_payload(addr, data, pad),
+                         tmo=tmo, direction=direction)
+
+    def complete(self, tmo=8000, direction: int | None = None):
+        """0xC0 COMMIT — THE durability commit (program -> read-back verify -> clear -> 0x06
+        -> reset).
+
+        The case tests bit 6 of obj+3, so the direction defaults to DIR_HOST (0xF0) regardless
+        of the session default; a 0x00 direction makes the device treat 0xC0 as a no-op.
+        """
+        f = self._flash()
+        return self.send(f.T_COMPLETE, f.complete_payload(), tmo=tmo,
+                         direction=f.complete_direction(direction))
