@@ -598,23 +598,26 @@ family; 0xE4-0xEB storage ops. The cmd byte IS the device loader tag.
 
 | command | success reply | notes |
 |---|---|---|
-| 0xB0 hello | 0xD0 + 4 bytes | proven live |
-| 0xF1 descriptor | 0xF6 + `01 00 00 00` | does NOT prove the region table filled |
+| 0xB0 HANDSHAKE | 0xD0 + 4 bytes | proven live; host logs "Connected to BootImage" / "Connected to RAM Image" |
+| 0xF1 UPGRADE_MCT_TO_RESIZABLE | 0xF6 + `01 00 00 00` | the host name for the range-table install; does NOT prove the table filled |
 | 0xDC checksum | 0xCC + 4-byte CRC (accumulated by FUN_00001148 over the 0x41100000 window, seeded from frame+0x0C) | range-invalid → 0xCE + 1 byte 0x03 |
 | 0xE5 read | 0xE9 + `{u32 0x3FE8}{data}`, bound `count <= 0x3FE8` | size error → 0x11 |
 | 0xFD program | 0xDF | overflow 0x11; commit-fail 0x15/0xD4 |
 | 0xEE erase | 0xDE + `01 00 00 00` | |
 | 0xC0 complete | 0x06 | the durability commit |
 | 0xEF end | 0xC7 | exits the service loop; send LAST |
-| 0xF3 get | 0xF4 with 4 bytes | not a flash ID |
-| 0xF4 | 0xF7 + 8 bytes | table read |
-| 0xF5 table read | 0xF8 + 68 bytes (bounded by table size) | 0x2b8-stride record table, not the descriptor |
+| 0xF3 ERASE_ALL_MCT | 0xF4 with 4 bytes | the host name; device side FUN_00011b74(void) -> FUN_00012cd8(0x40030070) |
+| 0xF4 GET_NUM_UMPS | 0xF7 + 8 bytes | the host name for this read |
+| 0xF5 GET_UMP_INFO | 0xF8 + 68 bytes (bounded by table size) | 0x2b8-stride record table |
+| 0xF2 RESIZE_MCT_PARTITION | 0xF5 | host name |
+| 0xF6 DOWNGRADE_MCT_FROM_RESIZABLE | 0xF9 | host name |
 
 - `0xCE` + 1 byte `0x03` = the validator's own rejection status (FUN_0001da14 @0x4001DAA0).
 - Range-command **SILENCE** (no reply at all) is a different fault: FUN_00000354's flash block read
   returned NULL (the magic is not at the block start) - the descriptor/MCT block is unreadable (§7.2).
-- 0xEE → 0xDE and 0xEF → 0xC7 are confirmed both sides; the `0xFD`/`0xF1-F6` host pairings are inferred
-  (device tag proven, host byte passed in a register, not read directly).
+- 0xEE → 0xDE and 0xEF → 0xC7 are confirmed both sides. `0xF1-F6`, `0xDC`, `0xD9`, `0xE5` and the
+  rest of the table are now **confirmed on the host side** from Loader-2012.exe's own command table
+  (section 10.3): each pair below is read from a literal argument of the host's exchange call.
 
 ### 5.4 The command gate (frame shape)
 
@@ -1637,6 +1640,158 @@ and the factory tool. All binaries are on disk.
 - **BBCFPCOM device classes:** CFP_TYPE_{NORMAL, EDW, BRL, PATRIOT, STP, RMA}.
 
 ---
+
+### 10.3 The RTAS command set (host side, Loader-2012.exe)
+
+The host's RTAS layer is three functions. Every name and every cmd/reply pair in this section is read
+from Loader-2012.exe (PE32, image base 0x400000); the device-side handlers are in section 5.
+
+| function | role |
+|---|---|
+| FUN_005f93b0 | send one command frame |
+| FUN_005f9450 | receive one reply; nonzero return = transport failure |
+| FUN_005db810 | the exchange: send, receive, apply the retry loop, decode the status |
+| FUN_005db430 | the status decoder: reply status byte -> host error code |
+
+The exchange absorbs three non-terminal statuses and re-sends the frame:
+
+    0x19  retry requested by the device  -> re-send the same command
+    0x18  the payload names a RAM image  -> logged "RAMIMAGE: %s"
+    0x1A  QCFM idle timeout              -> logged, the host attempts recovery
+
+Only when the status is none of those does the exchange hand it to FUN_005db430:
+
+    status == expected  -> 0 (success)
+    0x1F  -> timeout, or device removal when the device is gone
+    0x0F  -> "CRC error on host"
+    0x2E  -> "Security Failure on device"
+    0x2D  -> "USB driver does not support RTAS"
+    0x16  -> "Failure: missing required access permissions"
+    0x15  -> generic failure; the detail byte is at reply+0x4020
+              0x04            "Command is not supported on this device"
+              0x03/12/13/14   "Command failed due to flash operation failure"
+    other -> "Unexpected response. Expecting 0x%02X, Actual 0x%02X" -> 0x6C
+
+So **0x6C means "not the expected status and not a recognised fault"**. The callers treat it as
+retryable, sleep 300 ms, and then inspect the RAW status byte for the device-specific codes:
+
+    0xCE  "The flash region specified is out of range.  Check Address and length"
+    0xCF  "not a multiple of a DWORD / WORD"
+    0x11  "Failure: overflow"
+    0xD4  "Failure: The flash region specified is write protected."
+
+Retry is therefore two-layered: 0x19 inside the exchange (device-driven, unbounded in the loop), and
+0x6C at the caller (host-driven, bounded by the device record's field at +0x801C, 300 ms apart).
+
+The command table. `reply` is the status byte the host expects; the payload column marks the commands
+whose reply is parsed rather than compared.
+
+| cmd | reply | name | notes |
+|---|---|---|---|
+| 0xAF | 0x29 | SET_RAMIMAGE_TEST_MODE | "Setting RAMImage test mode (0x%08X)" |
+| 0xB0 | 0xD0 | HANDSHAKE | 4-byte payload |
+| 0xB3 | 0xB4 | GET_LOADER_ACTION_LOG | LAL_RESPONSE |
+| 0xB4 | 0xD2 | GET_FLASH_REGIONS_INFO | payload: region table |
+| 0xB5 | 0xD3 | GET_FLASH_INFO | payload |
+| 0xB6 | 0xF2 | USBMS | USBMSON / USBMSOFF / USBMSFORCE |
+| 0xB7 | 0xF3 | HASH_BOOTROM | |
+| 0xBB | 0xFB | SET_BOOT_REGION | reply is the boot count response |
+| 0xBC | 0xBB | SET_LOAD_STATUS | no log strings in the sender |
+| 0xBD | 0xBE | GET_HARDWARE_ID_OVERRIDE | |
+| 0xBE | 0xBF | SET_HARDWARE_ID_OVERRIDE | |
+| 0xBF | 0xD9 | GET_DRAM_INFO | |
+| 0xC0 | 0x06 | COMPLETE | durability commit; sent via FUN_005f93b0 |
+| 0xC1 | 0x40 | SETAUTHKEY | PROVISION_AUTHKEY_RESPONSE |
+| 0xD4 | 0xC4 | APPSTORE_NUKE | destructive |
+| 0xD5 | 0xC5 | SUPER_NUKE | destructive |
+| 0xD6 | 0xC6 | RAM_DUMP | "Dumping Ram: 0x%08X - 0x%08X" |
+| 0xD9 | 0xC9 | GET_MEMCFGTABLE | payload: the MCT block |
+| 0xDA | 0xCA | HIS | |
+| 0xDB | 0xCB | GET_VENDOR_ID | |
+| 0xDC | 0xCC | DO_CRC_VERIFY | request 0x24 bytes; payload: u32 CRC |
+| 0xDD | 0xCD | FLASH_DUMP | DONE_FLASH_DUMP |
+| 0xE0 | 0xC3 | REMOVE_INSTALLER | INSTALLER_REMOVED |
+| 0xE2 | 0xED | FIXMISC | FIXMISC_RESPONSE |
+| 0xE3 | 0xF1 | ADD_OS_EXTENDED | |
+| 0xE5 | 0xE9 | READ | device-side; payload u32 capacity + data |
+| 0xE7 | 0xD1 | GET_DEVICE_PIN | |
+| 0xE9 | 0xFB | GET_BOOT_COUNT | BOOT_COUNT_RESPONSE |
+| 0xEA | 0xFC | GET_DEVICE_BSN | |
+| 0xEC | 0xFD | GET_BLOCKED_OS_CFP | |
+| 0xED | 0xFE | GET_BLOCKED_RADIO_OS_CFP | |
+| 0xEE | 0xDE | ERASE_SECTOR | address + length, DWORD-multiple |
+| 0xEF | 0xC7 | EXIT | sent via FUN_005f93b0, LAST |
+| 0xF1 | 0xF6 | UPGRADE_MCT_TO_RESIZABLE | installs a partition range table |
+| 0xF2 | 0xF5 | RESIZE_MCT_PARTITION | |
+| 0xF3 | 0xF4 | ERASE_ALL_MCT | |
+| 0xF4 | 0xF7 | GET_NUM_UMPS | payload u32 count |
+| 0xF5 | 0xF8 | GET_UMP_INFO | payload UMP record |
+| 0xF6 | 0xF9 | DOWNGRADE_MCT_FROM_RESIZABLE | |
+| 0xFD | 0xDF | FLASH_DATA | sent via FUN_005f93b0 |
+
+`0xFD`, `0xC0` and `0xEF` bypass the exchange: the host calls the raw sender FUN_005f93b0 and reads the
+reply itself, so they have no expected-status constant. `tools/bb9900/hostcmd.py` holds this table.
+
+### 10.4 Programmer abstraction and the flash geometry probe
+
+Loader.exe carries one programmer class per chip family, each a self-contained implementation:
+
+    ARMProgrammer      FUN_004a9d00 ...  the 9900's family (Qualcomm MSM8655)
+    HTTPProgrammer     FUN_004b0e10 ...
+    IntelProgrammer    FUN_004b6e20 ...
+    JavaProgrammer     FUN_004ba970 ...
+    NessusProgrammer   FUN_005873f0 ...
+    PatriotProgrammer  FUN_00588f30 ...
+    QNXProgrammer      FUN_0058b3a0 ...
+    BuiltInProgrammer  FUN_005901b0   (getBuiltInDeviceProgrammer / BuiltInDeviceProgrammerLoader)
+
+The connection ladder the tool walks is BuiltIn -> ARM -> Intel -> QNX-ARM (FUN_004d5c50 logs
+"Attempting BuiltIn bootrom connection" and each sibling). Region wording printed by the flash map
+printer FUN_0059f870, one line per MCT entry:
+
+        BugDisp / AppStore / FS Fix Min / FS Fixed / QualComm NV / OS NV / Erased Entry
+        format: 0x%08X-0x%08X Virt %d, Phys %d, Sectors %d, start >= 0x%08X
+
+Flash geometry is read from the chip's own registers and printed by FUN_005a3d80 / FUN_005a3fe0:
+ERASE_GRP_MULT, ERASE_GRP_SIZE, ERASE_SECTOR_SIZE, ERASE_BLK_EN, ERASE_GROUP_DEF, SANDISK_ERASE_ARG,
+WP_GRP_SIZE, HC_WP_GRP_SIZE, plus the named chip shapes `FLASH_4MB_8x8KB_63x64KB` and
+`FLASH_8MB_8x8KB_127x64KB`. "No MCT, assuming 8M device" is the host's fallback when the table is
+absent, which is why an absent MCT still produces a working (if wrong) geometry.
+
+### 10.5 The MCT as the host models it
+
+The host's MCT entry-type table is a 56-entry array of 0x28-byte records at VA 0x00dd7928:
+
+    { char* name; u32 kind; u32 sub; ... }        kind: 1 = block device, 2 = flash chip, 3 = region
+
+Names in order: MCT_OS_FIXED, MCT_OS_DYNAMIC, MCT_FLASH_CHIP, MCT_MAPPING, MCT_OS_NV, MCT_QC_NV,
+MCT_FS_FIXED, MCT_FS_FIXED_MINSTART, MCT_FS_DYNAMIC, MCT_FS_DYNAMIC_MINSTART, MCT_CRC, MCT_PASSWORD,
+MCT_BRANDING, MCT_INSTALLER, MCT_APPSTORE, MCT_BUGDISP, MCT_HWV_ENTRY, MCT_DSP_OS, MCT_OS_EXTENDED,
+MCT_BSN_REGION, MCT_BOOTROM_START, then the NAND and MMC families (MCT_BOOTROM_NAND, MCT_OS_DYNAMIC_NAND,
+MCT_FS_DYNAMIC_NAND, MCT_OS_FIXED_NAND, MCT_RADIO_FIXED_NAND, MCT_FS_FIXED_NAND, MCT_INSTALLER_NAND,
+MCT_FLASH_CHIP_NAND, MCT_OS_NV_NAND, MCT_EFS_MODEM_PARTITION, MCT_EFS_APPS_PARTITION, MCT_FAT_FS_NAND,
+MCT_RAM_CHIP, MCT_UMP_FIXED_NAND, MCT_ENHANCED_NAND, MCT_NAND_CFG, MCT_FS_NATIVE_NAND, MCT_TEST_NAND,
+MCT_BOOTROM_SEC_NAND, MCT_BOOTROM_RESERVED, MCT_BOOT0_MMC, MCT_BOOT1_MMC, MCT_GP0_MMC, MCT_GP1_MMC,
+MCT_GP2_MMC, MCT_GP3_MMC, MCT_USR_MMC, MCT_HWV_NAND, MCT_MFG_NAND, MCT_MBR_NAND, MCT_OS_QNX,
+MCT_BRANDING_NAND, MCT_CAL_WORKING, MCT_CAL_BACKUP, MCT_QNX).
+
+That array is an INTERNAL enum, not the wire type byte. The wire type byte maps to region wording
+through the 59-case switch at VA 0x5A0110, which is the table `tools/bb9900/mct.py` uses. The two
+numberings differ: wire 0x32 is "MCT: block %d" while enum index 50 is MCT_MBR_NAND.
+
+The host's MCT builder FUN_005d0d50, which is the byte-exact model for what a device should hold:
+
+    _Dst[0] = 0x92be564a                 magic
+    _Dst[1] = 0x1001a                    header length 0x1A, version 1
+    memcpy(_Dst + 2, body, mct_len)      body at +8
+    FUN_005d4160(_Dst, mct_len + 8)      CRC over [0, mct_len + 8)
+    _Dst[(mct_len + 8) >> 2] = 0x809     CRC chunk: type 0x09, length 0x08
+    buffer padded with 0xFF, total = ((mct_len + 8) >> 2) + 3 dwords
+
+This confirms the reference's model independently: magic, 8-byte header, body from +8, CRC chunk
+`09 08` whose value covers everything before it, 0xFF padding. The CRC offset is exactly `mct_len + 8`,
+which is the CRC chunk's own offset. FUN_0059f760 is the find-chunk-by-type helper, called with 0x1b,
+0x1c, 0x1d, 0x15, 0x26, 0x39, 0x35, 0x24, 0x16, 0x0b and 0x1a.
 
 ## 11. Tooling
 
