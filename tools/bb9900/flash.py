@@ -316,6 +316,30 @@ def read_payload(addr: int, size: int) -> bytes:
     return range_payload(addr, size)
 
 
+def mct_repair_steps(mct_block: bytes, index: int, block_size: int = 0x10000,
+                     pad: int = 0xFF) -> list:
+    """The ordered steps to rewrite the MCT/descriptor flash block.
+
+    `mct_block` is the table's bytes (from tools/bb9900/mct.py or a device dump), padded to the
+    block size. `index` is the block index the loader derives from the resident table's chunk 0x32
+    (0x10 for the captured 9900 table). Addresses in these frames are BLOCK indices; sizes are
+    bytes, except the erase, which takes a block count.
+
+    Step 1 uses 0xF3, the host's ERASE_ALL_MCT: on the device FUN_00011b74 -> FUN_00012cd8(
+    *0x40030070), so it erases the MCT block itself and needs no address. Step 2 is the ordinary
+    block erase, step 3 stages the bytes, step 4 is the durability commit.
+    """
+    body = mct_block[:block_size]
+    if len(body) < block_size:
+        body = body + bytes([pad]) * (block_size - len(body))
+    return [
+        ("erase-mct", 0xF3, b""),
+        ("erase-block", 0xEE, erase_payload(index, 1)),
+        ("program", 0xFD, program_payload(index, body)),
+        ("commit", 0xC0, complete_payload()),
+    ]
+
+
 def complete_payload() -> bytes:
     """0xC0 — the commit carries NO payload.
 
