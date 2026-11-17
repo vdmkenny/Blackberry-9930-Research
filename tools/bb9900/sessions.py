@@ -142,14 +142,29 @@ class BootromSession(Session):
             except Exception:
                 time.sleep(1.5); continue
             r = self._rd(2000)
-            if r and len(r) >= 5 and r[4] in (0x08, 0x09):
+            # A SERVING bootrom answers with type 0x09 AND the persona name echoed at offset 8.
+            # A TRANSITIONAL window answers type 0x08 with an all-zero payload and will fail the
+            # next step as "pwd-info silent" - an error that names the wrong thing. Live evidence
+            # 2026-11-17: serving = 00001a0009ff00 52494d2d426f6f744c6f61646572 00010200;
+            # transitional = 00001a0008000000000000000000000000000000000000000000.
+            if (r and len(r) >= 8 + len(PERSONA_BOOTLOADER) and r[4] == 0x09
+                    and r[8:8 + len(PERSONA_BOOTLOADER)] == PERSONA_BOOTLOADER):
                 break
+            if r and len(r) >= 5 and r[4] == 0x08:
+                raise SessionError(
+                    "bootrom returned a TRANSITIONAL (non-serving) reply: type 0x08 with an empty "
+                    "payload. The control window is already spent - one control session is granted "
+                    "per USB enumeration, so re-enumerate (unplug/replug) and retry. Do not loop.")
             time.sleep(1)
         else:
             raise SessionError("setmode dead")
         self.t.write(EP_OUT, control_frame(0x0A, mode=1))
         if self._rd(2000) is None:
-            raise SessionError("pwd-info silent")
+            raise SessionError(
+                "pwd-info silent - the bootrom answered the persona frame but not this one. That "
+                "means the control window is SPENT, not that anything is wrong with a password. "
+                "One control session is granted per USB enumeration: re-enumerate (unplug/replug) "
+                "and retry. Do not loop.")
         t0 = time.time()
         while time.time() - t0 < 8:
             x = self._rd(1000)

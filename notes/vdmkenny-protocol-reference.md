@@ -1952,3 +1952,40 @@ paths, the opener proven by construction against the known-good frames, and read
 **Commit hygiene lesson:** 68fdd88 and e60147c were made with `git add -A` while a delegated task
 had the tree dirty, so those commits swept in unreviewed work. Scope commits to the intended files
 (a lesson for every future session on this repo).
+
+### 2.48 Serving vs transitional bootrom replies, one session per enumeration, and the precise 0xF1 attribution
+
+**Two bootrom reply signatures, captured live 2026-11-17, that are NOT equivalent:**
+
+    SERVING      << 00001a0009ff00 52494d2d426f6f744c6f61646572 00010200   type 09 + persona ECHOED
+    TRANSITIONAL << 00001a0008000000000000000000000000000000000000000000   type 08 + ALL ZEROS
+
+`BootromSession.handshake()` used to accept either (`r[4] in (0x08, 0x09)`), so a spent window
+passed validation and only failed later as "pwd-info silent" - an error that names the wrong thing.
+Now it requires type 0x09 AND the persona echoed at offset 8, and raises a message that says the
+window is spent and to re-enumerate. Verified by construction (stub transport): 08+zeros raises the
+new error, 09+echo passes the check.
+
+**One control session per USB enumeration.** Consequence, and it bit us: an interrupted upload
+CONSUMES the window, so a retry inside the same enumeration cannot work. Observed: after an
+interrupted upload, a re-run got "pwd-info silent" while the device still enumerated at 0x0001.
+The remedy is a fresh enumeration (unplug/replug), never a retry loop. The pwd-info error message
+now says this too.
+
+**The precise 0xF1 attribution - correcting a blanket claim.** It is NOT true that "any accepted
+0xF1 writes flash". 0xF1 reaches the install path only when `FUN_00000804() == 0` AND its synth
+`FUN_00000c7c` returns 1, which requires **0x19 + 0x1a in the frame**. Therefore:
+
+| sent | branch | wrote flash? |
+|------|--------|--------------|
+| rtas16.py probes (0x1C-only frames) | synth cannot fire | **no** |
+| live test step 1 (0xF6, full frame) | FUN_00000804()!=0 -> skip | **no** |
+| live test step 4 (0xF1, full frame, control) | skip | **no** |
+| live test **step 2 (0xF1 + 0x19/0x1a frame)** | **synth fires -> INSTALL** | **YES** |
+| live test **step 3 (0xF2 + full frame)** | gate satisfied | **likely YES** |
+
+So the descriptor-block damage came from the two variants built specifically to satisfy the gate,
+not from the ordinary probes. 0xF1 is dangerous IN A PARTICULAR SHAPE - that is the rule a future
+session needs, and it is sharper than "0xF1 is dangerous".
+
+**Never treat a command's name as its classification** - read the handler.
