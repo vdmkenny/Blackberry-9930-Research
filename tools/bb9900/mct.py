@@ -102,6 +102,13 @@ MCT_TYPE_NAMES = {
     0x38: "Cal Backup", 0x39: "QNX Partition", 0x3A: "Radio Fixed",
 }
 
+# The MCT is SELF-DESCRIBING. The loader holds the block's location in one RAM word, 0x40030070,
+# written only by the boot MCT parser FUN_00013dc0 and set from the resident MCT's own chunks, in
+# this order: chunk 0x32 present -> value@+4; else chunk 0x29 -> value@+8 plus 1; else chunk 0x18
+# -> value@+8 plus 1. The value is a BLOCK INDEX in the loader's flash unit (*0x40030054), not a
+# byte address: FUN_00013b74 shifts it to a 512-byte LBA. ARM: 0x4001415C-64, 0x400140E0, 0x400140FC.
+SELF_BLOCK_SOURCES = ((0x32, 4, 0), (0x29, 8, 1), (0x18, 8, 1))  # (chunk type, value offset, addend)
+
 # The chunk types the loader's range parser accepts (FUN_0001db2c). The install gate
 # (FUN_00000804) requires 0x1b AND 0x24 AND 0x1c present.
 RANGE_CHUNK_TYPES = (0x1B, 0x1C, 0x24, 0x22, 0x1F, 0x20, 0x21)
@@ -171,6 +178,29 @@ def ranges(mct: dict) -> list:
     """The (value0, value1) pairs the loader's range parser would append, in chunk order."""
     return [(c["values"][0], c["values"][1]) for c in mct["chunks"]
             if c["type"] in RANGE_CHUNK_TYPES and len(c["values"]) >= 2]
+
+
+def block_index(mct: dict) -> tuple:
+    """The MCT block's index, as the loader derives it from the resident table.
+
+    Returns (index, source_chunk_type) or (None, None) if no self-describing chunk is present.
+    The index is in the loader's flash unit (see unit_from_mct); the byte address is
+    index * unit.
+    """
+    by_type = {}
+    for c in mct["chunks"]:
+        by_type.setdefault(c["type"], c)
+    for ctype, voff, addend in SELF_BLOCK_SOURCES:
+        c = by_type.get(ctype)
+        if c is None:
+            continue
+        nvals = (c["len"] - 4) // 4
+        if voff + 4 > c["len"] or (voff - 4) // 4 >= nvals:
+            continue
+        idx = struct.unpack_from("<I", bytes().join(
+            struct.pack("<I", v) for v in c["values"]), voff - 4)[0]
+        return idx + addend, ctype
+    return None, None
 
 
 def unit_from_mct(mct: dict) -> int:

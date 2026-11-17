@@ -875,7 +875,27 @@ Factory/repair material on disk: MFI packages (`Configuration.xml` maps hardware
 blob is an SFI — it begins `7d79ab59`), `9900mfi.exe` with its overlay image,
 `loaders/loader-9900-2012.bin` (176,688 B), `Loader-2012.exe`, `BBCFPCOM.dll`.
 
-Not established: the MCT byte layout, the block's absolute address/index as the loader sees it, and the
+Established (device loader and host tool, verified against two real MCTs):
+
+- Framing: magic 0x92BE564A at +0; u16 header length and u16 header version (<= 1) at +4; chunks
+  from +8 as {type u8, len u8 incl. the 4-byte header, u16 extra, payload...}; terminator type 0xFF
+  or len 0; CRC chunk type 0x09, len 0x08, u32 @+4 == zlib.crc32(block[0:crc_offset]).
+- Chunk type to region wording: 59 entries, Loader-2012.exe jump table @VA 0x5A0110.
+- Self-describing: the loader keeps the block's location in RAM 0x40030070, written only by
+  FUN_00013dc0 from the resident MCT - chunk 0x32 -> value@+4; else 0x29 -> value@+8 + 1; else
+  0x18 -> value@+8 + 1. The value is a BLOCK INDEX in the flash unit (*0x40030054), not a byte
+  address (FUN_00013b74 shifts it to a 512-byte LBA).
+- Content: recon/device-day/info-full.bin @0xF4 and bootrom_metrics.bin @0xDC carry complete MCTs,
+  byte-identical to each other (19 chunks, CRC 0xC191B54C). Chunk 0x32 holds 0x10, so the block
+  index is 0x10.
+- The loader's range parser (FUN_0001db2c) accepts chunk types 0x1b/0x1c/0x24/0x22/0x1f/0x20/0x21;
+  in this table those resolve to Apps EFS 0x51-0xD0, Modem EFS 0xD1-0x150, FS Nand FAT
+  0x2010-0x1FFFF, in block units.
+- Code: tools/bb9900/mct.py parses it (parse, ranges, block_index, format_report).
+
+Not established: the flash block size that turns index 0x10 into a byte address (0x10000 or
+0x80000), and where the loader reads the MCT before 0x40030070 is set (FUN_00011874 reads the
+earliest boot records by sector index).
 MCT's correct content source.
 
 ### 7.2 The descriptor (flash-backed)
@@ -1651,7 +1671,7 @@ Things not yet established. (Section references point at the consuming topic.)
 | 8 | BootROM 0x11/0x12 semantics | 0x11 answers `00000c000000010011010300` |
 | 9 | JL unhandled dispatcher arms | §6.1 |
 | 10 | MFGAUX decode | MML package |
-| 11 | MCT byte layout, block absolute address/index, correct content source | §7.1 |
+| 11 | Flash block size (turns MCT index 0x10 into a byte address); the pre-0x40030070 MCT read | §7.1 |
 | 12 | Partition names → addresses (needs a non-destructive device read) | §7.6 |
 | 13 | How the host delivers the descriptor into the descriptor flash block | §7.2 |
 | 14 | Which tag actually reaches FUN_0001db2c (descriptor install) | §5.4 |
