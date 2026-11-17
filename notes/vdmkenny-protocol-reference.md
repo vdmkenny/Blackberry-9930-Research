@@ -1897,3 +1897,51 @@ independent of the flash contents - which is why this is recoverable at all.
 
 **Immediate next steps:** upload the loader via the bootrom (RAM-only, proven) to reach 0x8001,
 then attack the write path with the stock image.
+
+### 2.46 Correction to 2.44: the opener was NOT the problem
+
+The traffic log from the failed run settles it:
+
+    07.467 << 00000c001302000000000000          gate2 reply / 0x13 ready
+    07.980 >> 02000c000800b0f057ab88bd          hello (dir 0xF0)
+    07.985 << 020010000c00d0f0ffffffffb7a63cb6  hello reply 0xD0   <- the loader ANSWERED
+    07.993 >> 020014001000dcf081010000001000004eaad681   0xDC {0x181,0x1000}
+               [ 8 s silence ]  then a second write -> wedge
+
+So **2.44's diagnosis is WRONG**: `open_loader_rtas` DID use `exec_and_reattach` and DID wait for
+the 0x13 ready frame, and its gate/hello frames are byte-identical to the working 2.42 run. The
+session genuinely opened and hello returned 0xD0.
+
+The REAL defects (both now fixed): the opener never VALIDATED the hello, so a dead session looked
+healthy; and the read path did not ABORT on silence, so it sent a second frame into a silent pipe
+and wedged it. The second one is what turned "no reply" into a timeout.
+
+**Still unexplained:** the loader's SILENCE on `0xDC {0x181,0x1000}` (not 0xCE, not a reply). Note
+the timeline - this was the 17:20 run, when the device's boot state was ALREADY degraded (2.45),
+so the degraded state is the likely context for the silence rather than the CLI. Do not blame the
+tool without the log.
+
+### 2.47 Tooling safety fixes landed; three things still wrong
+
+Landed: `descriptor` is now a WRITE verb (dry-run + `--commit` + exact-match `--confirm`, warning
+that an accepted 0xF1/F2/F6 programs 0x1000 B to the flash descriptor block and that the host
+payload is IGNORED). `probe` is genuinely non-mutating (0xF1 and 0xB1 steps removed; only 0xDC/0xE5).
+The read-only group is now honest: status, probe, read, checksum. `sessions.open_loader_rtas()`
+rewritten to the proven sequence with the hello checked. `flash.py` gained a BOOTSTRAP note and
+`FlashPlan` no longer implies a 0xF1 install. `regions.py` documents the flash-backed descriptor.
+The skill's CORRECTIONS section extended. Verified: all 18 `--help`, dry-run output, both refusal
+paths, the opener proven by construction against the known-good frames, and read-only proof (only
+0xDC/0xE5 sent).
+
+**STILL WRONG - flagged, not yet fixed:**
+
+1. `tools/bb9900/rtas.py`'s `RTASSession.descriptor()` docstring still says "RAM only, no flash" -
+   the same dangerous claim that misled us. Must be corrected.
+2. The skill's `SKILL.md` library-layout bullet still lists `descriptor` as read-only.
+3. **Skill path divergence:** delegated work edited `~/.hermes/skills/research/blackberry-device-re/`
+   while `skill_manage` resolves to the active profile's skills dir. Two copies may now differ and
+   must be reconciled.
+
+**Commit hygiene lesson:** 68fdd88 and e60147c were made with `git add -A` while a delegated task
+had the tree dirty, so those commits swept in unreviewed work. Scope commits to the intended files
+(a lesson for every future session on this repo).
