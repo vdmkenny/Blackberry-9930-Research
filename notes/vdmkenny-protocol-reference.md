@@ -83,6 +83,8 @@ Validated live to the 0x0C commit (empty load) ✅.
 3. The data tier uses **type-0x0001 frames** `{u16 type=1, u16 size, payload}` — startSend itself is one (type 1, size 0x10); the info reply is one (type 1, size 0x2f4 = 756 B total — read ALL of it or the unread IN data blocks OUT).
 4. **Exactly ONE type-1 0x1000 frame is accepted after info; a second write stalls** (reproduced ×2). The device sends 0x13-ready signals (`…13 01 00…` payload 01000000 form) at various points; the per-chunk flow contract after the first frame is unresolved — next probe: write one frame then listen 30 s.
 5. One control session per enumeration (a single bad data write consumes it; USB replug resets).
+6. **The info block decoded** (recon/device-day/info-full.bin): frame[0] type-1/756 B = bootrom identity — ID 0xf4f014f4, protocol 6, flags 0x80000000, rates 0x19000600-class, **OS version field 0x07001204 (= 7.0.0.1204, the device's exact build)**, strings "RIM BlackBerry Device" + **"ec_agent"** (the bootrom agent's name) + build "Jul 7 2011 14:26:50". frame[1] = **type 0x0113** (the ready signal is a FRAME TYPE in a 0x01xx data-plane family, not a control cmd) payload 01000000. Data frames' correct type within the family: pending the Loader.exe connection-class decode.
+7. After ONE accepted data frame, the CONTROL channel dies too (immediate 0x0B times out) — the data plane replaces the control plane entirely post-startSend; recovery = replug.
 
 ---
 
