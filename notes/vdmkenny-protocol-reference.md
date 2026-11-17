@@ -1073,3 +1073,58 @@ sends cmd 0xD4 (error) instead; the poll returning 3 also sends 0x15 with payloa
 
 Everything above is read from the decompile — no device traffic required. Live probing is
 now only needed to confirm a specific handler's behaviour, not to discover the mapping.
+
+### 2.24 Handler semantics + the flash-write path (static)
+
+FUN_000132c4 (tags 0xC0, 0xDC, 0xEE, 0xF3, 0xFD):
+- **0xEE** begin/erase on a range: address at msg+2, length = `*(u32*)(msg+0x12) * *DAT_0001370c`
+  when `*msg >= 0x24`; validated with FUN_0001dacc against the descriptor, then
+  FUN_00012cd8 / FUN_00012d74; replies tag 0xDE with a 4-byte status (1).
+- **0xDC** checksum a range: FUN_0001da14 validates (addr = msg+2, count = msg+4), then walks
+  the range accumulating with **FUN_00001148 — the same CRC routine the frame validator uses**;
+  replies tag 0xCC with the 4-byte CRC.
+- **0xFD** stage data: `*DAT_000136fc = *(u32*)(msg+2)` records the target address; copies
+  `*msg - 0x10` bytes from msg+6 into the staging buffer, guarded by
+  `(offset + len) < 0x80001` (bounded, no overflow); range-checked with FUN_0001dacc; then
+  calls **FUN_0001323c** (flush) and FUN_000131a8.
+- **0xC0** reset/abort (reply tag 6, sets a flag, FUN_000030d8).
+- **0xF3** get, replies tag 0xF4 with 4 bytes.
+
+FUN_00003264 (tags 0xF1, 0xF2, 0xF4, 0xF5, 0xF6):
+- **0xF1 / 0xF2 / 0xF6** all call **FUN_0001db2c — the TLV descriptor parser** (2.19), i.e. they
+  install the host-supplied (address,size) table. Replies 0xF6 / 0xF5 / 0xF9 with 4 bytes.
+- **0xF5** table read: index at msg+4 checked against the table size (`< *puVar6`), then a
+  68-byte reply. Bounded.
+- **0xF4** replies tag 0xF7 with 8 bytes. **0xF3** returns without replying.
+
+FUN_00001ef4 (0xE4, 0xE5, 0xE6, 0xEB) calls FUN_0001da14 (range check) + FUN_00025f20 (memcpy):
+the validated-range read path. FUN_000021e8 (the widest tag range) reads **only** the seq byte
+(msg+3) and memsets locals — a status/info gatherer, not a write primitive.
+FUN_0000287c (0xAF, 0xB3, 0xDA, 0xE0, 0xE8) calls FUN_00012428 (the channel read).
+
+**The flash write**: FUN_0001323c at 0x4001323c flushes the staging buffer to the flash window:
+
+    0x40013270  ldr r1, [pc, #0x48]   ; 0x41100000  flash window base
+    0x40013274  ldr r0, [pc, #0x38]   ; 0x40071e00  staging buffer (DAT_00013708)
+    0x40013278  ldr r2, [r6, #8]      ; length
+    0x4001327c  bl  #0x40025da4       ; the write
+
+Key addresses (loader data):
+- DAT_00013708 (staging buffer) = **0x40071e00**
+- DAT_000136fc (recorded target address slot) = 0x40030078
+- DAT_00013710 = **0x41100000**, and DAT_0001df30 = 0x41100000 with
+  `*DAT_0001df34 = 0x04000000` -> the fixed region FUN_0001daf8 validates is
+  **0x41100000 .. 0x45100000 (64 MB)**.
+
+Exploit notes from this pass:
+- **The descriptor is host-supplied and its addresses are never validated** (2.19); every range
+  check (FUN_0001da14 / FUN_0001dacc) validates the operation against *that* table. So the host
+  chooses which ranges are legal for the erase/checksum/stage operations.
+- The flush itself writes to the **fixed** window base 0x41100000, so the destination is
+  bounded by the window rather than by the declared address — which is why the recorded target
+  address (DAT_000136fc) matters: it is referenced only inside FUN_000132c4 (16584, 16654), so
+  whatever consumes it does so through an alias or the flash controller. **Open.**
+- Bounds that are enforced: 0xFD staging `(offset+len) < 0x80001`; 0xF5 index `< table size`;
+  the 50-entry descriptor cap. No host-length overflow found in these handlers.
+- The unauthenticated **0x0E echo** (2.18) remains the cheapest disclosure primitive and needs
+  no gate.
