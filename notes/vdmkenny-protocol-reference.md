@@ -2079,6 +2079,30 @@ WP_GRP_SIZE, HC_WP_GRP_SIZE, plus the named chip shapes `FLASH_4MB_8x8KB_63x64KB
 `FLASH_8MB_8x8KB_127x64KB`. "No MCT, assuming 8M device" is the host's fallback when the table is
 absent, which is why an absent MCT still produces a working (if wrong) geometry.
 
+### 10.4a The bootrom connection ladder and the transport selector
+
+Both live in Loader-2012.exe FUN_004d5c50.
+
+The bootrom ladder walks four personalities in order, each with an attempt and an outcome message:
+
+    Attempting BuiltIn bootrom connection    -> "BuiltIn bootrom connection succeeded"
+    Attempting ARM bootrom connection        -> "ARM bootrom connection succeeded"
+    Attempting Intel bootrom connection      -> "Intel bootrom connection succeeded"
+    Attempting QNX-ARM bootrom connection    -> "QNX-ARM bootrom connection succeeded" / "... failed"
+
+BuiltIn is first, which is the one a 9900 takes.
+
+The transport is selected separately, by the field at device-record offset 0xE54:
+
+    1 -> "serial"
+    2 -> "USB"
+    3 -> "network"
+    otherwise -> "Attempting connection to %s device" with an empty name
+
+So a host session is (transport, bootrom personality) and the two are chosen independently: the
+transport names come from a small string table at 0x931674-0x931680, the personalities from the
+ladder above.
+
 ### 10.5 The MCT as the host models it
 
 The host's MCT entry-type table is a 56-entry array of 0x28-byte records at VA 0x00dd7928:
