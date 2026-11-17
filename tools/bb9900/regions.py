@@ -1,5 +1,15 @@
 """Writable-region tables and the loader's range validator.
 
+SOURCE OF THE TABLE (from RIM's own host tool, Loader-2012.exe): the region table the validator
+uses comes FROM THE MCT - the Memory Configuration Table - a FLASH BLOCK on the device. The host's
+diagnostics name every field it takes from it ("Flash ID: no MCT!", "OS Address: no MCT!",
+"Block Size: %u", "Sector Size: %d", "MCT: block %d"), and it can also SUPPLY the table from
+outside ("External MCT/HWV: %sabled") - RIM's own repair route for a device whose on-flash table
+is unusable. See bb9900/mct.py.
+
+The validator's multiplier (the "unit") is the MCT's block/sector size - which is why it was
+never attributable from the loader image alone.
+
 TWO DISTINCT REGION STRUCTURES — do not conflate them:
 
 1. The DESCRIPTOR-POPULATED table — the one every range command validates against.

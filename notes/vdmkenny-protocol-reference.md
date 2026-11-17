@@ -2032,3 +2032,44 @@ Explicit instruction from the project owner, recorded verbatim so no future sess
 no "harmless" reads - until the static picture is complete and a repair is derived from RIM's own
 bytes rather than from a reconstruction. This supersedes any earlier note implying that RAM-only or
 read-only device operations are acceptable to run while analysis is incomplete.
+
+### 2.50 The MCT is the source of the descriptor, the regions, and the unit
+
+Extracted from RIM's OWN host tool (`Loader-2012.exe`) by reading its format strings - the thing the
+owner repeatedly pointed at. Verbatim evidence:
+
+    MCT:          block %d
+    External MCT/HWV:  %sabled
+    Flash ID: no MCT!        Number of chips: no MCT!
+    OS Address: no MCT!      Total Size: no MCT!
+    Block Size: %u           Sector Size: %d
+    MCT: Error in MCT:
+    %i,%i,%i (Version, Requested Region, Actual Region)
+    %-14s     error retrieving partition info
+
+**The MCT (Memory Configuration Table) is a FLASH BLOCK, and it is the source of the flash ID, the
+chip count, the OS address, the total size, and the BLOCK and SECTOR SIZES.** The host reads it off
+the device - or supplies it from outside ("External MCT/HWV").
+
+This closes three open questions at once:
+
+1. **Where the descriptor comes from.** The loader's range validator checks a region table that
+   comes from the MCT block (read lazily into RAM 0x400304C0). Not invented host-side, and not the
+   SFI's ranges.
+2. **What the "unit" is.** The multiplier at RAM 0x40030054 - previously unattributable from the
+   loader image alone - is the MCT's block/sector size.
+3. **Why the phone is nuked and how it is repaired.** The MCT block is what our 0xF1 frames
+   rewrote; the loader can no longer read it (hence SILENCE, not 0xCE/0x03) and the OS will not
+   boot. **RIM's own repair route is `External MCT/HWV`** - the MCT can be supplied from outside the
+   device. That is also why the factory config carries `nuke="500"`: this flow expects to rebuild a
+   device from outside.
+
+The host's full region vocabulary (its own words): MBR, MCT, Bootrom, Bootrom 2nd, Bootrom RSRV,
+Flash Chip, OS Fixed/Dynamic/Installer/NV, FS Fixed/Dynamic/Fix Min/Nand FAT/Native, AppStore,
+Apps EFS, Cal Working/Backup, MFG Data, Modem EFS, BSNRegion, Branding, BugDisp, Radio Fixed,
+QualComm NV, NAND Test, MMC Enhanced, GP0-3 MMC, Boot0/1 MMC, QNX Partition. Region entries carry
+virt/phys addresses, sectors, blocks, totals and flags.
+
+**In code:** `tools/bb9900/mct.py` carries the model, the region names, the field attribution and
+the repair route. Its `parse()` deliberately RAISES: the MCT's byte layout is not established yet,
+and inventing one for a boot-critical structure is precisely what damaged this device twice (2.49).
