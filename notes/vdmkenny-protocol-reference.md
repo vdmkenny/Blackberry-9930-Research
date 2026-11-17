@@ -455,3 +455,22 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
   0x8001 on EP 0x02 — the loader's channel world (if any) needs a different
   entry. SLIP ladder: silent both pairs at 0x8001 (SLIP is OSBL-era, post-
   handoff).
+
+### 2.6 Loader internals (static decode of loader-9900-2012, commit-grade)
+
+- Command dispatch table @0x4002a2f8: 29 entries (cmd 0x00-0x1C) → handler
+  thunks @0x400190d0-0x40019180. ARM mode. **Nearly ALL handlers (incl. the
+  default) call 0x4001d9b4("USB Port not set!", 0x2b)** — the generic error
+  reply builder. cmd 0x13 → `mov r0,#0; bx lr` (silent no-op; matches live).
+  Live `0x0B → 0d ff 01 00 01 00` = the "USB Port not set" error in protocol
+  form; live 01→`02 ff 01 00` / 03→`04 ff 01 00` = same error, short form.
+  **The entire loader command set is gated on USB-port init.**
+- Prior Ghidra analysis named the flash tier: `ramloader_read_storage_block`
+  @0x400126bc, `ramloader_cpu_maintenance` @0x40016ec8,
+  `ramloader_sd_memory_callback` @0x400085a4 — storage read machinery
+  present in the loader.
+- Port-opener hypothesis: BB10 profile-B vendor request **0x40/0xAB (12 B)**
+  (their capture lacked the data stage; our live 0xAB with 12 zero bytes
+  STALLED — payload must be meaningful). 0xAC (wValue 0xBFBF) accepted.
+  Next: locate the vendor-request parser in the loader's USB stack and read
+  the expected 12-byte structure.
