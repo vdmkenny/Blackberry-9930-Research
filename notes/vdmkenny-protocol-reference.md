@@ -1369,6 +1369,24 @@ from the resident block's 0x19/0x1a; FUN_0001db2c then parses the block's 0x1b/0
   success/skip code) and left the block byte-identical. FUN_00000870 returns 1 WITHOUT writing when
   `aiStack_278[2] == uVar5`, the aligned value already equal to the current block count.
 
+**The 3-chunk idea was tested and REFUSED.** The entries `(385,385) (386,386) (387,8207)` together
+cover 385..8207, so writing them as three separate requests looked like the way through - and the
+earlier refusals of those exact ranges were meaningless, because they came from sessions with no
+install sent (empty table). Measured with the install sent FIRST and the table confirmed populated:
+
+    0xF1 -> 0xF6 ; entries (0x51,0xd0) (0xd1,0x150) (0x181,0x181) (0x182,0x182) (0x183,0x200f) (0x2010,0x1ffff)
+    0xDC (0x181, 1 block)     -> 0xCE
+    0xDC (0x182, 1 block)     -> 0xCE
+    0xDC (0x183, 7821 blocks) -> 0xCE
+    0xDC (0x181, 7823 blocks) -> 0xCE
+
+So a request that EXACTLY matches one of the table's own entries is still refused, with the request's
+scaled end equal to the entry's scaled end (`(end+1)*unit`). The accept condition is therefore NOT
+"the request fits one entry" as read from FUN_0001da14 - that reading is wrong somewhere, and the
+boundary behaviour is unit-independent (both sides scale by the same unit), so the unit value is not
+the explanation either. **Do not act on the FUN_0001da14 model in 7.4b; it is disproven by these four
+measurements.** The correct rule is still unknown.
+
 **Net effect: the ranges are frozen at `(385,385) (386,386) (387,8207)`, the validator requires a whole
 request inside ONE entry, and therefore NOTHING in the partition is writable.** The descriptor block is
 also not reachable by 0xEE/0xFD - measured: 0xDC refuses `(0x10, 1 unit)` and `(0x10, 1 block)`, so the
