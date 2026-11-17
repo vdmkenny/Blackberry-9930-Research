@@ -748,3 +748,52 @@ allowOpenChannelReqs = FALSE").
 
 Still open: the trailer contents, byte +1 semantics, and how the 16-byte channel
 name at +4 relates to the type byte in the same slot.
+
+### 2.13 SYNTHESIS: the gate is a standard SET_DESCRIPTOR control transfer
+
+FUN_00019414 in the loader is the USB setup-packet dispatcher:
+`switch (*(ushort *)(pkt + 2) >> 8)` = descriptor type, with wIndex at +4 and
+wLength at +6 — the standard 8-byte setup packet. Its cases: 1 device, 2 config,
+3 string, 6, and **7 = a vendor descriptor type**. wLength is clamped
+(`if (wLength < len) len = wLength`) and zero-length responses are dropped.
+
+That fixes the reading of the port engine (FUN_00018c00): its buffer is
+`{bmRequestType, bRequest, data...}`, so the switch on buf1+1 is the **bRequest**
+and the persona compare at buf1+2 is **data[0]**. bRequest 7 = SET_DESCRIPTOR.
+
+Therefore the handshake that flips the loader's port to state 5 (the only state
+in which the RTAS server polls) is a **standard USB SET_DESCRIPTOR (bRequest 7)
+control transfer whose data stage begins with the 16-byte persona string**
+("RIM-RAMLoader\0\0\0" / "RIM-BootLoader\0\0"). macOS never issues
+SET_DESCRIPTOR, which is precisely why the port stays at state 0 and every RTAS
+frame is dropped, whatever its format.
+
+Our earlier `set_persona_ctrl` test (vendor control transfer, bRequest 7, data =
+the persona) was therefore the right form and failed only because it ran on a
+spent enumeration where EP0 no longer answers. Next live step: on a fresh
+enumeration send SET_DESCRIPTOR(bRequest 7, data = persona) first, then the 0xB0
+command frame.
+
+### 2.14 Exploit-surface notes (survey, not exploits)
+
+Device side:
+- The persona gate is an unauthenticated 16-byte memcmp — knowing the string is
+  the entire requirement to reach the loader's RTAS server. No signature, no
+  challenge. This is the door, and it is knowledge-gated, not crypto-gated.
+- The OPEN_REQUEST channel name is likewise memcmp'd (16 bytes at +4).
+- The TLV walker (FUN_00000528) advances by the length byte and stops on type
+  0xFF/len 0 with no end-of-buffer check; FUN_00000fe8 does bound it
+  (`offset < 0x201`), so the walk is contained there.
+- The image-descriptor parser (FUN_0001db2c) bounds its 50-entry table
+  (`< 0x33`) and the layout parser rejects out-of-range spans — both checked.
+- FUN_00019414 clamps every descriptor response to wLength — no over-read.
+
+Host side (Windows):
+- RimUsb.sys IOCTL surface (device type 0x22): 0x220408, 0x22040c, 0x220414,
+  0x220420, 0x220424, 0x222018, 0x222040, 0x222044 — **all METHOD_BUFFERED**
+  (no METHOD_NEITHER), so no obvious dispatch-method memory-safety bug; all
+  FILE_ANY_ACCESS, i.e. any local user who can open the device handle can drive
+  it.
+- BBCFPCOM/BBToolAuth expose the CFP/RTAS COM objects (CLSID
+  0379C87F-28BC-4BDF-9744-DAF0C4285BE4) to any local user; the "RTAS permission"
+  step is a host-side authorization gate (BBToolAuth), not a device-side check.
