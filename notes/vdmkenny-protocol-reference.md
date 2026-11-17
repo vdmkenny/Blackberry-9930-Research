@@ -906,9 +906,32 @@ MCT block itself. The host's "ACTIVE MCT NAND" line (Loader-2012.exe VA 0x949e78
 Repair primitive: 0xF3 erases the target block, then 0xEE (optional) / 0xFD + 0xC0 program the
 frame into block index 0x10.
 
-Not established: where the loader reads the MCT before 0x40030070 is set (FUN_00011874 reads the
-earliest boot records by sector index); whether the host's frame ADDRESS field is block- or
-byte-based.
+Bootstrap: the primary MCT read is flash BLOCK INDEX 0 (byte 0), one block, from image-baked
+defaults. The loader's reset code copies 0x568 bytes from image file 0x29F48 into RAM 0x4002FF48
+(ARM 0x40000060), seeding 0x40030074 = 1, 0x40030054 = 0x80000, 0x40030050 = 0x1000,
+0x40030060 = 0x80, so FUN_00011874's loop runs once at index 0. FUN_00000528 at 0x40013f60 is the
+first MCT access (MCT base = ret + *(u32)(ret+0x94) with ret = 0x40070684), validated by
+FUN_00000408. 0x40030074 has one writer (FUN_00013dc0) and one reader (FUN_00011874); the
+circularity is broken by the image seed. FUN_000074d0 (flash-ID probe) is a pure read and cannot
+drive the read address.
+
+Frame ADDRESS units: BLOCK indices. The device multiplies both the frame ADDRESS and the
+validator's table bounds by unit = *0x40030054 (block bytes); LENGTH stays bytes. Live RIM session
+in traffic.log @ 17:17:07.993: tag 0xDC, ADDRESS 0x00000181, LENGTH 0x00001000, and 0x181 is
+byte-for-byte the descriptor's own TLV 0x19 region field. Host side: FUN_1002ea60 (ERASE_SECTOR)
+puts region.base into the frame verbatim (the block/byte modes cancel); its "ERASE_SECTOR 0x%X:0x%08X"
+print is block-index : byte-address. Device side: FUN_0001335c (0xFD) stores obj+4 into 0x40030078
+verbatim; FUN_00012f18 compares the frame ADDRESS directly to *0x40030070.
+
+The SFI's record ranges are IMAGE/RAM LOAD addresses (parse_sfi restricts them to
+0x40000000..0x50000000 and 0xFFFE0000.., where the loader itself runs) and are NOT descriptor
+regions. Passing 0x467071f1 declares block 0x467071f1, which the device multiplies by the block
+size and rejects with 0xCE/0x03 - the observed rejection. descriptor_frame now refuses such values.
+The descriptor's regions are the MCT's block-index ranges (Apps EFS 0x51-0xd0, Modem EFS 0xd1-0x150,
+FS Nand FAT 0x2010-0x1ffff for this table).
+
+Not established: the byte offset of the MCT inside block 0 (data-dependent signature scan; no 9900
+block-0 dump exists).
 MCT's correct content source.
 
 ### 7.2 The descriptor (flash-backed)

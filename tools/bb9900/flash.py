@@ -205,6 +205,27 @@ def tlv(t: int, payload: bytes) -> bytes:
     return bytes([t & 0xFF, len(payload) + 4]) + b"\x00\x00" + payload
 
 
+# A descriptor range is a FLASH BLOCK INDEX, not a byte address. The device multiplies both the
+# frame ADDRESS and the validator's table bounds by unit = *0x40030054 (block bytes); the wire
+# ADDRESS is small (a live RIM session sends 0x181 for the descriptor's own region) while LENGTH is
+# bytes. The SFI's record ranges are IMAGE/RAM LOAD addresses (parse_sfi restricts them to
+# 0x40000000..0x50000000 and 0xFFFE0000.., where the loader itself runs) and must never be passed
+# here: 0x467071f1 would declare block 0x467071f1, be multiplied by the block size, and be rejected
+# with 0xCE/0x03.
+LOAD_ADDR_LO = 0x40000000
+LOAD_ADDR_HI = 0x50000000
+LOAD_ADDR_BOOTROM = 0xFFFE0000
+
+
+def _check_block_indices(ranges) -> None:
+    for a, s in ranges:
+        for lo, hi in ((LOAD_ADDR_LO, LOAD_ADDR_HI), (LOAD_ADDR_BOOTROM, 0x100000000)):
+            if lo <= a < hi:
+                raise ValueError(
+                    "descriptor range %#x is an image/RAM LOAD address, not a flash block index; "
+                    "the frame ADDRESS field is in block units (see frame-address-units.md)" % a)
+
+
 def descriptor_frame(ranges, tlv_type: int = 0x1C, gate_set: bool = False) -> bytes:
     """The byte-exact loader descriptor frame — BUT THE LOADER IGNORES THIS HOST PAYLOAD (§7.2).
 
@@ -236,6 +257,7 @@ def descriptor_frame(ranges, tlv_type: int = 0x1C, gate_set: bool = False) -> by
     against a live 2-range case.
     """
     ranges = list(ranges)
+    _check_block_indices(ranges)
     if gate_set:
         # The install gate (FUN_00000804) requires types 0x1b AND 0x24 AND 0x1c present. In the
         # minimal whole-image form each carries the same covering range: the lowest address and
