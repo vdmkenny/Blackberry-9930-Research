@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""End-to-end selftest for the static flash pipeline: mapping, partition assembly, plan, frames.
+
+Run:  python3 tools/bb9900-selftest.py
+
+Every check is against an artefact on disk or a captured device frame, not against this code's own
+assumptions. Exit code 0 if all pass, 1 otherwise.
+"""
+from __future__ import annotations
+
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+from bb9900 import flash, layout, mct                      # noqa: E402
+from vdmkenny_sfi_rebuild import parse as sfi_parse        # noqa: E402
+
+SFI = os.path.join(REPO, os.pardir, "firmware", "9900-585", "extracted", "UMTS",
+                   "rim0x07001204.sfi")
+MFI = os.path.join(REPO, os.pardir, "host-download", "mfi-42383", "extracted", "9900mfi.exe")
+CAPTURE = os.path.join(REPO, "recon", "device-day", "info-full.bin")
+CAPTURE_OFF = 0xF4
+OS_PARTITION, OS_END = 0x181, 0x200F
+
+FAILURES = []
+
+
+def check(cond, label):
+    print(f"  [{'PASS' if cond else 'FAIL'}] {label}")
+    if not cond:
+        FAILURES.append(label)
+
+
+def main():
+    table = open(CAPTURE, "rb").read()[CAPTURE_OFF:]
+    records = sfi_parse(open(SFI, "rb").read()).records
+
+    print("1. mapping vs the captured device frame")
+    byte, addr = layout.image_to_flash(0x40000000, OS_PARTITION)
+    check(addr == 0x181 and byte == 0x1810000,
+          f"image 0x40000000 -> flash {byte:#x}, frame ADDRESS {addr:#x} (device sent 0x181)")
+
+    print("2. block size agrees across the device table and the layout tables")
+    check(mct.block_size(mct.parse(table)) == 0x10000, "device table chunk 0x26 -> 0x10000")
+    tables = layout.find_tables(MFI)
+    check(tables and all(layout.block_size(t) == 0x10000 for _, t in tables),
+          f"{len(tables)} layout tables in 9900mfi.exe -> 0x10000")
+
+    print("3. partition image places payloads at their mapped offsets")
+    img, placed, skipped, zeroed = layout.partition_image(records, OS_PARTITION, OS_END)
+    base = OS_PARTITION * 0x10000
+    data = [r for r in records if r.payload is not None][:200]
+    good = sum(1 for r in data
+               if img[layout.image_to_flash(r.dest, OS_PARTITION)[0] - base:][:len(r.payload)]
+               == r.payload)
+    check(good == len(data), f"{good}/{len(data)} sampled data records byte-exact")
+
+    print("4. zero-fill records are 0x00 over their whole span")
+    zf = [r for r in records if r.payload is None][:200]
+    zg = 0
+    for r in zf:
+        off = layout.image_to_flash(r.dest, OS_PARTITION)[0] - base
+        if 0 <= off and off + r.length <= len(img) and img[off:off + r.length] == b"\x00" * r.length:
+            zg += 1
+    check(zg == len(zf), f"{zg}/{len(zf)} sampled zero-fill records are 0x00")
+
+    print("5. record accounting")
+    check(placed + zeroed + skipped == len(records),
+          f"placed {placed} + zeroed {zeroed} + skipped {skipped} == {len(records)}")
+
+    print("6. plan addresses are contiguous block indices inside the partition")
+    plan, _rep, _st = flash.plan_from_mapped_image(SFI, OS_PARTITION, OS_END,
+                                                   descriptor_table=table)
+    progs = [s for s in plan.steps(img) if s[0] == 0xFD]
+    addrs = [struct.unpack_from("<I", p, 0)[0] for _, p, _, _ in progs]
+    check(addrs == list(range(OS_PARTITION, OS_PARTITION + len(progs))),
+          f"{len(progs)} program steps {addrs[0]:#x}..{addrs[-1]:#x} contiguous")
+    check(addrs[-1] < OS_END, "last address inside the partition")
+
+    print("7. descriptor frame carries the whole table plus the gate types")
+    rt = mct.parse(flash.descriptor_frame_from_table(table))
+    types = [c["type"] for c in rt["chunks"]]
+    check(rt["crc_ok"] and 0x19 in types and 0x1A in types and {0x1B, 0x24, 0x1C} <= set(types),
+          f"crc_ok with chunks {[hex(t) for t in types]}")
+
+    print("8. bootrom destinations are recognised")
+    br = [r for r in records if r.dest >= 0xFFFE0000]
+    check(br and all(layout.is_bootrom_dest(r.dest) for r in br),
+          f"{len(br)} bootrom-dest records recognised")
+
+    print()
+    if FAILURES:
+        print(f"{len(FAILURES)} FAILED")
+        return 1
+    print("all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
