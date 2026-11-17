@@ -893,9 +893,22 @@ Established (device loader and host tool, verified against two real MCTs):
   0x2010-0x1FFFF, in block units.
 - Code: tools/bb9900/mct.py parses it (parse, ranges, block_index, format_report).
 
-Not established: the flash block size that turns index 0x10 into a byte address (0x10000 or
-0x80000), and where the loader reads the MCT before 0x40030070 is set (FUN_00011874 reads the
-earliest boot records by sector index).
+Byte address: index * block size. For this table index 0x10 and chunk 0x26 gives block size
+0x10000, so the MCT block is at 0x100000 (1 MiB); under the loader's default 0x80000 it would be
+0x800000 (8 MiB). The loader stores the 512-byte-LBA shift as dev->0x34 = *0x4003005C - 9
+(ARM 0x40014034). tools/bb9900/mct.py: block_size(), block_lba(), block_address().
+
+MCT commands: 0xD9 -> 0xC9 retrieves the MCT (device FUN_000117fc). 0xF3 -> 0xF4 is the host's
+ERASE_ALL_MCT; on the device it is FUN_00011b74 -> FUN_00012cd8(*0x40030070), i.e. it erases the
+MCT block itself. The host's "ACTIVE MCT NAND" line (Loader-2012.exe VA 0x949e78, printed at
+0x5eac6a) reports the device-supplied range; it does not compute the block.
+
+Repair primitive: 0xF3 erases the target block, then 0xEE (optional) / 0xFD + 0xC0 program the
+frame into block index 0x10.
+
+Not established: where the loader reads the MCT before 0x40030070 is set (FUN_00011874 reads the
+earliest boot records by sector index); whether the host's frame ADDRESS field is block- or
+byte-based.
 MCT's correct content source.
 
 ### 7.2 The descriptor (flash-backed)

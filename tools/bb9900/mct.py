@@ -203,6 +203,36 @@ def block_index(mct: dict) -> tuple:
     return None, None
 
 
+# The MCT block's byte address, per the loader: a block index shifted to 512-byte LBAs by
+# (log2(block_size) - 9), the shift the loader stores as dev->0x34 = *0x4003005C - 9 (ARM
+# 0x40014034). The block size comes from the table's chunk 0x26 (NAND Config); the loader's
+# default when the table is absent is 0x80000 ("No MCT, assuming 8M device").
+DEFAULT_BLOCK_SIZE = 0x80000
+NAND_CONFIG_TYPE = 0x26
+LBA_SHIFT_BASE = 9
+
+
+def block_size(mct: dict) -> int:
+    """The flash block size from the table's NAND Config chunk (0x26), else the loader default."""
+    for c in mct["chunks"]:
+        if c["type"] == NAND_CONFIG_TYPE and len(c["values"]) >= 2 and c["values"][1]:
+            return c["values"][1]
+    return DEFAULT_BLOCK_SIZE
+
+
+def block_lba(mct: dict) -> int:
+    """The block index as a 512-byte LBA: index << (log2(block_size) - 9). This is the shift the
+    loader stores as dev->0x34 (ARM 0x40014034)."""
+    idx, _ = block_index(mct)
+    return 0 if idx is None else idx << ((block_size(mct).bit_length() - 1) - LBA_SHIFT_BASE)
+
+
+def block_address(mct: dict) -> int:
+    """The MCT block's BYTE address: index * block_size."""
+    idx, _ = block_index(mct)
+    return 0 if idx is None else idx * block_size(mct)
+
+
 def unit_from_mct(mct: dict) -> int:
     """The range validator's multiplier is the MCT's block/sector size."""
     return int(mct.get("block_size") or mct.get("sector_size") or 0)
