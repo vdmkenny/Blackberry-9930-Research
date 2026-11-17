@@ -1,3 +1,18 @@
+### 12.1 JL put tier at 507 recovery
+
+- Session: select(RIM_JavaLoader→sock) → open-socket → hello(0x65) →
+  SET_UNKNOWN1(0x64). USB d.reset() frees the select slot on the same boot.
+  0x72 CLOSE_AND_RESET: ack `64000200`, no reboot.
+- Put open: two-write form — jlcmd(0x67,unk,4) then jldata(BE-u32 total).
+  unk: 1 = valid; 0 = no reply; 2 = valid only with no prior record this boot.
+- Chunks: two-write form — jlcmd(0x68,0,len) then jldata(data).
+  Concatenated/single-frame forms stall or double-count.
+- Limits: 4×2040 = 8,160 B accepted per record; 5th chunk → (0,4) guard.
+  Append across sessions: refused (unk=2 open dead with existing record).
+  Stalled chunks are counted; re-sending double-counts.
+- Single-chunk put (1,420 B) completes: verdict 0x64.
+- net_rim_cldc (72,492 B) cannot be installed via this channel.
+
 # BBOS7 Flash & USB Protocol — Complete Reference
 
 **Project:** stanw47/Blackberry-9930-Research (vdmkenny sessions 1–2)
@@ -7,7 +22,29 @@
 
 ---
 
-## Contents
+### 12.2 Software bootrom entry
+
+1. At 0x8004: raw ctl SetMode(0x07, `"RIM-RAMLoader\0\0\0\1"` padded 16) on
+   EP 0x02. Reply: 09ff + name echo. Then raw ctl(0x03). Reply: `04`.
+2. Warm 0x0001 appears ~2 s later (poll ≤0.05 s); it serves the control tier.
+   ctl(0x03) WITHOUT the SetMode arming yields a transitional 0x0001 (~9.5 s)
+   that does not serve control.
+3. Flow: SetMode("RIM-BootLoader"+01, first frame mode=0xFF) → 08 ack;
+   SetMode when already in mode → 09 ack; proceed. ctl(0x0A) → `..0100`;
+   device sends 0x13 (`00000c0013..`); write startSend raw-16; device sends
+   768 B info (format below).
+4. Info burst (768 B): u16 LE `{1, 756, 5364, 62704, 752, 0, 0, 0xff01}`,
+   strings "RIM BlackBerry Device", "ec_agent", "Jul  7 2011", "14:26:50",
+   region/entry table, trailing 12 B = appended 0x13 frame. Field semantics
+   undetermined.
+5. Data phase: exactly ONE bulk write accepted (2,048 B verified). Any second
+   write wedges the parser; ctl(0x0B) then also times out. Chunk pacing,
+   credit packets, back-to-back writes, and single-call full-image writes
+   all fail identically. Pacing/format: mask ROM, no corpus source.
+6. Wedged 0x0001 enumerations persist; no software recovery (USB reset,
+   clear_halt, reconfigure, alternate endpoints all fail). USB replug does
+   not reboot the RAMLoader persona. Recovery: battery pull only.
+ Contents
 
 1. Architecture — six worlds on one connector
 2. BootROM control protocol (PID 0x0001)
