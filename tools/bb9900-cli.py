@@ -73,7 +73,7 @@ from typing import NoReturn
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from bb9900.rtas import (DIR_HOST, reply_tag, reply_payload, request_frame)
-from bb9900 import flash, regions, sfi, store
+from bb9900 import flash, mct, regions, sfi, store
 from bb9900.crc import crc32
 
 EXIT_OK = 0
@@ -291,6 +291,27 @@ def cmd_sfi(args):
             json.dump(rep, f, indent=1)
         print(f"  report -> {args.json}")
     return EXIT_VERIFY if rep["verdict"] == "fail" else EXIT_OK
+
+
+def cmd_mct(args):
+    """Decode an MCT / flash-descriptor block and report what the loader derives from it."""
+    d = open(args.image, "rb").read()[args.offset:]
+    m = mct.parse(d)
+    print(mct.format_report(m))
+    idx, src = mct.block_index(m)
+    bs = mct.block_size(m)
+    print(f"  self-describing: index={idx if idx is None else hex(idx)}"
+          f" from chunk {hex(src) if src is not None else 'none'}")
+    print(f"  block size {bs:#x} | lba {mct.block_lba(m):#x} | address {mct.block_address(m):#x}")
+    r = mct.ranges(m)
+    print(f"  range pairs ({len(r)}): " + ", ".join(f"{a:#x}-{b:#x}" for a, b in r))
+    if args.json:
+        with open(args.json, "w") as f:
+            json.dump({"parsed": m, "block_index": idx, "block_index_source": src,
+                       "block_size": bs, "lba": mct.block_lba(m),
+                       "address": mct.block_address(m), "ranges": r}, f, indent=1)
+        print(f"  report -> {args.json}")
+    return EXIT_OK
 
 
 def cmd_store(args):
@@ -872,6 +893,12 @@ def main():
                    help="model/OS-line field the image must carry, e.g. 0x07001204 for the 9900")
     p.add_argument("--json", metavar="FILE", help="write the report as JSON")
 
+    p = sub.add_parser("mct", help="decode an MCT / flash-descriptor block (READ, static)")
+    p.add_argument("image", help="file holding the MCT, or a device dump containing it")
+    p.add_argument("--offset", type=lambda x: int(x, 0), default=0,
+                   help="byte offset of the MCT inside the file, e.g. 0xF4 for info-full.bin")
+    p.add_argument("--json", metavar="FILE", help="write the decoded block as JSON")
+
     p = sub.add_parser("store", help="scan/describe a module-store dump (READ, format unvalidated)")
     p.add_argument("dump")
     p.add_argument("--scan", action="store_true", help="list every plausible sector offset")
@@ -981,6 +1008,7 @@ def main():
     args = ap.parse_args()
     table = {
         "status": cmd_status, "sfi": cmd_sfi, "store": cmd_store, "regions": cmd_regions,
+        "mct": cmd_mct,
         "plan": cmd_plan, "probe": cmd_probe, "read": cmd_read, "checksum": cmd_checksum,
         "descriptor": cmd_descriptor, "erase": cmd_erase, "program": cmd_program,
         "complete": cmd_complete, "end": cmd_end, "flash": cmd_flash, "send": cmd_send,
