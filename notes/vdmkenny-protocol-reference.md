@@ -1291,3 +1291,76 @@ is the identical firmware for our purpose.
 Consequence: the "identical firmware" route no longer depends on the dump. Both remain open:
 (a) flash this package, (b) dump-and-repair the phone's own flash (preserves the 1020 modules
 too). Check the downgrade question (delegated) before flashing anything newer.
+
+### 2.30 ARM-verified wire layouts (corrects the decompile twice)
+
+Ghidra's `undefined4 *` typing shifts field offsets, and it misled us twice (the SET_DESCRIPTOR
+mis-reading in 2.13, and the "flags 0x40" reading of 0xC0). Everything below was re-read in ARM
+from the loader image (base 0x40000000, file offset = VA - 0x40000000).
+
+**The message object is frame + 4** (the body_len field). Object layout:
+
+| object | size | field |
+|--------|------|-------|
+| +0  | u16 | body_len (= len - 4) |
+| +2  | u16 | tag; the LOW byte is the command |
+| +3  | u8  | direction: 0xF0 host request, 0xFF device response |
+| +4  | u32 | ADDRESS |
+| +8  | u32 | COUNT / length |
+| +0xC| u32 | a third word, read by 0xDC |
+| +0x24| u32 | alternate length (0xEE, taken when body_len >= 0x24) |
+
+So on the wire the range commands are `{02 00}{len u16}{body_len u16}{tag u16}{addr u32}{count u32}`
+- **address at frame offset 8, count at 12**. 0xDC (checksum) and 0xE5 (read) take the IDENTICAL
+payload, which is what makes the checksum/read cross-check unambiguous.
+
+Evidence (all from the loader image):
+- 0xDC checksum, case at 0x40013308: `ldmib r4,{r0,r5}` -> addr = *(r4+4), count = *(r4+8);
+  `bl FUN_0001da14` validates, then the range is walked with FUN_00001148 (the frame CRC).
+- 0xE5 read, case at 0x40001fe8: `ldrb r2,[r4,#3]`; `ldmib r4,{r0,ip}`; `bl FUN_0001da14`;
+  `ldr r8,[r4,#8]` with the count bounded against 0x4000.
+- 0xEE erase, case at 0x400134e0: `ldrh r0,[r4]` (body_len), `cmp r0,#0x24`, then
+  `ldrhs r0,[r4,#0x24]` (long-form length) or `ldrlo ip,[r4,#8]`; `ldr r0,[r4,#4]` = addr;
+  `bl FUN_0001dacc` validates.
+- 0xFD stage, case at 0x4001335c: `ldrh r0,[r4]` then `sub r5,r0,#0x10` (payload length =
+  body_len - 0x10); `ldr r0,[r4,#4]` = addr.
+- 0xC0, case at 0x4001366c: `ldrb r0,[r4,#3]` then `tst r0,#0x40` - so the "flags 0x40" in the
+  decompile is really the DIRECTION byte (0xF0 & 0x40), i.e. it tests "is this a host request".
+  Then `bl FUN_000131a8`, and if that returns zero, `bl FUN_0001323c` - the staging flush.
+
+### 2.31 The module store, and why the surgical write is dead
+
+Full evidence trail: `research/store-format.md` (delegated, static only).
+
+**The store is NOT in the OS image.** Both 9900 SFI images contain **0 hits** of the store magic
+`0xDA7ABA5E` and **0** of the descriptor magics `0xFFFFDA7A`/`0xFFFFDA7B`. The image's 5,637
+records are a **sparse RAM image**: their destinations are RAM load addresses (0x40000000 OSBL,
+0x49AD0000 second component, 0xFFFE6100 BootROM), with flags 0x20 copy (x3,956) and 0x21
+zero-fill (x1,680) interleaved.
+
+Consequence: **"flash only the damaged range from the pristine image" cannot work.** The correct
+bytes do not exist in any file we hold. The store is device-specific runtime state, so the repair
+route is a full OS flash (which re-creates the store) - and we hold the exact build (2.29).
+
+**The store format is decoded** - a sector-based JVM flash filesystem (RTTI `VMNandFileSystem` /
+`VMBlockFileSystem` / `VMBackingFileSystem`):
+
+- sector header, 0xC bytes: `+0x00 u32 magic 0xDA7ABA5E`, `+0x04 u8 version 2`
+- record header, 8 bytes: `u16 size`, `u16 handle`, `u8 f0` (0xFF = end of sector), `u8 f1`,
+  `u8 f2`, `u8 f3` (0xFF = uncommitted, 0x00 = committed), then `u32 id` + payload
+- module descriptors: id `0xFFFFDA7A` creating / `0xFFFFDA7B` installed, 0x58-byte record
+- bookkeeping: per-sector count/used/size/free/base arrays, clean-vs-dirty sectors, a
+  clean-reserve sector, and a 0xC-byte handle/dictionary table
+- NAND semantics: erased state is 0xFF, commits use a "secure" protocol
+
+**The device's own recovery** (FS `init1`) validates magic and version, marks bad sectors, rebuilds
+the record chains and the handle table, and rebuilds the free list and clean reserve. It is
+**lossy by design**, which is why a bad enough corruption still ends at 507.
+
+**Correction to an earlier note:** the JL `0x89` chain is NOT the store repair.
+`FUN_1007f5b0 -> FUN_1007f3c0 -> FUN_1009a7a0 -> FUN_100920a0` operate on the live JVM's in-RAM
+free-region/heap accounting (`VM:LFRAs=%x`), do no flash I/O, and cannot fix a flash store.
+
+**In code:** `tools/bb9900/store.py` - the constants, `scan()`, `iter_records()`, `describe()`
+and a self-test (`python3 bb9900/store.py`). It has NOT been run against real flash (no dump
+exists), so treat its output as a hypothesis to confirm, not as fact.
