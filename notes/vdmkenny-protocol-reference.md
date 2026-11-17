@@ -421,3 +421,27 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
   `0b 00 01 01 02`; 0xA8(11) → `0b 00 01 01 02 00 01 02 01 02 02`;
   0x40/0xAC accepted. Semantics unknown; BB10 capture shows the same
   request family pre-configuration.
+
+### 2.5 THE LOADER STATE (PID 0x8001) — solved execute, first contact
+
+- **Execute → reattach = THE jump**: after exec ACK at 0x0001, host sends
+  SET_CONFIGURATION(0); the RIM loader RENUMERATES as **0x8001** (own USB
+  stack, bcdDevice 0x0232, iface FF/01/FF, two bulk pairs 01/81 + 02/82,
+  maxpacket 512). The BB10 capture's deconfig-reattach step is the missing
+  jump trigger on BBOS7 too.
+- Loader persists only while USB stays attached; replug = full reboot.
+- **Control tier serves at 0x8001**: setmode 0x07 answered with per-persona
+  mode tables — RIM-BootLoader `{...01 02 00}`, RIM-JavaLoader `{...01 01 00}`,
+  RIM-RAMLoader long form w/ capability suffix `{01→0x0000 0100, 0000 0001fc}`
+  (**write unit 0x1fc = 508 B**, vs bootrom 0x7fc).
+- Query cmds answered on fresh pipe: 0x01 → reply cmd 0x02 `0100`;
+  0x03 → reply 0x04 `0100`; 0x0B → reply 0x0D (10 B, `ff01000100`).
+  Reply cmd = request+1 pattern. First data-carrying cmd (0x04) wedges the
+  pipe; vendor OUT 0xAC (wValue 0xBFBF) revives it ONE exchange per reset on
+  the bootrom-era enumeration; at 0x8001 the revival is exhausted after ~1
+  use — fresh enumeration resets the map.
+- DIAG: silent at 0x8001 (pair2 accept-silent, pair1 dead) — closed.
+- ChannelPacket selects (RIM Bypass/JL/SLP/USB/Debug/Loader): all silent at
+  0x8001 on EP 0x02 — the loader's channel world (if any) needs a different
+  entry. SLIP ladder: silent both pairs at 0x8001 (SLIP is OSBL-era, post-
+  handoff).
