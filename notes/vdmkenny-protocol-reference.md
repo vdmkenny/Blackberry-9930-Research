@@ -1195,6 +1195,31 @@ MCT_FLASH_CHIP_NAND, MCT_MAPPING and MCT_FLASH_CHIP by name) and its field offse
 recorded as not established rather than guessed. The device's 0x1D chunk does hold two dwords that
 look like (0, 0x1FFFF), which is a plausible span, but that is not evidence.
 
+### 7.1e Two MCT flavours: the factory's legacy set and the device's NAND set
+
+The 9900's MCT exists in two flavours whose chunk-type sets are disjoint apart from the CRC chunk.
+Verified by parsing both:
+
+| source | chunk types | Flash Chip | FS Dynamic unit |
+|---|---|---|---|
+| `9900mfi.exe` @0xD7EC0 (8 MiB) | 0x02 0x03 0x05 0x08 0x09 0x0A | 0x01000000..0x017FFFFF | 0x10000 |
+| `9900mfi.exe` @0xD7F18 (4 MiB) | 0x02 0x03 0x05 0x08 0x09 0x0A | 0x01000000..0x013FFFFF | 0x10000 |
+| the device's own (`info-full.bin` @0xF4) | 0x09 0x18 0x19 0x1A 0x1D 0x1E 0x20 0x21 0x22 0x23 0x25 0x26 0x2B 0x31 0x32 0x36 | none, it carries 0x1D | - |
+
+Only `0x09` (the CRC chunk) appears in both. The factory tables are the LEGACY set: byte-address region
+types 0x01-0x17, which is what `layout.py`'s ADDR_REGION_TYPES reads and what the host's geometry loop
+in 7.1d iterates. The device's own table is the NAND/MMC set, which that loop does not read.
+
+Consequences worth holding on to:
+
+- The host's region model for a 9900 comes from the FACTORY table, not from the device's. A tool that
+  reads only the device's MCT sees no Flash Chip chunk and no byte-address regions at all.
+- The factory tables give the block size directly (FS Dynamic unit 0x10000) and the sector size
+  (OS NV unit 0x2000), which is where the 64 KiB block / 8 KiB sector pair comes from.
+- The descriptor we install (from `info-full.bin` @0xF4) is the device's NAND-flavour table, and the
+  types the installer collects (0x1c, 0x22, 0x1b, 0x1f, 0x24, 0x20, 0x21) are all NAND types, so the
+  two are consistent with each other even though neither matches the factory table.
+
 ### 7.2 The descriptor (flash-backed)
 
 - **0x400304C0 is a flash-backed descriptor buffer, NOT the RX buffer.** The RTAS RX buffer is
