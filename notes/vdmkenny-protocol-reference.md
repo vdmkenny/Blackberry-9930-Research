@@ -401,3 +401,23 @@ Live results ✅: DIAG_VER silent on every bulk pair at 0x0001 and 0x0004 (bare 
 | 10 | MFGAUX decode | MML package |
 
 Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x46613748); hook table runtime-installed (placeholder 0x2 @0x46613758); thunk 0x4005bf38 ([+0x3c] hook on param==0); boot callbacks @0x46605200..21c (8 ptrs). Forced-download-mode by boot interruption is impractical.
+
+### 10.1 Stage-1 tier exploit surface (new, all live-observed)
+
+- **Unauthenticated RAM write primitive**: 34,167 cmd-04 frames (69,152,480 B)
+  written to 0x40000000+ in one session, no challenge, retail unit, no
+  password set. Write ranges per the info's 0x0c23 masks: [0x00000000..0x0FFFFFFF],
+  [0x20xxxxxx], [0x40000000..0x4FFFFFFF]. Bootrom's own image (0xFFFE0000)
+  outside the writable masks.
+- **Signature gate appears active at execute, not at write**: the RIM-signed
+  176-KB loader verifies status 6; the 69-MB SFI verifies status 10
+  (different code — format or hash mismatch). Execute refuses (8/5) in both
+  cases → jump condition ≠ verify alone; an additional gate exists.
+- **Candidate primitives (untested, named for measurement not guessing)**:
+  cmd-04 frame with declared len > supplied data (write-length confusion);
+  seq desync/replay after counter advance; 0xA5/0xA8 vendor queries as a
+  state oracle in post-exec mode.
+- Post-exec enumeration vendor channel: 0xC0/0xA5 → `20 00`; 0xC0/0xA8(5) →
+  `0b 00 01 01 02`; 0xA8(11) → `0b 00 01 01 02 00 01 02 01 02 02`;
+  0x40/0xAC accepted. Semantics unknown; BB10 capture shows the same
+  request family pre-configuration.
