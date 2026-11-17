@@ -45,11 +45,22 @@ print(f"image {len(img):,} B | units {PART:#x}..{last_unit:#x} | {PER_UNIT} fram
 print(f"writing {resume:#x}..{last_unit:#x}", flush=True)
 
 
-def open_session():
+def open_session(erase=False):
+    """Open a session, send the descriptor, and optionally erase the partition.
+
+    The erase is required before the first program: the device refuses to program non-erased flash,
+    which is why a run that only sends 0xFD frames wedges on its first frame.
+    """
     dev, ls, rs = open_loader_rtas(open(IMG_PATH, "rb").read(), log_path="traffic.log")
     r = rs.send(0xF1, flash.descriptor_frame_from_table(table), direction=0xF0)
     print(f"  session pid={dev.idProduct:#06x}; 0xF1 -> {flash.reply_name(flash.reply_tag(r))}",
           flush=True)
+    if erase:
+        er = flash.erase_payload(PART, (PART_END - PART) * flash.DEVICE_UNIT)
+        rr = rs.send(0xEE, er, direction=0xF0)
+        print(f"  0xEE erase {PART:#x} -> {flash.reply_name(flash.reply_tag(rr))}", flush=True)
+        if rr is None:
+            raise SystemExit("erase silent; not programming")
     return dev, ls, rs
 
 
@@ -65,7 +76,8 @@ def unit_frames(unit):
 
 
 t0 = time.time()
-dev, ls, rs = open_session()
+# Erase only on a fresh start. A resumed run must not erase what earlier sessions wrote.
+dev, ls, rs = open_session(erase=(resume == PART))
 done = 0
 unit = resume
 while unit <= last_unit:
@@ -97,4 +109,10 @@ while unit <= last_unit:
     if done % 20 == 0:
         print(f"  unit {unit:#x} done ({done} this session, {time.time()-t0:.0f}s)", flush=True)
 
+# the plan's tail: commit and verify
+cr = rs.send(0xC0, flash.complete_payload(), direction=0xF0)
+print(f"  0xC0 commit -> {flash.reply_name(flash.reply_tag(cr))}", flush=True)
+vr = rs.send(0xDC, flash.verify_payload(PART, (PART_END - PART) * flash.DEVICE_UNIT),
+             direction=0xF0)
+print(f"  0xDC verify -> {flash.reply_name(flash.reply_tag(vr))}", flush=True)
 print(f"COMPLETE units {resume:#x}..{last_unit:#x} in {time.time()-t0:.0f}s", flush=True)
