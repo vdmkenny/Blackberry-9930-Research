@@ -96,15 +96,16 @@ class RTASSession:
         self.seq = 0
         self.exchanges = 0
 
-    def _drain(self, tmo=300):
-        return self.t.read(EP_IN, timeout=tmo)
+    def _drain(self, tmo=300, ep: int = EP_IN):
+        return self.t.read(ep, timeout=tmo)
 
-    def send(self, cmd: int, payload: bytes = b"", tmo=4000):
+    def send(self, cmd: int, payload: bytes = b"", tmo=4000,
+             ep_out: int = EP_OUT, ep_in: int = EP_IN):
         self.seq += 1
-        self._drain(500)
-        self.t.write(EP_OUT, request(cmd, payload))
+        self._drain(500, ep=ep_in)
+        self.t.write(ep_out, request(cmd, payload))
         self.exchanges += 1
-        r = self.t.read(EP_IN, timeout=tmo)
+        r = self.t.read(ep_in, timeout=tmo)
         return rtas_parse(r) if r else None
 
     def hello(self, tmo=4000):

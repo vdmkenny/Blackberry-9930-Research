@@ -511,3 +511,19 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
   rejects status 3 — matches the live length-lie probe reply (ff 15 .. 03).
 - PageReadEx flash-read strings in-driver (0x129f8 region): flash dump
   verb exists behind the RTAS session.
+
+### 2.8 RTAS request format (decompile-derived) + live status
+
+- Incoming frames are magic-framed TLV chains, validated by FUN_00000408:
+  {u32 magic = 0x92be564a} {u32 header word} {TLV {type, len, payload}}...
+  {TLV {0x09, len, crc32}} — crc over all preceding bytes. Walker FUN_00000528
+  advances by len; stops on 0xFF or len 0. The "checksum" 0x92be564a in the
+  bootrom info block is this magic — the info block is one of these frames.
+- Replies (device->host) use encoder FUN_00018fcc: {total u16}{cmd u8}{seq u8}
+  {payload}{crc32}. Asymmetric to requests.
+- Live status: validator-correct 0xB0 frames sent on the loader's pair 2 are
+  ACCEPTED silently; pair 1 does not accept writes at all. Open fields, both
+  statically locatable: header word semantics (FUN_00000408: word[1]>>16 < 2
+  — suspected port/channel id) and the command TLV type mapping (server object
+  DAT_000110c0, cmd at +2; parser = caller chain of FUN_00000408).
+- Library: tools/bb9900/rtas.py (request/parse/RTASSession; endpoint-selectable).
