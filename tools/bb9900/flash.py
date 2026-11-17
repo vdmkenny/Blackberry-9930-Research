@@ -503,9 +503,13 @@ def sfi_records(path: str):
     return mod.parse(open(path, "rb").read()).records
 
 
+# A stage-2 frame's length field is a u16, so a program chunk plus the frame header must fit.
+MAX_FRAME_CHUNK = 0xFFF0
+
+
 def plan_from_mapped_image(path: str, partition_block: int, partition_end_block: int,
                            descriptor_table: bytes | None = None, unit: int = 0x10000,
-                           chunk: int = 0x10000, expect_hwid: int | None = None):
+                           chunk: int = 0x1000, expect_hwid: int | None = None):
     """Plan a full partition write: verify the image, map it, and lay out the frames.
 
     The SFI's records are mapped into the partition with layout.image_to_flash, the partition's
@@ -519,6 +523,9 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
     """
     from . import layout as _layout
     from . import sfi as _sfi
+    if chunk > MAX_FRAME_CHUNK:
+        raise ValueError(f"chunk {chunk:#x} exceeds MAX_FRAME_CHUNK {MAX_FRAME_CHUNK:#x}: a stage-2 "
+                         f"frame length is a u16")
     rep = _sfi.verify(path, expect_hwid=expect_hwid)
     if rep["verdict"] == "fail":
         raise ValueError("SFI failed verification: " + "; ".join(rep["errors"]))
