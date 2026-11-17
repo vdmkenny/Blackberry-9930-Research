@@ -110,7 +110,7 @@ Command map: 0–4 sub-dispatch (1 = RAM write 24-bit @40006400) · 5 = auth+exe
 
 SLIP/X.25 link codec 🔓: builder FUN_40005ef4, receiver FUN_40006318, handler FUN_40005b68. Payload `{type, seq, pad, cmd, addr u32 BE, len u32 BE, data}`. cmd 0x02 = validated memory read (range-check FUN_40017278; reply 0x13-report `{0x13, addr BE, len BE, data}`). Handler gated on session-state byte `DAT_400064d0[3] == 2` (the OSBL download-mode persona — active after a bootrom handoff, not at the 0x0001 wait). The state byte is set by the transport layer itself (byte-reader FUN_400058a0: first successful transport read → state 2; state 0 calls a null hook installed at runtime).
 
-Live (✅): the codec-exact 16-B read frame `7e000100024000017800000020bea17e` is accepted by the bootrom without wedging; no reply at 0x0001 (handler persona mismatch).
+Live (✅): at a plain 0x0001 window the codec-exact 16-B read frame `7e000100024000017800000020bea17e` is accepted without wedging but not answered. At a serving RAMLoader-armed window (SetMode+0x0A acked, BootLoader mode) any SLIP frame wedges the control pipe immediately (TX timeout on the first frame; all subsequent frames and 0x0B time out). The SLIP server exists only in the OSBL download-mode persona (post-bootrom-handoff); 0x0001 never serves it in any mode.
 
 Memory-read gates: (1) session flag `*DAT_400064bc` set by 0x0B password success; (2) hardware bit `b8000958 & 1 == 0` (400178fc) — secure-boot fuse shadow; (3) [addr, addr+len) within a runtime-registered region table (0x34-byte entries; count 0x46605580 + entries 0x467557dc zero-filled at boot; whether 0xfffe0000 (bootrom) is ever registered: unknown).
 
