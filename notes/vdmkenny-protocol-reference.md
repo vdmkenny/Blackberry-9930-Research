@@ -1933,14 +1933,21 @@ The skill's CORRECTIONS section extended. Verified: all 18 `--help`, dry-run out
 paths, the opener proven by construction against the known-good frames, and read-only proof (only
 0xDC/0xE5 sent).
 
-**STILL WRONG - flagged, not yet fixed:**
+**The three flagged items, resolved:**
 
-1. `tools/bb9900/rtas.py`'s `RTASSession.descriptor()` docstring still says "RAM only, no flash" -
-   the same dangerous claim that misled us. Must be corrected.
-2. The skill's `SKILL.md` library-layout bullet still lists `descriptor` as read-only.
-3. **Skill path divergence:** delegated work edited `~/.hermes/skills/research/blackberry-device-re/`
-   while `skill_manage` resolves to the active profile's skills dir. Two copies may now differ and
-   must be reconciled.
+1. **FIXED.** `tools/bb9900/rtas.py`'s `RTASSession.descriptor()` docstring said "RAM only, no flash"
+   - the exact claim that misled us into writing the descriptor block. It now states plainly that
+   an accepted 0xF1 programs 0x1000 B to the flash descriptor block, that the host payload is
+   IGNORED, and that the old claim was wrong. `py_compile` clean.
+2. **ALREADY CORRECT - the flag was stale.** The skill's `SKILL.md` already lists `descriptor` as
+   MUTATING and carries the general rule ("classify every command as read-only or FLASH-MUTATING
+   from the code before running it... a name is not a classification"), which is the right lesson
+   and was written from this incident.
+3. **UNFOUNDED.** There is only ONE skill copy:
+   `~/.hermes/skills/research/blackberry-device-re/`. The delegated task edited that same file;
+   `skill_manage` resolves there too. No divergence, nothing to reconcile. The brief's path
+   (`~/.hermes/profiles/default/skills/...`) was simply wrong - check the real path before
+   asserting a divergence.
 
 **Commit hygiene lesson:** 68fdd88 and e60147c were made with `git add -A` while a delegated task
 had the tree dirty, so those commits swept in unreviewed work. Scope commits to the intended files
