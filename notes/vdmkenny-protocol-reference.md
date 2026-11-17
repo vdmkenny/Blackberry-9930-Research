@@ -469,8 +469,17 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
   @0x400126bc, `ramloader_cpu_maintenance` @0x40016ec8,
   `ramloader_sd_memory_callback` @0x400085a4 — storage read machinery
   present in the loader.
-- Port-opener hypothesis: BB10 profile-B vendor request **0x40/0xAB (12 B)**
-  (their capture lacked the data stage; our live 0xAB with 12 zero bytes
-  STALLED — payload must be meaningful). 0xAC (wValue 0xBFBF) accepted.
-  Next: locate the vendor-request parser in the loader's USB stack and read
-  the expected 12-byte structure.
+- **0xAB hunt CLOSED (static)**: full-image search, ARM+Thumb, every ref
+  form (cmp imm, literal pools, pc-relative adds, movw/movt) — no bRequest
+  0xAB comparison exists in executable code; the byte appears only in data
+  tables. The BB10 profile-B AB/AC vendor requests are BB10-loader-only;
+  this generation's loader has no such handler. The dispatch table rejects
+  are UNCONDITIONAL (default thunk = permanent "USB Port not set!" reply)
+  — that table serves a post-load channel tier, not the control frames.
+- **The real door at 0x8001**: the loader serves its OWN stage-1 session —
+  hello answered with full 756-B info, FRESH session CRC (`91ca2cca`), and
+  its RAMLoader-mode reply declared write units of 0x1fc = 508 B. The
+  loader is itself a RAM writer: bootrom loads loader → loader loads the
+  real image. Next live step (when confirmed statically): run the COMPLETE
+  stage-1 sequence at 0x8001 (hello → 0x0B → 0x09 → 0x0D → 508-B blocks →
+  verify → exec) and chain the second-stage load.
