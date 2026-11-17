@@ -695,3 +695,39 @@ Upgrade to at least 4.0.1.1."; "USB driver does not support RTAS"), i.e. the
 persona/RTAS handshake is performed below BbDevMgr. Host-side class map done;
 the remaining step is mapping BbDevMgr -> RimUsb.sys IOCTLs to the wire form
 (BbDevMgr.exe and RimUsb.sys are both on disk, 372 KB and 64 KB).
+
+### 2.12 RIM "Control Channel" protocol (host BbDevMgr.exe) + channel error codes
+
+BbDevMgr.exe (372,736 B) implements the device-manager channel layer. Message
+layout, from FUN_00410649 (ACK/NAK handler) and the receive dispatch
+FUN_00411c16..FUN_00411d9f:
+
+    +0x00 u8  status        0x09 = NAK, anything else = ACK
+    +0x01 u8  channel       used downstream as the channel handle
+    +0x02 u16 total length  (bounds-checked 8..0x4000)
+    +0x04 u8  message type  (dispatch switch)
+    +0x14 ...  payload      (length = total - 0x18 -> 0x14 header + 4-byte trailer)
+    trailer 4 bytes         (candidate CRC-32; NOT yet read)
+
+Message types (receive dispatch): 0 CODE_REJECT, 1 ECHO_REQUEST, 2 ECHO_REPLY,
+4 RESET_REPLY, 5 INFO_REQUEST. Send path also uses 0xffff0003 (RESET_REPLY) and
+0xffff0004. Lifecycle strings in the binary: OPEN_REQUEST, OPEN ACK, OPEN NAK,
+INFO_REQUEST/INFO_REPLY, ECHO_REQUEST/ECHO_REPLY, RESET_REPLY, CODE_REJECT,
+DEVICE_FAILURE, TERM_REQUEST, EVENT_CHANNEL_CONNECT, QUEUEDEAD.
+
+**Channel error codes** — the 6-entry table at 0x443110 read out of the image is
+`0x80040000 .. 0x80040005` (a NAK carries an index into it; index >= 6 ->
+0x80044005 "Unexpected transport channel."). Two meanings are verified from
+Loader.exe's ramimage-upload branch targets:
+
+    0x80040001 -> "ramimage channel not supported!"   (0x5b690a, push 0x940e90)
+    0x80040002 -> "ramimage channel already open"     (0x5b6903, push 0x940eb0)
+
+These are the codes a channel open returns, i.e. the host's OpenChannel(persona)
+result. Library: tools/bb9900/channel.py (build/parse/NAK_CODE_TABLE/err_text).
+
+**Driver interface:** DeviceIoControl against RimUsb.sys uses 0x222044
+(GET_DRIVER_KEY, out "USB\\"+key) and 0x222048 (SET_DRIVER_KEY, in = devnode/
+parent string); registry key SYSTEM\CurrentControlSet\Services\RimUsb\Parameters.
+Still open: which message type value carries OPEN_REQUEST on the wire, byte +1
+semantics, and the trailer contents.
