@@ -665,3 +665,33 @@ Loader.exe, BBCFPCOM.dll, 9900mfi.exe.
 10's payload) are answerable statically from BBCFPCOM.dll — no new artifact needs
 to be found or downloaded. Next step: targeted Ghidra analysis of BBCFPCOM.dll
 around the persona refs (0x10025c00+) and the RTAS request builder.
+
+### 2.11 Host RTAS/CFP architecture (BBCFPCOM.dll decode, Ghidra 2737 fns)
+
+`OpenChannel(mode)` = FUN_10025c20 in BBCFPCOM.dll:
+
+    log(5, "Attempting to open Channel")
+    switch (mode) { 0: L"RIM-BootLoader"; 1: L"RIM-RAMLoader";
+                    2: L"RIM-BootNUKE";   3: L"patriot" }
+    iVar1 = (*obj->vtbl[0x10])(obj, persona, this+8, &out)   // OpenChannel(persona)
+    if (iVar1 < 0) log(1, "RTAS error: 0x%X", this+0x454)
+    // failure map: -0x7ffbfffe "Already open"; -0x7ffbffff "Not supported"
+    // (mode 0/2 also reset); -0x7ffbfffb "Unexpected transport channel."
+
+Classes in BBCFPCOM.dll (RTTI): `CFP`, `Transport`, `USBDriver`, `USBDriverInternal`,
+`SerialDriver`, `Patriot`, `PatriotTransport`, `PatriotSBEPInterface(_Condor/_Falcon/
+_Orion)`, `PatriotTMPInterface`, `Bootrom`, `BootromInterface`, `BootImageInterface`,
+`RAMBootImage`, `RamImageFileImage`, `OS`, `OSExt`, `App`, `HardwareSpecifics`,
+`CIncompatibleRamImageLib`, plus COM `CCFPGRSCOM` (CLSID_CFPGCOM, IID__ICFPEvents).
+
+The connect path CoCreates a COM object and calls **`BBDevMgr::Advise()`** (string
+0x1007f828), so the chain is: BBCFPCOM (CFP) -> BbDevMgr (device manager COM) ->
+RimUsb.sys (KMDF bulk transport) -> device. BBCFPCOM also carries Sentinel-dongle
+(`\\.\SntnlUsb`, IOCTLs 0x170002/0x220000/0x22001c) and serial (`Serial: ReadFile`)
+transports — those DeviceIoControl sites are NOT the BlackBerry path.
+
+RTAS itself is a driver capability ("USB driver is too old to support RTAS.
+Upgrade to at least 4.0.1.1."; "USB driver does not support RTAS"), i.e. the
+persona/RTAS handshake is performed below BbDevMgr. Host-side class map done;
+the remaining step is mapping BbDevMgr -> RimUsb.sys IOCTLs to the wire form
+(BbDevMgr.exe and RimUsb.sys are both on disk, 372 KB and 64 KB).
