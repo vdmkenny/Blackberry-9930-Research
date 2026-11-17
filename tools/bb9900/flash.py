@@ -13,28 +13,57 @@ One logical command set, two wire encodings:
 This module speaks the RTAS encoding, which is the tier proven live end-to-end
 (hello 0xB0 -> reply 0xD0, 2026-11-17).
 
+BOOTSTRAP ORDERING (§2.43) — THE DESCRIPTOR IS FLASH-BACKED, read this before building a plan:
+
+    * The loader's (address,size) descriptor lives in a FLASH BLOCK — not in host RAM and not in
+      any stage-2 frame. RAM 0x400304C0 is a flash-backed descriptor BUFFER: it is read lazily via
+      FUN_00000354 -> FUN_00000318(mode 1, 0x400304C0, 0x1000) and written back by
+      FUN_000007f4/FUN_000007fc, which re-encode the descriptor and PROGRAM 0x1000 B to the flash
+      descriptor block.
+    * EVERY descriptor-path reader goes through that flash read — the gate FUN_00000804, the walker
+      FUN_000004e8, the header gate FUN_000117fc, the parser FUN_0001db2c and the synths
+      FUN_00000c7c/FUN_00000e7c/FUN_00000870. **The host stage-2 payload is NEVER consulted.**
+    * 0xF1 / 0xF2 / 0xF6 are therefore FLASH-WRITING commands, NOT RAM-only: an accepted one makes
+      FUN_000007f4 program 0x1000 B to the flash descriptor block. `descriptor_frame()` below builds
+      a byte-exact frame the loader IGNORES — it delivers nothing.
+    * The REAL delivery is a flash write of the descriptor BLOCK with the normal write path
+      (erase -> 0xFD -> 0xC0), and it MUST come BEFORE any 0xF1. Only then can 0xEE/0xFD/0xDC reach
+      addresses the resident entry does not already cover.
+    * The resident descriptor currently holds the single entry {0x181, 0x200f} with unit 0x80000
+      (see regions.py), so the accepted-address ceiling is ~0x200f. There is NO writable scratch
+      range until the descriptor block is rewritten — the descriptor write IS the bootstrap — and
+      that write is boot-critical (the descriptor is read at boot), so this module deliberately
+      does NOT invent or automate it: the block address and the re-encoded bytes are
+      device-resident and must be supplied by the caller.
+
 Ordered sequence (host side, `fcn.005d9b00`):
 
     0  rate lead           F007            (transport rate-set; no device tag)
-    1  setup               F009  -> tag 0xF1/F2/F6   host (address,limit) descriptor
-    2  program data        F004  -> tag 0xFD         {addr,pad,data}, repeated
-    3  verify              F00A  -> tag 0xDC         {addr,len} -> reply 0xCC + CRC
-    4  execute/complete    F005  -> tag 0xC0         THE durability commit -> reply 0x06
+    1  DESCRIPTOR WRITE    tag 0xEE/0xFD/0xC0  THE REAL DELIVERY: erase -> 0xFD -> 0xC0 on the
+                                               flash descriptor BLOCK, BEFORE any 0xF1 (§2.43)
+    2  descriptor parse    F009  -> tag 0xF1/F2/F6  re-parse the FLASH-BACKED descriptor;
+                                               FLASH-WRITING (an accepted one programs 0x1000 B to
+                                               the descriptor block). The host payload is IGNORED.
+    3  program data        F004  -> tag 0xFD         {addr,pad,data}, repeated
+    4  verify              F00A  -> tag 0xDC         {addr,len} -> reply 0xCC + CRC
+    5  execute/complete    F005  -> tag 0xC0         THE durability commit -> reply 0x06
        erase (own path)           tag 0xEE          {addr,len} -> reply 0xDE (short form)
        exit                       tag 0xEF          -> reply 0xC7
 
 PROVENANCE — do not blur these:
   proven both sides : 0xB0->0xD0, 0xEF->0xC7, 0xDC->0xCC, the 0xB1/B2/B4/D1/D2/D3/D8/D9/E1
                       metrics family, the 0xE4/E5/E6 read tags, 0xDA, 0xB3
-  inferred          : 0xFD (program), 0xEE (erase), 0xF1/F2/F6 (descriptor setup) — the
-                      device-side tags are proven from the loader decompile, but the host's
-                      cmd byte for them was passed in a register and not read directly
+  inferred          : 0xFD (program), 0xEE (erase), 0xF1/F2/F6 (descriptor PARSE — FLASH-WRITING,
+                      not a RAM install) — the device-side tags are proven from the loader
+                      decompile, but the host's cmd byte for them was passed in a register and
+                      not read directly
   ARM-verified      : the object layout (frame+4; obj+2 cmd, obj+3 direction, obj+4 addr,
                       obj+8 count), 0xFD data at frame+0x10 with COUNT = 0xFF pad bytes,
                       0xEE short form, and the 0xC0 commit testing bit 6 of obj+3 (§2.30/§2.37)
 
-SAFETY: this module builds and (optionally) sends flash-mutating commands. `dry_run=True` is
-the default everywhere; a real run must be asked for explicitly.
+SAFETY: this module builds and (optionally) sends flash-mutating commands — including 0xF1/F2/F6,
+which program 0x1000 B to the flash descriptor block. `dry_run=True` is the default everywhere; a
+real run must be asked for explicitly.
 """
 from __future__ import annotations
 
@@ -51,9 +80,11 @@ T_METRICS_SVN = 0xB1
 T_METRICS_INSTALLER = 0xB2
 T_HANDOFF = 0xDA
 T_LAL = 0xB3
-T_DESCRIPTOR_SETUP = 0xF1          # inferred pairing; device: FUN_0001db2c (TLV parser)
-T_DESCRIPTOR_SETUP_2 = 0xF2
-T_DESCRIPTOR_SETUP_3 = 0xF6
+T_DESCRIPTOR_SETUP = 0xF1          # FLASH-WRITING parse trigger; device: FUN_0001db2c reads the
+                                   # FLASH-BACKED descriptor buffer 0x400304C0 — not the host
+                                   # payload (§2.43). Accepted -> programs 0x1000 B to the block.
+T_DESCRIPTOR_SETUP_2 = 0xF2        # same family; FLASH-WRITING (§2.43)
+T_DESCRIPTOR_SETUP_3 = 0xF6        # same family; FLASH-WRITING (§2.43)
 T_ERASE = 0xEE                     # inferred pairing; device: begin/erase -> reply 0xDE
 T_PROGRAM = 0xFD                   # inferred pairing; device: stage -> 0x40071e00 -> program
 T_COMPLETE = 0xC0                  # THE durability commit -> reply 0x06
@@ -65,7 +96,8 @@ T_EXIT = 0xEF                      # proven; device: end -> reply 0xC7
 # ---------------------------------------------------------------- reply tags
 # ARM-verified request -> reply mapping; use these instead of bare numbers in output.
 R_HELLO = 0xD0                     # 0xB0 -> 0xD0, 4-byte RAM payload
-R_DESCRIPTOR = 0xF6                # 0xF1 -> 0xF6, payload 01 00 00 00 (does NOT prove the table filled)
+R_DESCRIPTOR = 0xF6                # 0xF1 -> 0xF6; FLASH-WRITING tag — payload 01 00 00 00 does
+                                   # NOT prove the region table filled (§2.43)
 R_VERIFY = 0xCC                    # 0xDC -> 0xCC success, + 4-byte CRC
 R_RANGE_INVALID = 0xCE             # 0xDC/0xE5 (and the writers) -> 1-byte payload
 R_RANGE_INVALID_STATUS = 0x03      # ... the validator's own rejection status (FUN_0001da14 @0x4001DAA0)
@@ -83,7 +115,8 @@ R_EXIT = 0xC7                      # 0xEF -> 0xC7
 
 REPLY_NAMES = {
     R_HELLO: "hello reply (0xD0)",
-    R_DESCRIPTOR: "descriptor ack (0xF6) — the frame parsed; does NOT prove the table filled",
+    R_DESCRIPTOR: "descriptor ack (0xF6) — FLASH-WRITING tag; the frame parsed, but that does NOT "
+                  "prove the region table filled and the host payload was never read",
     R_VERIFY: "verify ok (0xCC) + CRC",
     R_RANGE_INVALID: "RANGE-INVALID (0xCE) — the descriptor/partition table does not cover it",
     R_READ: "read reply (0xE9) — {u32 cap}{data}",
@@ -149,6 +182,11 @@ STAGING_BASE = 0x40071E00          # 0xFD staging buffer; RUNNING offset, not ad
 STAGING_BOUND = 0x80000            # 512 KiB bound on the staging offset
 TARGET_SLOT = 0x40030078           # the 0xFD frame's declared address is recorded here
 FLASH_BASE = 0x41100000            # RAM scratch read buffer the read-back verify uses - NOT MMIO
+DESCRIPTOR_BUFFER = 0x400304C0     # the FLASH-BACKED descriptor buffer (lazy read FUN_00000354 ->
+                                   # FUN_00000318(mode 1,...)); NOT the RX buffer (0x40101F34) and
+                                   # NEVER fed by a host stage-2 payload (§2.43)
+DESCRIPTOR_BLOCK_SIZE = 0x1000     # bytes an accepted 0xF1/F2/F6 programs to the flash descriptor
+                                   # block (FUN_000007f4 -> FUN_00000318(mode 2))
 
 
 # ---------------------------------------------------------------- frame builders
@@ -168,20 +206,28 @@ def tlv(t: int, payload: bytes) -> bytes:
 
 
 def descriptor_frame(ranges, tlv_type: int = 0x1C) -> bytes:
-    """Data-tier frame carrying the host (address,limit) table the flasher must declare.
+    """The byte-exact loader descriptor frame — BUT THE LOADER IGNORES THIS HOST PAYLOAD (§2.43).
 
-    `ranges` = iterable of (address, size). The loader parses these into a 50-entry table
-    (FUN_0001db2c, the SOLE writer of the region table) and every later range check validates
-    against it - so this frame decides which addresses erase/verify/program may touch.
+    `ranges` = iterable of (address, size). The BYTES below are correct and verified, but sending
+    them does NOT deliver a table: the loader's descriptor is FLASH-BACKED and it never consults the
+    host stage-2 payload. This builder therefore produces a frame the loader parses NOTHING from —
+    do not treat it as an install.
 
-    Two things the loader requires, both ARM-verified, and both previously wrong here:
+    **The real delivery is a flash write of the descriptor FLASH BLOCK**, using the normal write path
+    — erase (0xEE) -> stage (0xFD) -> commit (0xC0) — performed BEFORE any 0xF1. 0xF1/0xF2/0xF6 are
+    FLASH-WRITING commands: an accepted one makes FUN_000007f4 program 0x1000 B to the flash
+    descriptor block, and the loader then re-parses that block (its RAM buffer 0x400304C0 is a
+    flash-backed cache, read lazily via FUN_00000354). That block's address and its re-encoded bytes
+    are device-resident; this module does not invent them.
 
-    1. **The header word must be DESCRIPTOR_HEADER (0x0001001A).** FUN_000117fc rejects any
-       frame whose `frame[4] >> 16 > 1`. Carrying the range count there (our old
-       `len(ranges) << 16` = 0x00020000) gets the frame dropped BEFORE any TLV is read, which
-       leaves the region table empty and makes every range command answer 0xCE with 0x03.
-    2. **The validator has NO base term.** Its bound is `(field2 + 1) * unit`, so field2 must be
-       an address-like LIMIT - `address + size` - and not a byte size.
+    Two facts about the ENCODING below, both ARM-verified and both previously wrong here (they still
+    describe the frame correctly; it is the *delivery* claim that was wrong):
+
+    1. **The header word must be DESCRIPTOR_HEADER (0x0001001A).** FUN_000117fc rejects any frame
+       whose `frame[4] >> 16 > 1`. Carrying the range count there (our old `len(ranges) << 16` =
+       0x00020000) gets the frame dropped BEFORE any TLV is read.
+    2. **The validator has NO base term.** Its bound is `(field2 + 1) * unit`, so field2 must be an
+       address-like LIMIT — `address + size` — and not a byte size.
 
     Layout: {u32 magic}{u32 header}{12-byte range TLV...}{8-byte CRC TLV}. Verified byte-for-byte
     against a live 2-range case.
@@ -253,16 +299,51 @@ class FlashPlan:
 
     Every step is (tag, payload, note, direction). Provenance is carried per step so a caller
     can see exactly which steps are host-verified and which are inferred pairings.
+
+    BOOTSTRAP (§2.43). The descriptor is FLASH-BACKED and 0xF1/F2/F6 never consult the host payload,
+    so the plan does NOT (and cannot) install a descriptor by sending a 0xF1 frame. The real
+    sequence puts the DESCRIPTOR-BLOCK WRITE first:
+
+        erase(descriptor block) -> 0xFD program(descriptor block) -> 0xC0 commit   [real delivery]
+        then 0xF1 to re-parse the flash-backed descriptor
+        then erase region -> 0xFD program image -> 0xC0 commit -> 0xDC verify
+
+    The descriptor block's address and its re-encoded bytes are device-resident, so pass
+    `descriptor_block=(addr, size)` and `descriptor_bytes=<image>` to emit that bootstrap write; this
+    class will NOT invent either. With no `descriptor_block` the plan emits only the 0xF1 parse step
+    (which re-parses whatever is already resident) with an explicit note that the block write is a
+    prerequisite.
     """
 
-    def __init__(self, ranges, region=None, chunk: int = 0x1000):
+    def __init__(self, ranges, region=None, chunk: int = 0x1000,
+                 descriptor_block=None, descriptor_bytes: bytes = b""):
         self.ranges = list(ranges)
         self.region = region          # (addr, size) to program, or None for setup-only
         self.chunk = chunk
+        self.descriptor_block = descriptor_block      # (addr, size) of the flash descriptor block
+        self.descriptor_bytes = descriptor_bytes      # the loader's re-encoded descriptor image
 
     def steps(self, image: bytes = b""):
-        out = [(T_DESCRIPTOR_SETUP, descriptor_frame(self.ranges),
-                "0xF1 setup — host (address,limit) descriptor; TLV type is a knob", DIR_HOST)]
+        out = []
+        if self.descriptor_block:
+            # The REAL delivery, and it comes FIRST: write the flash descriptor block, then 0xF1.
+            daddr, dsize = self.descriptor_block
+            out.append((T_ERASE, erase_payload(daddr, dsize),
+                        "0xEE erase the FLASH descriptor block (BOOTSTRAP — the real delivery, FIRST)",
+                        DIR_HOST))
+            for off in range(0, len(self.descriptor_bytes), self.chunk):
+                blk = self.descriptor_bytes[off:off + self.chunk]
+                out.append((T_PROGRAM, program_payload(daddr + off, blk),
+                            "0xFD stage descriptor-block bytes (BOOTSTRAP; the loader's re-encoded "
+                            "descriptor, supplied by the caller)", DIR_HOST))
+            out.append((T_COMPLETE, complete_payload(),
+                        "0xC0 COMMIT the descriptor block (BOOTSTRAP; durability commit)", DIR_HOST))
+        else:
+            out.append((T_DESCRIPTOR_SETUP, descriptor_frame(self.ranges),
+                        "0xF1 re-parse the FLASH-BACKED descriptor — the host payload is IGNORED and "
+                        "0xF1 is FLASH-WRITING (programs 0x1000 B to the descriptor block). The "
+                        "descriptor BLOCK must already be written; pass descriptor_block=(addr,size) "
+                        "to emit that bootstrap write FIRST.", DIR_HOST))
         if self.region:
             addr, size = self.region
             out.append((T_ERASE, erase_payload(addr, size),

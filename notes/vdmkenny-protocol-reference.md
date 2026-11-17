@@ -1829,3 +1829,33 @@ scope until the write path has been proven on a scratch range.
 only: `checksum 181:1000` must return 0xCC (inside the resident pair) while
 `checksum 41100000:1000` must return 0xCE 03. That asymmetry proves the table is device-resident
 and that host frames never fed it. 0xF4/0xF5 are diagnostics only.
+
+### 2.44 The CLI's device path failed on its FIRST real use (tool defect)
+
+Every device verb in the CLI had only ever been verified in DRY RUN. The first real invocation:
+
+    $ python3 tools/bb9900-cli.py checksum 181:1000 41100000:1000
+    opening RTAS session (cycle -> gate -> hello, direction 0xf0)...
+      0xDC 0x181+0x1000: no reply
+      ... then read_range -> usb.core.USBTimeoutError: [Errno 60]
+
+The phone was at 0x8004 beforehand. The CLI reported a session open, yet the loader answered
+NOTHING (silence, not even the 0xCE/03 error reply), and the next write timed out because the pipe
+was already spent. Only 0xDC/0xE5 were sent, so nothing was written to flash.
+
+**Diagnosis: `sessions.open_loader_rtas()` is NOT equivalent to the proven sequence.** The runs that
+work use, explicitly:
+
+    reboot_to_bootrom(dev, settle=10.0) -> BootromSession handshake/load/verify ->
+    **exec_and_reattach()** (plain exec() leaves the loader unenumerated) ->
+    re-find 0x8001 -> LoaderSession.open_rtas_port(wait_ready=True) -> RTASSession.hello()
+
+**Lesson, and it is the important part: dry-run agreement is NOT evidence that a session opens.**
+Frame-building correctness and session-establishment correctness are independent, and we had only
+ever tested the first. Any new device verb must be exercised against the device before it is
+trusted, or its opener must be proven by construction (emitting the known-good gate frames in
+order) - which is now a requirement on the tool.
+
+The fix is in flight (steered into the CLI task, together with the descriptor/probe
+reclassification). The phone is in a spent loader state and needs a replug before the read-only
+asymmetry test (2.43) can run.
