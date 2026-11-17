@@ -1553,3 +1553,53 @@ shape than the library assumes. Do not use it as a chip-ID source without settli
 
 **Unchanged:** 0xDC and 0xE5 still return the 1-byte 0x03 (the validator's rejection status), as
 expected while the descriptor's TLV contents are unfixed.
+
+### 2.37 Write-path semantics settled (ARM), and two corrections to 2.24
+
+Full evidence: `research/write-path-semantics.md` (573 lines). **Two of our earlier readings were
+WRONG and are corrected here:**
+
+1. **FUN_00025da4 is `memcmp`** (Thumb, behind `add ip,pc,#1; bx ip` at 0x40025da4), NOT the write.
+   Four of its five call sites are ordinary compares. So the "flush" FUN_0001323c is
+   `FUN_000126bc(target, 0x41100000)` (read flash -> window) + `memcmp(staging 0x40071e00,
+   window 0x41100000, len)` = **a READ-BACK VERIFY**, not a write.
+2. **The real program is FUN_000131a8** (0x400131a8) -> FUN_000130f8 -> FUN_00012a64 ->
+   FUN_00012574 -> FUN_00014a18; called immediately BEFORE the verify in both the 0xFD and 0xC0
+   paths.
+
+Per-question results:
+
+- **0xFD**: data source = obj+0xC (= frame+0x10); data length = `obj+0 - 0x10`; the trailing 4
+  bytes are a CRC32 and are NOT programmed. `obj+0` is the total object length. The staging
+  `offset` is a RUNNING offset in `*0x40030080` (staging base 0x40071e00, 512 KiB) and is NOT
+  derived from the address. Bound is `cmp r1,#0x80000` (512 KiB - corrects 2.24's 0x80001).
+  **COUNT (obj+8) = the number of 0xFF pad bytes appended after the data.**
+- **Flush trigger**: exactly TWO callers - 0x4001340c (0xFD, only when the pending flag
+  0x40030090 is set, after the program) and 0x40013690 (0xC0). Not every 0xFD.
+- **Address**: the flash address is the recorded target **0x40030078**, passed into the driver -
+  so the declared address IS honoured (this closes the open question in 2.24). The memcmp touches
+  only the fixed 0x41100000 window and the fixed 0x40071e00 staging. Flash latch poked:
+  `0xb800010c = 1`. No chip-erase exists anywhere in the image.
+- **0xEE**: the length multiplier is `*0x40030054` (a RAM global set at runtime, NOT in the
+  image - so its numeric value is not statically recoverable). Short form (obj+0 < 0x24): length =
+  COUNT (obj+8) -> **use the short form for a plain range erase**. Long form: obj+0x24 x UNIT.
+  Erase is a unit/sector erase through the partition-table translator. `obj+0x10 == 3` suppresses
+  the erase.
+- **0xC0**: gate = `tst dir,#0x40` (the only such test in the image; true for 0xF0 and 0xFF) AND
+  caller status == -1. Success = program -> verify -> clear write context -> reply **0x06** ->
+  `0x40030024 = 1` -> FUN_000030d8 (reset). **This IS the durability commit.**
+- **Ordering**: NO erase-before-program enforcement. The hard precondition is descriptor /
+  partition-table coverage (FUN_0001da14, table `0x4010ad8c`, count `0x40030460`) - otherwise
+  reply `0xCE` with 1 byte `0x03`, which is exactly what we observe. No per-sector written state;
+  only one global pending-staging flag (set by a successful 0xEE).
+- **0xEF**: dispatcher case -> reply **0xC7**, sets local_3c=1 so the service loop tears down and
+  returns (exit). Send it LAST; required to end cleanly.
+- **Tags**: 0xFD -> **0xDF** (overflow 0x11; commit-fail 0x15/0xD4); 0xEE -> **0xDE** payload
+  `01 00 00 00`; 0xC0 -> **0x06**; 0xEF -> **0xC7**; range-invalid -> **0xCE** / 1 byte `03`.
+  The reference's 0xEE->0xDE and 0xEF->0xC7 are CONFIRMED.
+
+Caveat: the bottom driver core (FUN_0000919c / FUN_0001489c) sits behind a device-ops table and was
+not fully reversed; it does not affect the protocol, ordering or tag verdicts.
+
+Reusable artifact: `research/armdis.py` (annotated ARM/Thumb disassembler + desync-immune BL-site
+scanner).
