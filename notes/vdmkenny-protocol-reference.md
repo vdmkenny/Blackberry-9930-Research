@@ -441,6 +441,16 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
   the bootrom-era enumeration; at 0x8001 the revival is exhausted after ~1
   use — fresh enumeration resets the map.
 - DIAG: silent at 0x8001 (pair2 accept-silent, pair1 dead) — closed.
+- Loader cmd map (one probe per fresh 0x8001, automated queue):
+  cmd 0x02 w/ 166-B zero payload → silent (accepted, no reply) — the
+  bootrom-registry auth form does not engage at the loader. cmd 0x0B →
+  `0d ff 01 00 01 00` (10 B, reproduced twice). cmd 0x13 → silent.
+- Ops facts: the loader enumeration survives battery-out (USB powers the
+  phone) but dies on USB detach; **host port reset (USB_PORT_RESET) kills
+  the spent loader state and reboots the phone** — the software unwedge,
+  no battery or cable pulls. Loader pipe budget: ~1 persona select +
+  2 small queries per enumeration; then bulk wedges (claim errors are
+  collateral from leaked handles — dispose_resources between cycles).
 - ChannelPacket selects (RIM Bypass/JL/SLP/USB/Debug/Loader): all silent at
   0x8001 on EP 0x02 — the loader's channel world (if any) needs a different
   entry. SLIP ladder: silent both pairs at 0x8001 (SLIP is OSBL-era, post-
