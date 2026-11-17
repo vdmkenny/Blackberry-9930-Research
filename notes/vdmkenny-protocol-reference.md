@@ -75,7 +75,7 @@ SendPass ×2, each must reply 0x10. 0x0A → 0x0E challenge: challenge @payload+
 - region/entry table
 - command/parameter registry at 0x0c8: header {cmd, size} pairs (01→0x13, 02→0xa6, 03→0x02, 04→0x06, 07→0x01, 0x0b→0x01, 0x3b→0x02, 0x41→0x01, 0x43→0x06, 0x49→0x05, 0x51→0x01); 12 parameter records id 0x0c1d–0x0c26; three 0x0c23 records with access masks 0x0fffffff / 0xffffff20 / 0xffffff40 over the 0x4000xxxx window; checksum 0x92be564a @0x0f4. No 0xFFFE0000 entry — the bootrom does not register its own image in the handshake.
 - trailing 12 B = appended 0x13 control frame
-- OS version field 0x07001204 (build 7.0.0.1204); ID 0xf4f014f4; protocol 6; flags 0x80000000
+- OS version field 0x07001204 = the hardware/OS-line field (NOT a build number; "7.0.0.1204" was a mislabel). ID 0xf4f014f4; protocol 6; flags 0x80000000
 - The bootrom's agent persona uses the OSBL's ec_agent descriptor template (OSBL copy at VA 0x40000178: {version fields, u32 0x1cc, ptr 0x40000320, ptr 0x4000031c, checksum 0x49acf230, `ec_agent\0`, `Mar 10 2012`, `17:44:15`, `RIM BlackBerry Device`})
 
 ### 2.4 Data phase — SOLVED (stage-1 framing; source: BB10 capture analysis, seeschwein/bb10-autoloader-protocol, adapted) ✅
@@ -1156,3 +1156,27 @@ needs a booted OS, and the corrupt store is what prevents the boot.
 Consequence: the store-repair idea is CLOSED as a repair route. Recovery is a flash-tier
 reload (as the earlier notes concluded, now confirmed from the device side). The JL channel
 itself works fine at 507 and is still useful for identity/state reads.
+
+### 2.26 Version reality: NO identical firmware on disk (verified 2026-11-17)
+
+The phone runs **7.0.0.585** (build Nov 30 2011). Every 9900 package on disk is newer:
+
+| artifact | module version | evidence |
+|---|---|---|
+| the phone's own modules (`recon/device-day/net_rim_*.cod`, read off the device pre-507) | **7.0.0.585** | net_rim_cldc.cod 72,492 B, net_rim_os.cod 87,844 B, version string at 0xC6CA/0xCEAA |
+| `work/firmware/9900/` (from 9900.msi -> Data1.cab) | **7.1.0.342** | net_rim_os.cod 979,014 B, 13 hits; net_rim_cldc.cod 3,012,188 B |
+| `work/firmware/9900-1033/` | **7.1.0.1033** | net_rim_os.cod 980,162 B; net_rim_cldc.cod 3,039,018 B |
+
+`7.0.0.585` occurs 0x in the image; `7.1.0.342` occurs 0x on the phone. Note the SFI itself
+carries no module version at all (it does not embed the Java modules; they are siblings in
+the installer CAB), so the version must be read from the CODs, not the SFI.
+
+Consequence: flashing either on-disk image is an **upgrade**, not an identical-firmware
+repair. Two routes to the stated goal: (a) source the 9900 **7.0.0.585** package and flash
+that, or (b) dump the phone's own flash, repair host-side, write back (preserves the build
+and the 1020 modules). `Mar 10 2012` inside the image is the 7.1.0.342 *code* build date;
+the container/packaging date is 2012-05-08.
+
+Also useful: the module we corrupted is the phone's own **net_rim_cldc.cod, 72,492 B** —
+exactly the size appended in the 507 incident — and a pristine 7.0.0.585 copy of it is on
+disk at `recon/device-day/net_rim_cldc.cod`.
