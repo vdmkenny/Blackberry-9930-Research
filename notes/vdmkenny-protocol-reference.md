@@ -123,6 +123,14 @@ dir      = 0xF0 host, 0xFF device
   and stage-1 both dead; device drops off the bus on USB reset and boots
   the normal chain (0x8004/507). Loader vector table confirms linked base
   0x40000000 (entry = base+0; 0xD7D32D1F CRC-family value at vector 1).
+- startSend payload `7b092b96…` behaves as a fixed magic, not a BB10-style
+  session nonce: a random nonce yields a 36-B info (vs 768 B with the
+  magic) yet the full flow still runs to accepted execute. Fresh-nonce
+  runs change reply shape only.
+- The info {cmd→size} registry = this tier's command set: cmd 01 (0x13),
+  02 (0xa6 = 166 B — auth-shaped, never sent; payload source = factory
+  package, not derivable), 03 (0x02), 04 (0x06), 07 (0x01), 0b (0x01),
+  3b (0x02), 41 (0x01), 43 (0x06), 49 (0x05), 51 (0x01).
   Remaining variants: (a) RAMLoader persona does NOT serve ctl 0x0A
   (noreply; different command set — its entry sequence unknown; startSend
   direct untested on a live RAMLoader window); (b) BB10-style cmd-0x0F
