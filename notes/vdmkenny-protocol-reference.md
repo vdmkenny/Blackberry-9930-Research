@@ -1347,6 +1347,41 @@ Consequences worth holding on to:
 - **Gate on the 0xDC reply, NOT on 0xF6**: 0xF6's status 1 comes from a branch that SKIPS FUN_0001db2c, so
   it does not prove the table was filled.
 
+### 7.4c The descriptor block is FROZEN once 0x19/0x1a are consumed (measured)
+
+Measured on the brick, in a serving session. The resident table is rebuilt only by the 0xF1/F2/F6 path:
+FUN_0001db2c zeroes the count at 0x40030460 FIRST, then returns early on any failure, so **the table is
+EMPTY at boot and every range is refused until an install runs.** (This is why 0xDC refuses everything
+in a session where no install has been sent - a fact that cost several wasted probes.)
+
+The install's input is the RESIDENT block, not the frame (7.2). FUN_00000c7c derives the fixed chunks
+from the resident block's 0x19/0x1a; FUN_0001db2c then parses the block's 0x1b/0x1c/0x24/0x22/0x1f/
+0x20/0x21 chunks into the table; FUN_000007f4 writes the result. Consequences, all measured:
+
+- The FIRST 0xF1 found 0x19/0x1a in the factory block and consumed them, producing
+  `(385,385) (386,386) (387,8207)` - which SPLITS the OS partition (385..8207) across three entries.
+- A SECOND 0xF1 carrying `dynamic=(383,8207)` changed NOTHING: the resident block no longer holds
+  0x19/0x1a, so the derivation has no source and the block is left as-is. The frame payload is not
+  consulted, so the ranges cannot be set from the host.
+- 0xF2 (FUN_00000870) rebuilds the block from a frame value and programs it via FUN_000007f4, which
+  bypasses the validator - so it looked like the way out. It is NOT: `0xF2` with the 0x1b selector and
+  value 7823, and then with value 16, both replied `0xF5` with payload `01 00 00 00` (i.e. 1, the
+  success/skip code) and left the block byte-identical. FUN_00000870 returns 1 WITHOUT writing when
+  `aiStack_278[2] == uVar5`, the aligned value already equal to the current block count.
+
+**Net effect: the ranges are frozen at `(385,385) (386,386) (387,8207)`, the validator requires a whole
+request inside ONE entry, and therefore NOTHING in the partition is writable.** The descriptor block is
+also not reachable by 0xEE/0xFD - measured: 0xDC refuses `(0x10, 1 unit)` and `(0x10, 1 block)`, so the
+"bootstrap = erase the descriptor block" route cannot run either. The only writer of that block is
+FUN_000007f4, driven by 0xF1/F2/F6, and it re-encodes the resident content.
+
+Do NOT run 0xF3 (ERASE_ALL_MCT -> FUN_00011b74 -> FUN_00012cd8(*0x40030070)): it erases the descriptor
+block with no validator, and FUN_00000354's flash read then returns NULL, so FUN_00000804's gate fails
+and the block can never be rebuilt. It is the one unrecoverable step.
+
+Route left: A21 - RIM's own tool drives the device as mass storage (PID 0x0007, IOCTL_STORAGE_*), which
+does not go through this validator at all.
+
 ### 7.4a The erase payload and the range validator, read from the decompile
 
 `FUN_000132c4(param_1, param_2, param_3, param_4)` is the 0xEE/0xFD/0xDC handler. **`param_2` is a
