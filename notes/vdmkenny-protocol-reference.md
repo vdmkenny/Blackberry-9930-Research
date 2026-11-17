@@ -1180,3 +1180,51 @@ the container/packaging date is 2012-05-08.
 Also useful: the module we corrupted is the phone's own **net_rim_cldc.cod, 72,492 B** —
 exactly the size appended in the 507 incident — and a pristine 7.0.0.585 copy of it is on
 disk at `recon/device-day/net_rim_cldc.cod`.
+
+### 2.27 The CFP sequence, and the host driver that implements it
+
+RIM's CFP is ONE logical command set in TWO wire encodings:
+
+    F-frame (COM/serial)  [u32 ~crc][u32 total][u16 seq][u16 cmd]   cmd = 0xF000|enum / 0xFF00|enum
+    RTAS (USB, stage-2)   [u16 total][u8 cmd][u8 seq][payload][u32 ~crc]
+                          the cmd byte IS the device loader tag
+
+Recovered from `Loader-2012.exe fcn.005d9b00` (VA 0x5d9b00) and `BBCFPCOM.dll`; the enum
+numbering is proven by the name-formatter `BBCFPCOM fcn.1002c1c0` switching on `cmd-0xFF00`
+(case 0xFF00 PING .. 0xFF0A WRITE_RAM_VERIFY). Full evidence: `research/cfp-sequence.md`.
+
+Ordered sequence: rate lead (F007, transport-only) -> setup (F009) -> program chunks (F004,
+repeated, chunk <= 0x100) -> verify (F00A) -> execute/complete (F005), with reply statuses
+0x80000000 ok / 0x80000007 block-done / 0x80000008 accepted / 0x8000000A CRC-or-RSA verify
+FAILURE, and a 10x sender retry.
+
+Command <-> device tag, with provenance:
+
+| CFP | device tag | status |
+|---|---|---|
+| CMD_PING F000 | 0xB0 -> 0xD0 | proven both sides |
+| CMD_EXIT F002 | 0xEF -> 0xC7 | proven both sides |
+| CMD_WRITE_RAM_VERIFY F00A | 0xDC -> 0xCC + CRC | proven both sides |
+| CMD_READ_METRICS F001 | 0xB1/B2/B4/D1/D2/D3/D8/D9/E1 (FUN_000021e8) | proven (numbers) |
+| flash dump | 0xE4/0xE5/0xE6/0xEB (validated-range read) | proven (E4/E5/E6) |
+| HIS / LAL | 0xDA / 0xB3 | proven |
+| CMD_WRITE_RAM F004 | 0xFD (stage -> 0x40071e00 -> flush 0x41100000) | device tag proven, host byte inferred |
+| CMD_WRITE_RAM_SETUP F009 | 0xF1/F2/F6 -> FUN_0001db2c (TLV descriptor) | device tag proven, host byte inferred |
+| CMD_DEVICE_NUKE F008 | 0xEE (begin/erase -> 0xDE) or a nuke tag | inferred |
+| CMD_EXECUTE_RAM F005 | 0xC0 flags 0x40 = COMPLETE/flush | host-verified (device decompile reads 0xC0 as reset/abort; host reading is primary) |
+| CMD_CHANGE_BPS F007 | none (transport rate-set) | proven |
+| CMD_PASSWORD F006, CMD_FRESHNESS_SEAL F003 | not located | open |
+
+**Implementation:** `tools/bb9900/flash.py` — speaks the RTAS encoding (the live-proven tier):
+
+- `descriptor_frame(ranges)` — data-tier frame `{magic 0x92be564a}{header}{TLV(type,{addr,size})...}{TLV 0x09 = crc32}`,
+  the host table that decides which addresses the erase/verify/program steps may touch.
+- `erase_payload` / `program_payload` / `verify_payload` / `complete_payload(0x40)`.
+- `FlashPlan(ranges, region).steps(image)` — the ordered command list; `frames()` returns the
+  wire frames; `run(session, plan, image, dry_run=True)` drives it over an `RTASSession`.
+- `dry_run=True` is the default; each step carries its own provenance note so a caller can see
+  which steps are host-verified and which are inferred pairings.
+
+Verified: the descriptor frame carries magic 0x92be564a and its TLVs; a 0x4000-byte region
+plans as setup -> erase -> 4x program -> complete -> verify -> exit, and the first frame parses
+as a stage-2 frame with tag 0xF1.
