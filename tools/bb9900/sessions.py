@@ -89,12 +89,22 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
             raise SessionError(f"skip_cycle=True but no loader at 0x8001 (pid={pid()})")
     else:
         d = find(PID_BOOTED_JVM)
-        if d is None:
-            raise SessionError(f"no 0x8004 device to cycle (pid={pid()})")
-        # --- the proven sequence, in order --------------------------------
-        dev = reboot_to_bootrom(d, None, settle=settle)   # -> 0x0001 bootrom window
-        bs = BootromSession(dev, log_path=log_path)
-        bs.handshake()                                    # setmode BootLoader + info block
+        at_bootrom = find(PID_BOOTROM_WAIT)
+        if d is not None:
+            # --- the proven sequence, in order ----------------------------
+            dev = reboot_to_bootrom(d, None, settle=settle)   # -> 0x0001 bootrom window
+            bs = BootromSession(dev, log_path=log_path)
+            bs.handshake()                                # setmode BootLoader + info block
+        elif at_bootrom is not None:
+            # Already in a bootrom window. reboot_to_bootrom arms PERSONA_RAMLOADER before its
+            # 0x03 reboot, and that is the persona this window serves - BootLoader gets a
+            # transitional (non-serving) reply.
+            dev = at_bootrom
+            bs = BootromSession(dev, log_path=log_path)
+            bs.handshake(persona=PERSONA_RAMLOADER)
+        else:
+            raise SessionError(
+                f"no 0x8004 to cycle and no 0x0001 bootrom window (pid={pid()})")
         if loader_image:
             bs.load(loader_image, base=base)              # stage-1 stream (0x0B/0x09/0x0D/04)
         bs.verify()                                       # the proven recipe verifies ...
@@ -151,14 +161,20 @@ class BootromSession(Session):
         self.seq += 1
         return r
 
-    def handshake(self) -> bytes:
-        """setmode(BootLoader) -> pwd-info -> startSend(magic) -> info(768B).
+    def handshake(self, persona: bytes = PERSONA_BOOTLOADER) -> bytes:
+        """setmode(persona) -> pwd-info -> startSend(magic) -> info(768B).
+
+        `persona` selects which name the bootrom is asked to arm. The bootrom answers a persona it
+        serves with type 0x09 and the name echoed, and any other with a transitional type 0x08
+        carrying zeros - so the persona is not interchangeable: a 0x0001 window opened by
+        reboot_to_bootrom serves PERSONA_RAMLOADER, while the plain bootrom window serves
+        PERSONA_BOOTLOADER.
 
         ONE attempt, no retry. Every frame consumes the enumeration's single control session, so a
         retry cannot succeed - the first frame spends the window and the rest are answered with
         nothing. A spent or dead window needs a re-enumeration (port_reset) before another attempt.
         """
-        self.t.write(EP_OUT, control_frame(0x07, PERSONA_BOOTLOADER), timeout=1500)
+        self.t.write(EP_OUT, control_frame(0x07, persona), timeout=1500)
         r = self._rd(2000)
         # A SERVING bootrom ECHOES the persona name at offset 8; a TRANSITIONAL window answers
         # type 0x08 with an all-zero payload in place of the echo and fails the next step.
@@ -166,13 +182,13 @@ class BootromSession(Session):
         #   transitional = 00001a0008000000000000000000000000000000000000000000
         # SERVING is identified by the PERSONA BEING ECHOED at offset 8 - that is the signal. The
         # type byte varies with state (01, 08 and 09 are observed), so it must NOT be the test.
-        if r and len(r) >= 5 and r[4] == 0x08:
+        serving = (r and len(r) >= 8 + len(persona) and r[8:8 + len(persona)] == persona)
+        if not serving and r and len(r) >= 5 and r[4] == 0x08 and r[8:16] == b"\x00" * 8:
             raise SessionError(
                 "bootrom returned a TRANSITIONAL (non-serving) reply: type 0x08 with an empty "
                 "payload. The control window is SPENT - one control session is granted per USB "
                 "enumeration. Re-enumerate (port_reset or replug) before another attempt.")
-        if not (r and len(r) >= 8 + len(PERSONA_BOOTLOADER)
-                and r[8:8 + len(PERSONA_BOOTLOADER)] == PERSONA_BOOTLOADER):
+        if not serving:
             raise SessionError(
                 f"setmode got no serving reply ({'timeout' if r is None else r[:12].hex()}). "
                 "One control session per USB enumeration: re-enumerate before another attempt. "
