@@ -934,3 +934,41 @@ descriptor -> error 0xCE) and FUN_0001daf8 (range check against a fixed region
 DAT_0001df30 + *DAT_0001df34). Open question: whether that fixed region confines
 programming to flash, i.e. whether a host descriptor naming RAM addresses would be
 accepted by the program path.
+
+### 2.20 The message frame is DERIVED, not guessed (proof chain)
+
+The wire layout is fixed by the code, and the gate frames prove it live:
+
+1. FUN_00018ecc (the poll) tests `*(u16 *)(buf + 2) == <received length>` where
+   buf = _DAT_00018fa0 (0x40101f34). Our gate frame `0000 1900 07ff 0000 ...` has
+   bytes 2..3 = 0x0019 = 25 = its own packet length, and the test passed (the engine
+   ran). So bytes 2..3 of the *host* frame are that field.
+2. The engine FUN_00018c00 then read the command at buf+4 and matched case 7 with
+   the persona at buf+8 — i.e. the host frame's bytes 4 and 8.
+3. Both can only be true if buf IS the raw received frame, byte for byte. Therefore
+   buf[0] is the host's byte 0, and the poll's `buf[0] == 2` test means the host
+   sets class 2 for a message and 0 for a control/engine frame.
+4. The server FUN_00010bcc reads cmd at `*DAT_000110c0 + 2` and seq at +3. That
+   slot (0x400302d8) is never written by any code in the image (the literal
+   0x400302d8 occurs exactly once, in the data word itself), so the stack fills it
+   at runtime with a pointer to the message object = frame + 2 = `{len u16}{cmd}{seq}`.
+   Hence cmd sits at wire +4 and seq at wire +5.
+
+So the message frame is `{02 00}{total u16}{cmd}{seq}{payload}{crc32}` with total =
+the whole packet length — every byte of it derived from the poll and the server.
+
+Server behaviour on receipt (FUN_00010bcc): waits for poll event 1 with cmd == 0xB0,
+then immediately replies FUN_00018fcc(0xD0, <seq from frame+5>, 4, DAT_000110c4) where
+DAT_000110c4 = 0x4003002c, and appends "D:" + 8 hex digits built from
+DAT_000110c8 = 0x0001000F. **No CRC or length validation of the incoming message.**
+
+Poll preconditions (also static): FUN_00019244(0x20) must be non-zero (else a fatal
+path), then FUN_00019244(1) must be non-zero (bit 0 of the status word *DAT_000193d0),
+else the poll returns 0 without ever looking at channel 2. That status word is read
+only (line 21530) and written by no code in the image — it is stack/hardware fed,
+like the RX buffer. FUN_00018b60 re-arms the RX buffer (channel 2, 0x4000) after each
+packet.
+
+Remaining unknown is therefore runtime state only — the port state at the instant a
+message arrives — not the frame. That is what the armed run tests: gate, then wait
+for the loader's own 0x13 ready frame, then the message-class hello.
