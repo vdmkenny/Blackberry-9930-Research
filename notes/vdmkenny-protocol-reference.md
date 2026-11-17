@@ -123,6 +123,14 @@ dir      = 0xF0 host, 0xFF device
   and stage-1 both dead; device drops off the bus on USB reset and boots
   the normal chain (0x8004/507). Loader vector table confirms linked base
   0x40000000 (entry = base+0; 0xD7D32D1F CRC-family value at vector 1).
+- Post-execute enumeration state: bulk pipes dead (all TX timeout);
+  vendor control requests ANSWER — 0xC0/0xA5 (wIndex 1) → 2 B `20 00`;
+  0xC0/0xA8 → 5 B `0b 00 01 01 02`; 0x40/0xAC (wValue 0xBFBF) → accepted
+  empty; 0xAB/0xAE stall. Same request family as the BB10 capture's
+  profile-A bootrom queries. Loader entry disassembly (capstone): fully
+  self-sufficient — sets svc mode, own stack (0x400304C0+0x2000), has a
+  load-address self-check (passes at 0x40000000), runs 9 init calls then
+  an idle loop. No register dependencies; a jump should run it.
 - startSend payload `7b092b96…` behaves as a fixed magic, not a BB10-style
   session nonce: a random nonce yields a 36-B info (vs 768 B with the
   magic) yet the full flow still runs to accepted execute. Fresh-nonce
