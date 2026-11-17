@@ -109,3 +109,31 @@ def format_report(m: dict) -> str:
         out.append(f"  {name:14s} {base:#010x}-{end:#010x}  unit {unit:#x}"
                    f"  -> blocks {to_frame_addr(base, bs or 1):#x}-{to_frame_addr(end, bs or 1):#x}")
     return "\n".join(out)
+
+# ---------------------------------------------------------------------------- image to flash
+# The host computes the mapping; the image does not carry it and the device table does not declare
+# it. RIM_CFP::SimpleShift is the translator: fwd(a) = a + shift, inv(a) = a - shift, with
+# shift = flash_partition_base - image_load_base. Per-image-type setters install it
+# (OSFileImage::SetMappings at 0x430910, OSExt 0x439b30, DSPOS 0x439b20, FS 0x43eaa0 family).
+# Frame ADDRESS = byte // block_size; LENGTH = bytes.
+IMAGE_LOAD_BASE = 0x40000000
+# Partition bases as block indices in the device's own table: OS Dynamic 0x181, FS Dynamic 0x200F.
+PARTITION_BASE = {"OS": 0x181, "FS": 0x200F}
+
+
+def shift_for(partition_block: int, unit: int = 0x10000,
+              image_base: int = IMAGE_LOAD_BASE) -> int:
+    """The SimpleShift constant for a partition: partition_base_byte - image_load_base."""
+    return ((partition_block * unit) - image_base) & 0xFFFFFFFF
+
+
+def image_to_flash(image_addr: int, partition_block: int, unit: int = 0x10000,
+                   image_base: int = IMAGE_LOAD_BASE) -> tuple:
+    """Map an image load address to (flash_byte, frame_address).
+
+    frame_address is a BLOCK index: the loader multiplies both the frame ADDRESS and the validator's
+    table bounds by unit = *0x40030054.
+    """
+    shift = shift_for(partition_block, unit, image_base)
+    byte = (image_addr + shift) & 0xFFFFFFFF
+    return byte, byte // unit
