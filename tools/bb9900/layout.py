@@ -193,4 +193,6 @@ def partition_image(records, partition_block: int, partition_end_block: int,
             placed += 1
         else:
             skipped += 1
+    # `skipped` counts records whose mapped address falls outside the partition. In the stock image
+    # that is 3 records, which map into the masked BootROM region and are never written.
     return bytes(buf), placed, skipped, zeroed
