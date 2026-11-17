@@ -779,6 +779,37 @@ Handler notes:
 - Also in the loop: FUN_000130f8 non-zero sends cmd 0x15 (alive), and if it returns 0xB it sends cmd
   0xD4 (error) instead; the poll returning 3 also sends 0x15 with payload 0x11.
 
+### 5.6a The dispatch tag space, from the disassembly
+
+FUN_00010bcc loads the command byte at 0x40010e60 and dispatches through THREE jump tables:
+
+    0x40010e60  ldrb r0, [r1, #2]                                  the command byte
+    0x40010e64  cmp  r0, #0xe1 ; beq 0x40010fbc ; bgt 0x40010f20
+    0x40010e70  cmp  r0, #0xc0 ; beq 0x40010f98 ; bgt 0x40010ed0
+    0x40010e7c  sub  r2, r0, #0xaf ; cmp r2, #0x11 ; addlo pc, pc, r2, lsl #2    0xAF..0xC0
+    0x40010ed0  sub  r2, r0, #0xd1 ; cmp r2, #0x10 ; addlo pc, pc, r2, lsl #2    0xD1..0xE1
+    0x40010f20  sub  r2, r0, #0xe4 ; cmp r2, #0x1a ; addlo pc, pc, r2, lsl #2    0xE4..0xFE
+
+The dispatchable set is exactly those three ranges, 62 tags. Every other byte falls through to the
+default handler at 0x40011008. The gaps 0xC1-0xD0 and 0xE2-0xE3 are therefore not loader commands,
+which matters because three of the host's own commands sit there: 0xC1 SETAUTHKEY, 0xE2 FIXMISC and
+0xE3 ADD_OS_EXTENDED belong to another tier.
+
+Shared case bodies, with the handler each calls:
+
+| target | handler | reached from |
+|---|---|---|
+| 0x40010f98 | FUN_000132c4 (the flash writer) | 0xC0 and several in the 0xE4 table |
+| 0x40010fa8 | FUN_00001ef4 | 0xE4, 0xE5, 0xE6, 0xEB |
+| 0x40010fbc | FUN_000021e8 | many across all three tables |
+| 0x40010fc8 | FUN_00003264 | 0xF0 and neighbours |
+| 0x40010fd4 | (not yet read) | 0xAF, 0xE9 |
+| 0x40010fec | (not yet read) | 0xF1 |
+| 0x40011008 | the default / unhandled path | any tag outside the ranges |
+
+The default handler at 0x40011008 is what a tag outside the ranges reaches, so sending 0xC1, 0xE2 or
+0xE3 to a loader session is not expected to do anything useful.
+
 ### 5.7 Handler semantics
 
 **FUN_000132c4** (tags 0xC0, 0xDC, 0xEE, 0xF3, 0xFD):
