@@ -372,6 +372,10 @@ Live results ✅: DIAG_VER silent on every bulk pair at 0x0001 and 0x0004 (bare 
 
 ## 10. Exploit surface
 
+Consolidated catalogue of every lead (current and historical, including the
+loader underflow window and the closed/negative results): **`notes/exploit-leads.md`**.
+The entries below are the original working notes; the catalogue is the index.
+
 - **E-A. COD put-parser overflow — proven (destructive).** Declared total (BE u32 @0x67) vs streamed accumulation: guard fires only after the chunk lands; a ~64-KB stream into a ~19-KB allocation corrupted the module store (Error 507). Control redirection unproven; heap layout unknown. Rides the same channel as legitimate installs.
 - **E-B. Alloc-cap refusal — proven (negative).** code_size > 0xFFFF → 0x6A (FUN_10079a10). Overflow staging must declare ≤ 0xFFFF.
 - **E-C. Signature empty-slot confusion — closed, not exploitable.** Positive-verification-only accept chain; 0xF5-empty trailers fail.
