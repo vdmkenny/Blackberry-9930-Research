@@ -1,0 +1,543 @@
+
+########## version-report fn 0x4ab350 ##########
+
+void FUN_004ab350(undefined4 param_1)
+
+{
+  char cVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  undefined4 ****ppppuVar4;
+  int iVar5;
+  byte *pbVar6;
+  undefined *puVar7;
+  uint uVar8;
+  int iVar9;
+  char *pcVar10;
+  undefined4 uVar11;
+  undefined4 uVar12;
+  char *pcVar13;
+  undefined1 local_2c [4];
+  undefined4 ***local_28 [4];
+  undefined4 local_18;
+  uint local_14;
+  uint local_10;
+  void *local_c;
+  undefined1 *puStack_8;
+  undefined4 local_4;
+  
+  local_4 = 0xffffffff;
+  puStack_8 = &LAB_008d3008;
+  local_c = ExceptionList;
+  local_10 = DAT_00df26fc ^ (uint)local_2c;
+  uVar2 = DAT_00df26fc ^ (uint)&stack0xffffffcc;
+  ExceptionList = &local_c;
+  pcVar13 = "Bootrom information as reported by %s";
+  uVar11 = 10;
+  pcVar10 = "ARMProgrammer";
+  uVar3 = FUN_00663110(".\\ARMProgrammer.cpp",0x41);
+  FUN_006668e0(uVar3,pcVar10,uVar11,pcVar13,param_1,uVar2);
+  uVar3 = FUN_0059d390();
+  pcVar13 = "Supported device check result: [A:%08x]";
+  uVar12 = 10;
+  pcVar10 = "ARMProgrammer";
+  uVar11 = FUN_00663110(".\\ARMProgrammer.cpp",0x43);
+  FUN_006668e0(uVar11,pcVar10,uVar12,pcVar13,uVar3);
+  local_14 = 0xf;
+  local_18 = 0;
+  local_28[0] = (undefined4 ***)((uint)local_28[0] & 0xffffff00);
+  local_4 = 0;
+  uVar3 = FUN_0059c5e0();
+  FUN_00690510(local_2c,uVar3);
+  uVar3 = FUN_0059c610();
+  pcVar13 = "Device string: \"%s\"";
+  uVar12 = 10;
+  pcVar10 = "ARMProgrammer";
+  uVar11 = FUN_00663110(".\\ARMProgrammer.cpp",0x48);
+  FUN_006668e0(uVar11,pcVar10,uVar12,pcVar13,uVar3);
+  cVar1 = FUN_0059c730();
+  puVar7 = &DAT_009b5394;
+  if (cVar1 == '\0') {
+    puVar7 = &DAT_0092e440;
+  }
+  ppppuVar4 = (undefined4 ****)local_28[0];
+  if (local_14 < 0x10) {
+    ppppuVar4 = local_28;
+  }
+  pcVar13 = "Bootrom Version: %s (%ssecure)";
+  uVar11 = 10;
+  pcVar10 = "ARMProgrammer";
+  uVar3 = FUN_00663110(".\\ARMProgrammer.cpp",0x4a);
+  FUN_006668e0(uVar3,pcVar10,uVar11,pcVar13,ppppuVar4,puVar7);
+  uVar3 = FUN_0059c640();
+  uVar3 = FUN_0059c6a0(uVar3);
+  uVar3 = FUN_0059c670(uVar3);
+  pcVar13 = "Bootrom Build Information: %s, %s (%s)";
+  uVar12 = 10;
+  pcVar10 = "ARMProgrammer";
+  uVar11 = FUN_00663110(".\\ARMProgrammer.cpp",0x4c);
+  FUN_006668e0(uVar11,pcVar10,uVar12,pcVar13,uVar3);
+  uVar3 = FUN_0059c5b0();
+  pcVar13 = "Metrics Version: 0x%x";
+  uVar12 = 10;
+  pcVar10 = "ARMProgrammer";
+  uVar11 = FUN_00663110(".\\ARMProgrammer.cpp",0x50);
+  FUN_006668e0(uVar11,pcVar10,uVar12,pcVar13,uVar3);
+  iVar9 = 0;
+  iVar5 = FUN_0059cc70(0,0);
+  if (0 < iVar5) {
+    do {
+      pbVar6 = (byte *)FUN_0059cce0(iVar9,0,0);
+      if (pbVar6 != (byte *)0x0) {
+        if (*pbVar6 == 0xff) {
+          if (iVar9 == 0) {
+            pcVar13 = "No HWV Entries";
+            uVar11 = 10;
+            pcVar10 = "ARMProgrammer";
+            uVar3 = FUN_00663110(".\\ARMProgrammer.cpp",0x59);
+            FUN_006668e0(uVar3,pcVar10,uVar11,pcVar13);
+          }
+          break;
+        }
+        uVar8 = (uint)pbVar6[1];
+        uVar2 = (uint)*pbVar6;
+        pcVar13 = "HWV Entry %d: %04d - %04d";
+        uVar11 = 10;
+        pcVar10 = "ARMProgrammer";
+        iVar5 = iVar9;
+        uVar3 = FUN_00663110(".\\ARMProgrammer.cpp",0x5d);
+        FUN_006668e0(uVar3,pcVar10,uVar11,pcVar13,iVar5,uVar2,uVar8);
+      }
+      iVar9 = iVar9 + 1;
+      iVar5 = FUN_0059cc70(0,0);
+    } while (iVar9 < iVar5);
+  }
+  if (local_14 < 0x10) {
+    ExceptionList = local_c;
+    __security_check_cookie(local_10 ^ (uint)local_2c);
+    return;
+  }
+                    /* WARNING: Subroutine does not return */
+  FUN_00797762(local_28[0]);
+}
+
+
+
+########## caller of version-fn 0x587110 ##########
+
+void FUN_00587110(undefined4 param_1,undefined4 param_2,undefined4 param_3,int param_4,int param_5,undefined4 param_6,undefined4 param_7)
+
+{
+  int in_ECX;
+  
+  *(undefined4 *)(in_ECX + 0xa4) = param_2;
+  *(undefined4 *)(in_ECX + 0xb0) = 1;
+  *(undefined4 *)(in_ECX + 0xa0) = param_1;
+  FUN_006e25b0(param_1,param_3,param_6,param_7);
+  *(undefined1 *)(in_ECX + 0xe8) = 0;
+  if ((param_4 == 0) || (param_5 == 0)) {
+    *(undefined1 *)(in_ECX + 0xe8) = 0;
+  }
+  else {
+    FUN_0059dff0(param_4,param_5);
+    *(undefined1 *)(in_ECX + 0xe8) = 1;
+  }
+  FUN_004ab350(&DAT_009385c0,in_ECX + 0xb4);
+  return;
+}
+
+
+
+########## caller of version-fn 0x5871a0 ##########
+
+undefined4 FUN_005871a0(void)
+
+{
+  char cVar1;
+  undefined4 uVar2;
+  int in_ECX;
+  
+  uVar2 = (**(code **)(**(int **)(in_ECX + 0x54) + 4))();
+  FUN_004ab350(&DAT_009385c4,uVar2);
+  uVar2 = (**(code **)(**(int **)(in_ECX + 0x54) + 0x18))();
+  cVar1 = FUN_005a0480();
+  if (cVar1 != '\0') {
+    cVar1 = FUN_005a0490();
+    if (cVar1 != '\0') {
+      FUN_006e2740(uVar2);
+    }
+  }
+  return 0;
+}
+
+
+
+########## caller of version-fn 0x58ab80 ##########
+
+undefined4 FUN_0058ab80(void)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  uVar1 = (**(code **)(**(int **)(in_ECX + 0x54) + 4))();
+  FUN_004ab350(&DAT_009385c4,uVar1);
+  return 0;
+}
+
+
+
+########## version-report fn 0x6e1eb0 ##########
+
+void FUN_006e1eb0(undefined4 param_1)
+
+{
+  char cVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  undefined4 ****ppppuVar4;
+  int iVar5;
+  byte *pbVar6;
+  undefined *puVar7;
+  uint uVar8;
+  int iVar9;
+  char *pcVar10;
+  undefined4 uVar11;
+  undefined4 uVar12;
+  char *pcVar13;
+  undefined1 local_2c [4];
+  undefined4 ***local_28 [4];
+  undefined4 local_18;
+  uint local_14;
+  uint local_10;
+  void *local_c;
+  undefined1 *puStack_8;
+  undefined4 local_4;
+  
+  local_4 = 0xffffffff;
+  puStack_8 = &LAB_008ffed8;
+  local_c = ExceptionList;
+  local_10 = DAT_00df26fc ^ (uint)local_2c;
+  uVar2 = DAT_00df26fc ^ (uint)&stack0xffffffcc;
+  ExceptionList = &local_c;
+  pcVar13 = "Bootrom information as reported by %s";
+  uVar11 = 1;
+  pcVar10 = "ARMBootrom";
+  uVar3 = FUN_00663110(".\\ARMModule.cpp",0x1fa);
+  FUN_006668e0(uVar3,pcVar10,uVar11,pcVar13,param_1,uVar2);
+  uVar3 = FUN_0059d390();
+  pcVar13 = "Supported device check result: [A:%08x]";
+  uVar12 = 1;
+  pcVar10 = "ARMBootrom";
+  uVar11 = FUN_00663110(".\\ARMModule.cpp",0x1fc);
+  FUN_006668e0(uVar11,pcVar10,uVar12,pcVar13,uVar3);
+  local_14 = 0xf;
+  local_18 = 0;
+  local_28[0] = (undefined4 ***)((uint)local_28[0] & 0xffffff00);
+  local_4 = 0;
+  uVar3 = FUN_0059c5e0();
+  FUN_00690510(local_2c,uVar3);
+  uVar3 = FUN_0059c610();
+  pcVar13 = "Device string: \"%s\"";
+  uVar12 = 1;
+  pcVar10 = "ARMBootrom";
+  uVar11 = FUN_00663110(".\\ARMModule.cpp",0x201);
+  FUN_006668e0(uVar11,pcVar10,uVar12,pcVar13,uVar3);
+  cVar1 = FUN_0059c730();
+  puVar7 = &DAT_009b5394;
+  if (cVar1 == '\0') {
+    puVar7 = &DAT_0092e440;
+  }
+  ppppuVar4 = (undefined4 ****)local_28[0];
+  if (local_14 < 0x10) {
+    ppppuVar4 = local_28;
+  }
+  pcVar13 = "Bootrom Version: %s (%ssecure)";
+  uVar11 = 1;
+  pcVar10 = "ARMBootrom";
+  uVar3 = FUN_00663110(".\\ARMModule.cpp",0x203);
+  FUN_006668e0(uVar3,pcVar10,uVar11,pcVar13,ppppuVar4,puVar7);
+  uVar3 = FUN_0059c640();
+  uVar3 = FUN_0059c6a0(uVar3);
+  uVar3 = FUN_0059c670(uVar3);
+  pcVar13 = "Bootrom Build Information: %s, %s (%s)";
+  uVar12 = 1;
+  pcVar10 = "ARMBootrom";
+  uVar11 = FUN_00663110(".\\ARMModule.cpp",0x205);
+  FUN_006668e0(uVar11,pcVar10,uVar12,pcVar13,uVar3);
+  uVar3 = FUN_0059c5b0();
+  pcVar13 = "Metrics Version: 0x%x";
+  uVar12 = 1;
+  pcVar10 = "ARMBootrom";
+  uVar11 = FUN_00663110(".\\ARMModule.cpp",0x209);
+  FUN_006668e0(uVar11,pcVar10,uVar12,pcVar13,uVar3);
+  iVar9 = 0;
+  iVar5 = FUN_0059cc70(0,0);
+  if (0 < iVar5) {
+    do {
+      pbVar6 = (byte *)FUN_0059cce0(iVar9,0,0);
+      if (pbVar6 != (byte *)0x0) {
+        if (*pbVar6 == 0xff) {
+          if (iVar9 == 0) {
+            pcVar13 = "No HWV Entries";
+            uVar11 = 1;
+            pcVar10 = "ARMBootrom";
+            uVar3 = FUN_00663110(".\\ARMModule.cpp",0x212);
+            FUN_006668e0(uVar3,pcVar10,uVar11,pcVar13);
+          }
+          break;
+        }
+        uVar8 = (uint)pbVar6[1];
+        uVar2 = (uint)*pbVar6;
+        pcVar13 = "HWV Entry %d: %04d - %04d";
+        uVar11 = 1;
+        pcVar10 = "ARMBootrom";
+        iVar5 = iVar9;
+        uVar3 = FUN_00663110(".\\ARMModule.cpp",0x216);
+        FUN_006668e0(uVar3,pcVar10,uVar11,pcVar13,iVar5,uVar2,uVar8);
+      }
+      iVar9 = iVar9 + 1;
+      iVar5 = FUN_0059cc70(0,0);
+    } while (iVar9 < iVar5);
+  }
+  if (local_14 < 0x10) {
+    ExceptionList = local_c;
+    __security_check_cookie(local_10 ^ (uint)local_2c);
+    return;
+  }
+                    /* WARNING: Subroutine does not return */
+  FUN_00797762(local_28[0]);
+}
+
+
+
+########## caller of version-fn 0x68bf70 ##########
+
+void FUN_0068bf70(undefined4 param_1)
+
+{
+  undefined4 *puVar1;
+  int *piVar2;
+  char cVar3;
+  uint uVar4;
+  undefined4 uVar5;
+  int iVar6;
+  undefined4 uVar7;
+  undefined4 ****ppppuVar8;
+  int *piVar9;
+  undefined1 *puVar10;
+  int *piVar11;
+  int in_ECX;
+  undefined4 *puVar12;
+  int iVar13;
+  undefined4 uVar14;
+  char *pcVar15;
+  char *pcVar16;
+  undefined4 uVar17;
+  undefined *puVar18;
+  undefined1 local_78 [4];
+  undefined4 *puStack_74;
+  undefined1 local_70 [4];
+  basic_string<char,std::char_traits<char>,std::allocator<char>_> local_6c [4];
+  undefined4 ***local_68 [4];
+  int local_58;
+  uint local_54;
+  char local_50 [64];
+  uint local_10;
+  void *local_c;
+  undefined1 *puStack_8;
+  undefined4 local_4;
+  
+  local_4 = 0xffffffff;
+  puStack_8 = &LAB_008f9018;
+  local_c = ExceptionList;
+  local_10 = DAT_00df26fc ^ (uint)local_78;
+  uVar4 = DAT_00df26fc ^ (uint)&stack0xffffff78;
+  ExceptionList = &local_c;
+  puVar18 = &DAT_009baa9c;
+  uVar17 = 0x14;
+  pcVar15 = "DeviceConfig";
+  uVar5 = FUN_00663110(".\\DeviceConfig.cpp",0x248);
+  FUN_006668e0(uVar5,pcVar15,uVar17,puVar18,param_1,uVar4);
+  if (*(int *)(in_ECX + 0xf8) != 0) {
+    FUN_006e1eb0("DeviceConfig",*(int *)(in_ECX + 0xf8));
+    FUN_006e1b50(*(undefined4 *)(in_ECX + 0xf8),local_78,local_70);
+  }
+  iVar13 = 0;
+  puVar12 = (undefined4 *)(in_ECX + 0x18);
+  do {
+    if ((*(char *)(in_ECX + 4 + iVar13) != '\0') && (iVar6 = FUN_0068ace0(), iVar6 != 0)) {
+      uVar5 = *puVar12;
+      pcVar16 = "%s = %u (0x%x)";
+      uVar14 = 0x14;
+      pcVar15 = "DeviceConfig";
+      uVar17 = uVar5;
+      uVar7 = FUN_00663110(".\\DeviceConfig.cpp",599);
+      FUN_006668e0(uVar7,pcVar15,uVar14,pcVar16,iVar6,uVar5,uVar17);
+    }
+    iVar13 = iVar13 + 1;
+    puVar12 = puVar12 + 1;
+  } while (iVar13 < 0x12);
+  local_54 = 0xf;
+  local_58 = 0;
+  local_68[0] = (undefined4 ***)((uint)local_68[0] & 0xffffff00);
+  uVar4 = 0;
+  local_4 = 0;
+  if (0 < (int)(*(int *)(in_ECX + 0xf0) - *(int *)(in_ECX + 0xec) & 0xfffffffcU)) {
+    do {
+      if ((uint)(*(int *)(in_ECX + 0xf0) - *(int *)(in_ECX + 0xec) >> 2) <= uVar4) {
+        FUN_0079914c();
+      }
+      __snprintf(local_50,0x40,"0x%04x",*(undefined4 *)(*(int *)(in_ECX + 0xec) + uVar4 * 4));
+      if (uVar4 != 0) {
+        std::basic_string<char,std::char_traits<char>,std::allocator<char>_>::append(local_6c,", ",2);
+      }
+      pcVar15 = local_50;
+      do {
+        cVar3 = *pcVar15;
+        pcVar15 = pcVar15 + 1;
+      } while (cVar3 != '\0');
+      std::basic_string<char,std::char_traits<char>,std::allocator<char>_>::append(local_6c,local_50,(int)pcVar15 - (int)(local_50 + 1));
+      uVar4 = uVar4 + 1;
+    } while ((int)uVar4 < *(int *)(in_ECX + 0xf0) - *(int *)(in_ECX + 0xec) >> 2);
+    if (local_58 != 0) goto LAB_0068c123;
+  }
+  FUN_0040d990("<none>",6);
+LAB_0068c123:
+  ppppuVar8 = (undefined4 ****)local_68[0];
+  if (local_54 < 0x10) {
+    ppppuVar8 = local_68;
+  }
+  pcVar16 = "Language Codes: %s";
+  uVar17 = 0x14;
+  pcVar15 = "DeviceConfig";
+  uVar5 = FUN_00663110(".\\DeviceConfig.cpp",0x269);
+  FUN_006668e0(uVar5,pcVar15,uVar17,pcVar16,ppppuVar8);
+  if (*(int *)(in_ECX + 0x60) != 0) {
+    (**(code **)(**(int **)(in_ECX + 0x60) + 0x34))();
+    iVar13 = *(int *)(in_ECX + 0x60);
+    if (*(uint *)(iVar13 + 0x7c) < 0x10) {
+      iVar6 = iVar13 + 0x68;
+    }
+    else {
+      iVar6 = *(int *)(iVar13 + 0x68);
+    }
+    uVar5 = (**(code **)(**(int **)(in_ECX + 0x60) + 8))(iVar6,*(undefined4 *)(iVar13 + 0x60));
+    pcVar16 = "OS: %s (%s [%d])";
+    uVar7 = 0x14;
+    pcVar15 = "DeviceConfig";
+    uVar17 = FUN_00663110(".\\DeviceConfig.cpp",0x26f);
+    FUN_006668e0(uVar17,pcVar15,uVar7,pcVar16,uVar5);
+  }
+  piVar9 = (int *)FUN_0068b570();
+  if (piVar9 != (int *)0x0) {
+    (**(code **)(*piVar9 + 0x34))();
+  }
+  puVar12 = (undefined4 *)**(undefined4 **)(in_ECX + 0xb4);
+  piVar9 = *(int **)(in_ECX + 0xa0);
+  while( true ) {
+    puVar1 = *(undefined4 **)(in_ECX + 0xb4);
+    if ((piVar9 == (int *)0x0) || (piVar9 != *(int **)(in_ECX + 0xa0))) {
+      FUN_0079914c();
+    }
+    if (puVar12 == puVar1) break;
+    if (piVar9 == (int *)0x0) {
+      FUN_0079914c();
+      iVar13 = 0;
+    }
+    else {
+      iVar13 = *piVar9;
+    }
+    if (puVar12 == *(undefined4 **)(iVar13 + 0x14)) {
+      FUN_0079914c();
+    }
+    piVar2 = (int *)puVar12[2];
+    uVar5 = (**(code **)(*piVar2 + 0x34))(0);
+    uVar5 = (**(code **)(*piVar2 + 8))(uVar5);
+    pcVar16 = "ModuleGroup: %s (%s)";
+    uVar7 = 0x14;
+    pcVar15 = "DeviceConfig";
+    uVar17 = FUN_00663110(".\\DeviceConfig.cpp",0x27c);
+    FUN_006668e0(uVar17,pcVar15,uVar7,pcVar16,uVar5);
+    if (piVar9 == (int *)0x0) {
+      FUN_0079914c();
+      iVar13 = 0;
+    }
+    else {
+      iVar13 = *piVar9;
+    }
+    if (puVar12 == *(undefined4 **)(iVar13 + 0x14)) {
+      FUN_0079914c();
+    }
+    puVar12 = (undefined4 *)*puVar12;
+  }
+  puVar12 = (undefined4 *)**(undefined4 **)(in_ECX + 0x7c);
+  piVar9 = *(int **)(in_ECX + 0x68);
+  while( true ) {
+    puVar1 = *(undefined4 **)(in_ECX + 0x7c);
+    puStack_74 = puVar12;
+    if ((piVar9 == (int *)0x0) || (piVar9 != *(int **)(in_ECX + 0x68))) {
+      FUN_0079914c();
+    }
+    if (puVar12 == puVar1) break;
+    if (piVar9 == (int *)0x0) {
+      FUN_0079914c();
+      iVar13 = 0;
+    }
+    else {
+      iVar13 = *piVar9;
+    }
+    if (puVar12 == *(undefined4 **)(iVar13 + 0x14)) {
+      FUN_0079914c();
+    }
+    piVar2 = (int *)puVar12[2];
+    cVar3 = (**(code **)(*piVar2 + 0x24))();
+    if (cVar3 == '\0') {
+      cVar3 = (**(code **)(*piVar2 + 0x54))();
+      if (cVar3 == '\0') {
+        puVar10 = &DAT_009b5394;
+      }
+      else {
+        puVar10 = (undefined1 *)(**(code **)(*piVar2 + 0x58))();
+      }
+      cVar3 = (**(code **)(*piVar2 + 0x54))();
+      puVar18 = &DAT_009352e8;
+      if (cVar3 == '\0') {
+        puVar18 = &DAT_009b5394;
+      }
+      if ((uint)piVar2[0x1f] < 0x10) {
+        piVar11 = piVar2 + 0x1a;
+      }
+      else {
+        piVar11 = (int *)piVar2[0x1a];
+      }
+      uVar5 = (**(code **)(*piVar2 + 8))(piVar11,puVar18,puVar10);
+      pcVar16 = "Module: %s (%s)%s%s";
+      uVar7 = 0x14;
+      pcVar15 = "DeviceConfig";
+      uVar17 = FUN_00663110(".\\DeviceConfig.cpp",0x288);
+      FUN_006668e0(uVar17,pcVar15,uVar7,pcVar16,uVar5);
+      puVar12 = puStack_74;
+    }
+    if (piVar9 == (int *)0x0) {
+      FUN_0079914c();
+      iVar13 = 0;
+    }
+    else {
+      iVar13 = *piVar9;
+    }
+    if (puVar12 == *(undefined4 **)(iVar13 + 0x14)) {
+      FUN_0079914c();
+    }
+    puVar12 = (undefined4 *)*puVar12;
+  }
+  if (local_54 < 0x10) {
+    ExceptionList = local_c;
+    __security_check_cookie(local_10 ^ (uint)local_78);
+    return;
+  }
+                    /* WARNING: Subroutine does not return */
+  FUN_00797762(local_68[0]);
+}
+
+
