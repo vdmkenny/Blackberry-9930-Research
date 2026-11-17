@@ -523,7 +523,8 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
     if rep["verdict"] == "fail":
         raise ValueError("SFI failed verification: " + "; ".join(rep["errors"]))
     recs = sfi_records(path)
-    img, placed, skipped = _layout.partition_image(recs, partition_block, partition_end_block, unit)
+    img, placed, skipped, zeroed = _layout.partition_image(recs, partition_block,
+                                                            partition_end_block, unit)
     if descriptor_table is not None:
         from . import mct as _mct
         pairs = _mct.ranges(_mct.parse(descriptor_table))
@@ -531,7 +532,8 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
     else:
         ranges = [(partition_block, (partition_end_block - partition_block) * unit)]
     plan = FlashPlan(ranges, region=(partition_block, len(img)), chunk=chunk)
-    return plan, rep, {"placed": placed, "skipped": skipped, "image_size": len(img)}
+    return plan, rep, {"placed": placed, "zeroed": zeroed, "skipped": skipped,
+                       "image_size": len(img)}
 
 
 def run(session, plan: FlashPlan, image: bytes = b"", dry_run: bool = True, verbose: bool = True):

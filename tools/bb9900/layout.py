@@ -160,7 +160,7 @@ def records_to_flash(records, partition_block: int, unit: int = 0x10000,
     return out
 
 def partition_image(records, partition_block: int, partition_end_block: int,
-                    unit: int = 0x10000, fill: int = 0xFF) -> bytes:
+                    unit: int = 0x10000, fill: int = 0xFF) -> tuple:
     """A byte image of a flash partition, with each record's payload at its mapped offset.
 
     The SFI is a sparse memory image, so the records do not tile the partition. The gaps are filled
@@ -171,19 +171,26 @@ def partition_image(records, partition_block: int, partition_end_block: int,
     base = partition_block * unit
     size = (partition_end_block - partition_block) * unit
     buf = bytearray([fill]) * size
-    placed = skipped = 0
+    placed = zeroed = skipped = 0
     for r in records:
         fb, _fa = image_to_flash(r.dest, partition_block, unit)
         off = fb - base
         payload = r.payload
+        # A record with bit 0 of its flags set is a ZERO-FILL: it carries no payload and its
+        # destination range is zeroed. The stock image has 1,401 of these out of 5,092, and their
+        # spans are legitimate up to 0x2000000. Writing `fill` there would leave 0xFF where the
+        # image specifies 0x00.
         if payload is None:
-            # The stock image has 1,401 of these out of 5,092: page-sized records carrying flags
-            # but no payload. Their content is supplied at boot, not from the image.
-            skipped += 1
+            n = r.length
+            if 0 <= off and off + n <= size:
+                buf[off:off + n] = b"\x00" * n
+                zeroed += 1
+            else:
+                skipped += 1
             continue
         if 0 <= off and off + len(payload) <= size:
             buf[off:off + len(payload)] = payload
             placed += 1
         else:
             skipped += 1
-    return bytes(buf), placed, skipped
+    return bytes(buf), placed, skipped, zeroed
