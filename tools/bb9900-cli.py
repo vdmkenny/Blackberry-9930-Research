@@ -74,6 +74,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from bb9900.rtas import (DIR_HOST, reply_tag, reply_payload, request_frame)
 from bb9900 import flash, mct, regions, sfi, store
+from bb9900 import sessions
 from bb9900.crc import crc32
 
 EXIT_OK = 0
@@ -291,6 +292,24 @@ def cmd_sfi(args):
             json.dump(rep, f, indent=1)
         print(f"  report -> {args.json}")
     return EXIT_VERIFY if rep["verdict"] == "fail" else EXIT_OK
+
+
+def cmd_capture(args):
+    """Reset to a fresh bootrom window and read the 768-B info block (READ-ONLY)."""
+    info, dev = sessions.capture_info_block(reset=not args.no_reset, log_path=args.log)
+    print(f"captured {len(info)} B from pid={dev.idProduct:#06x} (bus {dev.bus} addr {dev.address})")
+    if args.out:
+        open(args.out, "wb").write(info)
+        print(f"  info block -> {args.out}")
+    try:
+        m = mct.parse(info[0xF4:])
+        print(mct.format_report(m))
+        idx, src = mct.block_index(m)
+        print(f"  self-block index {idx if idx is None else hex(idx)} | "
+              f"address {mct.block_address(m):#x}")
+    except Exception as ex:
+        print(f"  MCT at 0xF4: {type(ex).__name__}: {str(ex)[:90]}")
+    return EXIT_OK
 
 
 def cmd_mct(args):
@@ -923,6 +942,11 @@ def main():
                    help="model/OS-line field the image must carry, e.g. 0x07001204 for the 9900")
     p.add_argument("--json", metavar="FILE", help="write the report as JSON")
 
+    p = sub.add_parser("capture", help="reset to a fresh bootrom window and read the 768-B info block (READ-ONLY)")
+    p.add_argument("--out", metavar="FILE", help="write the info block to FILE")
+    p.add_argument("--log", default="traffic.log", help="traffic log path")
+    p.add_argument("--no-reset", action="store_true", help="use the current window instead of resetting")
+
     p = sub.add_parser("mct", help="decode an MCT / flash-descriptor block (READ, static)")
     p.add_argument("image", help="file holding the MCT, or a device dump containing it")
     p.add_argument("--offset", type=lambda x: int(x, 0), default=0,
@@ -1051,6 +1075,7 @@ def main():
     table = {
         "status": cmd_status, "sfi": cmd_sfi, "store": cmd_store, "regions": cmd_regions,
         "mct": cmd_mct,
+        "capture": cmd_capture,
         "repair-mct": cmd_repair_mct,
         "plan": cmd_plan, "probe": cmd_probe, "read": cmd_read, "checksum": cmd_checksum,
         "descriptor": cmd_descriptor, "erase": cmd_erase, "program": cmd_program,

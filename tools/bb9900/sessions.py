@@ -113,6 +113,25 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
     return dev, ls, rs
 
 
+def capture_info_block(dev=None, reset: bool = True, log_path: str = "traffic.log",
+                       timeout: float = 30.0):
+    """Get a fresh bootrom control session and read the 768-B info block.
+
+    One control session per USB enumeration, so a spent window needs a re-enumeration.
+    port_reset() reboots the device into a fresh 0x0001 window in about a second; reset=False uses
+    the current window. Returns (info_bytes, device). The block carries the MCT at offset 0xF4.
+    """
+    dev = dev or find(PID_BOOTROM_WAIT)
+    if dev is None:
+        raise SessionError(f"device not at 0x0001 (pid={pid()})")
+    if reset:
+        port_reset(dev)
+        dev = wait_pid(PID_BOOTROM_WAIT, timeout=timeout, poll=0.05)
+        if dev is None:
+            raise SessionError("no 0x0001 window after reset")
+    return BootromSession(dev, log_path=log_path).handshake(), dev
+
+
 class BootromSession(Session):
     """Bootrom stage-1 data phase."""
 
