@@ -278,6 +278,35 @@ def descriptor_frame(ranges, tlv_type: int = 0x1C, gate_set: bool = False) -> by
     return frame
 
 
+def descriptor_frame_from_table(table: bytes, gate: bool = True) -> bytes:
+    """Build a 0xF1 descriptor frame that CARRIES A WHOLE TABLE, not just a gate set.
+
+    `table` is an MCT block (tools/bb9900/mct.py). Its chunks are re-emitted verbatim as TLVs in
+    order, then - when `gate` - the three types the install gate requires (0x1b, 0x24, 0x1c) are
+    appended over the table's own span. This matters: an accepted 0xF1 makes the loader program
+    what this frame describes, so a frame carrying only the gate types REPLACES the table's real
+    region chunks with the minimal gate set and leaves the flash described wrongly.
+
+    Layout matches the host builder: {magic}{header 0x0001001A}{TLVs}{09 08 00 00 <crc>}{FF FF FF FF}.
+    """
+    from . import mct as _mct
+    m = _mct.parse(table)
+    body = b""
+    for c in m["chunks"]:
+        if c["type"] in (0x09,):          # CRC is rebuilt
+            continue
+        body += tlv(c["type"], table[c["offset"] + 4:c["offset"] + c["len"]])
+    if gate:
+        pairs = _mct.ranges(m)
+        if pairs:
+            lo = min(a for a, _ in pairs)
+            hi = max(b for _, b in pairs)
+            for t in (0x1B, 0x24, 0x1C):
+                body += tlv(t, struct.pack("<II", lo, hi))
+    pre = struct.pack("<II", DATA_MAGIC, DESCRIPTOR_HEADER) + body
+    return pre + tlv(TLV_CRC, struct.pack("<I", crc32_reflected(pre))) + b"\xff" * 4
+
+
 def erase_payload(addr: int, size: int) -> bytes:
     """0xEE SHORT form {addr u32, size u32}.
 
