@@ -1,7 +1,7 @@
-# vdmkenny session 1 — RAM-loader host protocol (CFP-class, USB)
+# vdmkenny session 1 - RAM-loader host protocol (CFP-class, USB)
 
 Derived statically from `loader-9900-2012.bin` (SHA d86593b3…, byte-identical
-frraming code in `loader-9930-2012.bin`). No device has validated this yet —
+frraming code in `loader-9930-2012.bin`). No device has validated this yet -
 field notes for the first device session. Continuation of Hermes 2026-11-04.
 
 ## Frame format (both directions)

@@ -1,9 +1,9 @@
-# Session 11 — BBOS update protocol = HTTP CGI, and the CFP firmware format
+# Session 11 - BBOS update protocol = HTTP CGI, and the CFP firmware format
 
 Date: 2026-10-04
 
 Reversing `RIMDeviceManager.exe` (Ghidra) revealed how RIM actually updates /
-flashes a BBOS 7 device — and it is **not** the BootROM channel0 protocol.
+flashes a BBOS 7 device - and it is **not** the BootROM channel0 protocol.
 
 ---
 
@@ -37,7 +37,7 @@ RimTabletResponse/
 | Flash | `update.cgi` | `UpdateEnd` | commit / verify |
 
 Password prompt UI: `Please enter the password for your device (%d/%d).` and
-`Please enter your device password (%1!d!/%2!d!).` — matches the PlaidCTF
+`Please enter your device password (%1!d!/%2!d!).` - matches the PlaidCTF
 password path (session02).
 
 `DeviceIPControlChannel` is reached via `RIMDeviceManager` → `RIMDesktopChannel`
@@ -47,7 +47,7 @@ Channel (the "Tunnel Manager"/"NCM Driver" pair seen in the host software list).
 The tunnel is **proprietary**: `RIMDeviceManager.exe` contains `SRPClient`
 (`SRPClient::Connect: Host "%s" @ [%d.%d.%d.%d]`) and `Patriot tunnel: %d` /
 `Patriot PRG Name: %s`. The device provides an IP path (the "Patriot tunnel")
-that the host-side SRP/HTTP client dials — **no standard USB-NIC (RNDIS/NCM)
+that the host-side SRP/HTTP client dials - **no standard USB-NIC (RNDIS/NCM)
 interface appears on Linux**, so carrying `update.cgi` from Linux means
 reimplementing the Patriot tunnel (or reversing `RimUsb.sys`).
 
@@ -104,7 +104,7 @@ kernel" signature boundary named in the 2014 advisory.
 `FUN_004c9e10` reads `HKLM\Software\Research In Motion\AppLoader\Path` and
 resolves **`rimprogram.dll`** (and `Loader.exe`). `rimprogram.dll` is RIM's
 low-level flash programmer (host side), driven by the AppLoader. It is **not**
-in the OS-installer's `AppLoader/` folder here — it ships with the BlackBerry
+in the OS-installer's `AppLoader/` folder here - it ships with the BlackBerry
 Desktop Software / device manager stack. The `RIM_CFP` code above is the
 format/partition layer used to build the images `rimprogram.dll` writes.
 
@@ -113,7 +113,7 @@ format/partition layer used to build the images `rimprogram.dll` writes.
 `MCT_BOOT0_MMC`, `MCT_BOOT1_MMC`, `MCT_BOOTROM_{START,RESERVED,SEC_NAND,NAND}`,
 `MCT_EFS_APPS_PARTITION`, `MCT_EFS_MODEM_PARTITION`, `MCT_OS_NV_NAND`,
 `MCT_FS_{FIXED,DYNAMIC}[_NAND]`, `MCT_INSTALLER`, `MCT_PASSWORD`,
-`MCT_HWV_{NAND,ENTRY}`, `MCT_CAL_{BACKUP,WORKING}`, … — boot code lives in
+`MCT_HWV_{NAND,ENTRY}`, `MCT_CAL_{BACKUP,WORKING}`, … - boot code lives in
 `MCT_BOOT0_MMC`/`BOOT1_MMC`.
 
 ## 4b. CFP signature record format + verifier (the wall)
@@ -134,7 +134,7 @@ SHA-512) and calls the ECDSA verify helper; there are status strings
 `... signature: Valid! / Invalid! / Not signed. / Not supported by build.`
 `SignedFileImage` owns the public keys.
 
-**This matches `bblink.dummy_sig()` exactly** — it already seeds `0xD7C82D1F`,
+**This matches `bblink.dummy_sig()` exactly** - it already seeds `0xD7C82D1F`,
 `0xC6B71C0E`, `0xB5A60BFD` at their record offsets. So the host-side byte
 layout is known; the wall is the RSA/ECDSA verification itself (and whatever
 the *device* enforces at boot).
@@ -155,14 +155,14 @@ signature-table region.
 - `FUN_004a7990`: if **not forced** (`arg2==0`) and `FUN_004a7360` says "not
   signed", it **skips verification** and falls through (`goto default`).
 - Top-level CFP gates `FUN_004a2620` / `FUN_004a5240` call
-  `FUN_004a7990(this, 4, 1)` — forced, and **type 4** is a fallback chain:
+  `FUN_004a7990(this, 4, 1)` - forced, and **type 4** is a fallback chain:
   verify EC521-SHA512; if it yields `0x1b`, try EC521-SHA256; if that yields
   `0x1b`, try RSA.
 
 So the scheme is "one of RSA / EC521-SHA256 / EC521-SHA512 must verify", with a
 "not signed" (all-`0xFF`) escape path that skips the check entirely unless the
 caller forces it. This is exactly the kind of logic where the 2014 "load a
-modified kernel" weakness would sit — worth a focused audit against the device's
+modified kernel" weakness would sit - worth a focused audit against the device's
 own boot-time check.
 
 ## 4c. `rim0x05001204.sfi` component inventory (parser output)
@@ -192,22 +192,22 @@ covered by the CFP signature records.
 - The 2014 "load a modified kernel" weakness should live in this path:
   `SignedFileImage` verification / the CFP code-signature table, or the
   `update.cgi` UpdateStart/Send/End handling.
-- The `.sfi` we already have is a CFP/RamImage — so we can parse/emit CFP and
+- The `.sfi` we already have is a CFP/RamImage - so we can parse/emit CFP and
   compare the signature table against what the device/`rimprogram` enforces.
 
 ## 6. Concrete next steps
 
 1. **Parse the CFP `.sfi`** using the recovered layout (header magics
    `D7A8/D7B0/D7CC/D7C82D1F`, signature records "RIMOS-ECC-SHA512",
-   `Code signature table`) — build a CFP reader and dump the signature table.
+   `Code signature table`) - build a CFP reader and dump the signature table.
 2. **Recover `rimprogram.dll`** (BlackBerry Desktop Software / AppLoader
    package) and reverse the actual flash-write + verify sequence.
 3. **Reach the HTTP server**: determine how the Desktop Channel tunnel is
-   framed over USB (vendor iface `ff/01/ff`, EPs `81/01`,`82/02`) — mirror the
-   `barry` tunnel implementation — so `login.cgi`/`update.cgi` can be driven
+   framed over USB (vendor iface `ff/01/ff`, EPs `81/01`,`82/02`) - mirror the
+   `barry` tunnel implementation - so `login.cgi`/`update.cgi` can be driven
    from Linux.
 4. Cross-check the CFP signature check vs the 2014 advisory ("modified kernel"
-   allowed) — find the exact weakening.
+   allowed) - find the exact weakening.
 
 ## 7. Artifacts
 

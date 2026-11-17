@@ -1,4 +1,4 @@
-# Session 20 — `.sfi` component map + libpng 1.2.44 function map
+# Session 20 - `.sfi` component map + libpng 1.2.44 function map
 
 Date: 2026-10-04
 This unblocks accurate static analysis of the app/library native code.
@@ -27,12 +27,12 @@ base, ADR/literal refs resolve.
 
 ## 2. Code vs data
 
-- `0x000000`–`0x4C0000`: boot/OSBL + native OS/JVM — **ARM**.
-- `0x24F10FA`+: app/library component — **Thumb‑2** (dominated by
+- `0x000000`-`0x4C0000`: boot/OSBL + native OS/JVM - **ARM**.
+- `0x24F10FA`+: app/library component - **Thumb‑2** (dominated by
   `push {r4-r7,lr}` = `F0 B5`).
 - Most of the 78 MB is the app component(s) plus compressed/flash data; large
-  Thumb‑2 ranges: `0x0B80000`–`0x2000000`, `0x24C0000`–`0x3500000`,
-  `0x3A00000`–`0x3B80000`, `0x3F80000`–`0x45C0000`, `0x4640000`–`0x4A80000`.
+  Thumb‑2 ranges: `0x0B80000`-`0x2000000`, `0x24C0000`-`0x3500000`,
+  `0x3A00000`-`0x3B80000`, `0x3F80000`-`0x45C0000`, `0x4640000`-`0x4A80000`.
 - `FASTJPEG` (`0x3D0000`) is ARM (session‑19 audit stands).
 
 ## 3. Ghidra workflow for Thumb components
@@ -73,12 +73,12 @@ Chunk tags are compared as 32-bit big-endian constants, e.g.
 
 ## 5. CVE candidates for libpng 1.2.44 (shipped 2010-06-26)
 
-- **CVE-2011-2690** — `png_do_expand`/`png_rgb_to_gray` overflow (fixed 1.2.45).
-- **CVE-2011-2692** — `png_handle_sBIT` OOB.
-- **CVE-2011-3026** — integer overflow -> heap overflow in
+- **CVE-2011-2690** - `png_do_expand`/`png_rgb_to_gray` overflow (fixed 1.2.45).
+- **CVE-2011-2692** - `png_handle_sBIT` OOB.
+- **CVE-2011-3026** - integer overflow -> heap overflow in
   `png_inflate`/`png_decompress_chunk` (fixed 1.2.46).
-- **CVE-2011-3048** — buffer overflow (`png_set_PLTE`).
-- **CVE-2013-6954** — OOB read in `png_do_expand_palette` (fixed 1.2.50).
+- **CVE-2011-3048** - buffer overflow (`png_set_PLTE`).
+- **CVE-2013-6954** - OOB read in `png_do_expand_palette` (fixed 1.2.50).
 
 The most promising for code exec is CVE-2011-3026 (heap overflow) or
 CVE-2011-2690 (transform overflow). `FUN_496FEE02` and `FUN_496FE532` are the
@@ -115,7 +115,7 @@ and is non-fatal anyway.
 
 This matches the class of libpng integer-overflow fixes (CVE-2011-2690 /
 2011-3328 family). **Next:** verify `png_read_start_row` /
-`png_calculate_rowbytes` (`FUN_496F7C08` region) — if it lacks the
+`png_calculate_rowbytes` (`FUN_496F7C08` region) - if it lacks the
 `rowbytes/pixel_depth == width` overflow check, this is a clean heap
 overflow primitive.
 
@@ -142,7 +142,7 @@ controllable overflow. Dead end.
 | version | fix | reachable from crafted PNG? |
 |---------|-----|------------------------------|
 | 1.2.45beta01 | uninit read in `png_format_buffer` (CVE-2004-0421 related) | info-leak |
-| 1.2.45beta02 | integer overflow in `png_set_rgb_to_gray()` (CVE-2011-2690) | **no** — coefficients are app-supplied, not file |
+| 1.2.45beta02 | integer overflow in `png_set_rgb_to_gray()` (CVE-2011-2690) | **no** - coefficients are app-supplied, not file |
 | 1.2.45beta03 | sCAL too short | DoS |
 | 1.2.47rc01 | **CVE-2011-3026 buffer overrun** (iCCP-path `png_decompress_chunk` integer overflow) | **yes** |
 | 1.2.48beta01 | `png_handle_hIST` odd length; `png_inflate` int cast; `png_handle_sCAL` off-by-one OOB read | OOB read |
@@ -167,7 +167,7 @@ if (prefix_size >= (~(png_size_t)0) - 1 ||
 **Trigger requirement:** `expanded_size` (true inflate output) must be
 ≈ 2^32 − prefix_size, i.e. a **~4 GB zip-bomb** decompression (the first
 pass streams/discards through the ~8 KB `zbuf`, so RAM is fine; CPU/time is
-the cost — seconds to a minute on the 1.2 GHz MSM8655). Overflow length and
+the cost - seconds to a minute on the 1.2 GHz MSM8655). Overflow length and
 content are attacker-controlled (`prefix_size` profile-name bytes copied from
 `chunkdata`). RIM's `FUN_496FEE02` matches this vulnerable
 `png_decompress_chunk`/`png_inflate` shape exactly.

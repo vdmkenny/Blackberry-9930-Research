@@ -4,7 +4,7 @@ Hardware and protocol reference for the BlackBerry Bold **9900** (and its near-i
 sibling): the USB tiers the device exposes, the framings, the flash path, the OS image, the host
 tooling, and what is not yet established. Topics run general to specific, device to operation.
 
-**Status legend** — live-verified · decompile-verified · OSS-verified · open
+**Status legend** - live-verified · decompile-verified · OSS-verified · open
 
 ## Contents
 1. The device
@@ -46,9 +46,9 @@ RimUsb.sys, GRSNVLibCOM.dll, RIMRadioDriver.dll, loader images); device OSBL (in
 |---|---|---|---|
 | 0x0001 | BootROM wait | 2 bulk pairs {0x01/0x81, 0x02/0x82}, class FF/01/FF, maxpacket 64 | raw control tier on 0x02/0x82 |
 | 0x0004 | No-battery applet (bootrom firmware) | 2 bulk pairs + interface 1 MSC (08/06/50, EP 0x03/0x83) | persistent; control-tier serving not observed |
-| 0x100E | OSBL loader-wait | — | transient (~seconds); never observed sustained |
-| 0x8004 | JVM / 507 recovery | 4 bulk pairs 0x01–0x04/0x81–0x84 (maxpacket 512) + interface 1 MSC | SB channel world; raw control frames also accepted on EP 0x02 |
-| 0x8008/A/B | Flash modes | — | never entered |
+| 0x100E | OSBL loader-wait | - | transient (~seconds); never observed sustained |
+| 0x8004 | JVM / 507 recovery | 4 bulk pairs 0x01-0x04/0x81-0x84 (maxpacket 512) + interface 1 MSC | SB channel world; raw control frames also accepted on EP 0x02 |
+| 0x8008/A/B | Flash modes | - | never entered |
 
 ### 1.2 State transitions and windows
 
@@ -58,7 +58,7 @@ RimUsb.sys, GRSNVLibCOM.dll, RIMRadioDriver.dll, loader images); device OSBL (in
   SetMode arming yields a transitional 0x0001 (~9.5 s) that does not serve.
 - ctl(0x03) at 0x8004 on EP 0x02 is the working reboot command (`04` reply). EP 0x01 rejects writes
   at 0x8004.
-- Battery-boot: 0x0001 window at t+2.8–3.3 s serves control (poll ≤0.1 s).
+- Battery-boot: 0x0001 window at t+2.8-3.3 s serves control (poll ≤0.1 s).
 - 0x72 CLOSE_AND_RESET over JL: ack `64000200`, no reboot. Not a cycle mechanism.
 - **At a fresh bootrom window SetMode(mode=0xFF) precedes every other frame.** A probe sent first with
   a stale mode byte is silently discarded, so a live window reads as dead.
@@ -81,7 +81,7 @@ SERVING       << 00001a0009ff00 52494d2d426f6f744c6f61646572 00010200   persona 
 TRANSITIONAL  << 00001a0008000000000000000000000000000000000000000000   type 08 + payload ALL ZEROS
 ```
 
-- A serving window is identified by the **persona echoed at offset 8** — that is the test.
+- A serving window is identified by the **persona echoed at offset 8** - that is the test.
 - The type byte varies with state (01, 08 and 09 all observed) and is **not** the test.
 - A spent window can still answer the persona frame correctly and then go silent on the next step; a
   correct echo does not by itself mean the window can serve the rest.
@@ -121,19 +121,19 @@ The three loader-side framings (stage field) are in §5.1; the CRC is standard C
 
 - One control session per USB enumeration (§1.3); one JL session per boot (§6). A failed or too-early
   select still burns the JL session; USB `d.reset()` frees the slot on the same boot.
-- One device-touching script at a time — two scripts competing for the JL channel starve each other
+- One device-touching script at a time - two scripts competing for the JL channel starve each other
   and burn the boot's single session.
 - The loader's bulk pipe accepts a full sequence (gate, hello, descriptor, several range commands) in
   one enumeration, each answered (§4.6); it wedges only after heavy traffic. A timeout on a spent pipe
   is not a negative protocol result.
 - After a silent reply, stop: a second write to a silent loader wedges the pipe.
-- Log all traffic. Full replies carry undeclared parameters — the SetMode-ack capability suffix
+- Log all traffic. Full replies carry undeclared parameters - the SetMode-ack capability suffix
   (per-write units) is in the tail bytes, so never log truncated heads (e.g. `[:24]`).
 
 ### 2.4 Qualcomm DIAG tier
 
 The MSM8655 built-in diagnostics monitor; publicly documented (QCDM/QXDM/QPST). Framing = SLIP 0x7E +
-escapes 0x7D^0x20 + CRC-16 X.25-family (init FFFF, final-XOR) — same codec family as the OSBL link
+escapes 0x7D^0x20 + CRC-16 X.25-family (init FFFF, final-XOR) - same codec family as the OSBL link
 (§3.7). Payload `{diag_code u8, params…}`; replies echo the code. DIAG_VER = 0x00.
 
 - Capabilities (RIM corpus + public QCDM set): memory read/write (mask-ROM dump candidate on the
@@ -142,7 +142,7 @@ escapes 0x7D^0x20 + CRC-16 X.25-family (init FFFF, final-XOR) — same codec fam
 - Gates: SPC on some NV ops (ESN-derived MSL family per GRSNVLib, §10.5); FTM entry for some memory
   ops.
 - Live: DIAG_VER silent on every bulk pair at 0x0001 and 0x0004 (bare and post-handshake). At 507
-  recovery (0x8004) no modem/diag channel exists in the SB mode table — the DM channel requires a full
+  recovery (0x8004) no modem/diag channel exists in the SB mode table - the DM channel requires a full
   OS boot. MSC interface at 0x0004/0x8004: no media populated.
 
 ---
@@ -165,7 +165,7 @@ wedges the session.
 | 0x0B | LoadTransferredData | 0x0C / 0x0D | commits+runs everything streamed since startSend; empty load → clean 0x0C + reboot |
 | 0x0F | SendPassword | 0x10 | SHA-512 iterated challenge |
 | 0x11 | (unknown) | `00000c000000010011010300` | params 01 03; modulates transfer window; does not open data phase |
-| 0x13 | ReadyForDataTransfer (device→host) | — | must be read; flow signal |
+| 0x13 | ReadyForDataTransfer (device→host) | - | must be read; flow signal |
 
 ### 3.2 Password flow (when a password is set)
 
@@ -181,19 +181,19 @@ count = −1, run the loop once more. Final = `00 00 40 00` + state (68 B) → 0
 3. device sends 0x13 (`00000c0013 0100 00000000`)
 4. `startSend` = 16 raw bytes `01 00 10 00 7b 09 2b 96 0c 00 00 00 00 00 01 f0`, RAW bulk write on EP
    0x02, no frame header
-5. device sends one 768-B info reply — read all of it
+5. device sends one 768-B info reply - read all of it
 6. image bytes on EP 0x02
 7. 0x0B → 0x0C → image runs
 
 ### 3.4 The 768-byte info block
 
-- u16 LE header: `{1, 756, 5364, 62704, 752, 0, 0, 0xff01}` — semantics undetermined
+- u16 LE header: `{1, 756, 5364, 62704, 752, 0, 0, 0xff01}` - semantics undetermined
 - strings: `RIM BlackBerry Device`, `ec_agent`, `Jul  7 2011`, `14:26:50`
 - region/entry table
 - command/parameter registry at 0x0c8: header {cmd, size} pairs (01→0x13, 02→0xa6, 03→0x02, 04→0x06,
   07→0x01, 0x0b→0x01, 0x3b→0x02, 0x41→0x01, 0x43→0x06, 0x49→0x05, 0x51→0x01); 12 parameter records
-  id 0x0c1d–0x0c26; three 0x0c23 records with access masks 0x0fffffff / 0xffffff20 / 0xffffff40 over
-  the 0x4000xxxx window; checksum 0x92be564a @0x0f4. No 0xFFFE0000 entry — the bootrom does not
+  id 0x0c1d-0x0c26; three 0x0c23 records with access masks 0x0fffffff / 0xffffff20 / 0xffffff40 over
+  the 0x4000xxxx window; checksum 0x92be564a @0x0f4. No 0xFFFE0000 entry - the bootrom does not
   register its own image in the handshake.
 - trailing 12 B = appended 0x13 control frame
 - OS version field 0x07001204 = the hardware/OS-line field; ID 0xf4f014f4; protocol 6; flags 0x80000000
@@ -218,7 +218,7 @@ startSend (type-1, len-0x10) is the stage-1 setup frame; the 768-B info is its f
 phase = stage-1 frames (framing in §5.1):
 
 - Per block: 3-byte announcement `00 08 00`, then cmd-04 write-memory
-  `build_s1(seq, 0x04, 0xF0, <II addr, len> + data)` — 2,048-B frames = 24-B header + 2,024 B data;
+  `build_s1(seq, 0x04, 0xF0, <II addr, len> + data)` - 2,048-B frames = 24-B header + 2,024 B data;
   addr advances by 0x7E8 (2,024).
 - Device reply per block: 24-B stage-1 response (cmd echo, dir FF, status field 0x15…) + 12-B type-13
   counter `00000c0013 01 00 <counter u32>` (counter = seq+1).
@@ -229,13 +229,13 @@ phase = stage-1 frames (framing in §5.1):
   pattern (§5.8). No jump on any 0x05 form; the session stays alive and counters keep advancing.
 - Stage-1 cmd **0x0D** reply is `{0x15, 0x80000001}` (live-observed; not the 0x7FC of the BB10 docs).
 - Registry 0x0c23 records decode as write-range masks: [0x00000000..0x0FFFFFFF], [0x20xxxxxx],
-  [0x40000000..0x4FFFFFFF] — BASE 0x40000000 and 0x01000000 are both within registered ranges.
+  [0x40000000..0x4FFFFFFF] - BASE 0x40000000 and 0x01000000 are both within registered ranges.
 - BB10 capture order (seeschwein/bb10-autoloader-protocol, adapted) sends setup commands before the
   data blocks: cmd 0x0B (setup) → cmd 0x09 {addr u32, size u32} → cmd 0x0D (block size, reply 0x7FC) →
-  cmd-04 blocks. The BBOS7 runs skipped 0x0B/0x09/0x0D entirely — the candidate reason execute returns
+  cmd-04 blocks. The BBOS7 runs skipped 0x0B/0x09/0x0D entirely - the candidate reason execute returns
   status 8.
 - Loader tail (loader-9900-2012.bin): RIMOSSA1 manifest with 128-B RSA blocks; shared CRC-family value
-  0xD7C82D1F (the MFI-21968-001 factory image header carries 0xD7A82D1F — same family, different data).
+  0xD7C82D1F (the MFI-21968-001 factory image header carries 0xD7A82D1F - same family, different data).
 - BB10 open question (their docs): a stage-0 cmd-0x0F authorization (4-B prefix + 64-B blob, sourced
   from the autoloader package) precedes the loader; no BBOS7 equivalent identified.
 - **Full observed BBOS7 sequence (verified live):** control flow → startSend → info → s1 cmd 0x0B →
@@ -243,22 +243,22 @@ phase = stage-1 frames (framing in §5.1):
   cmd 0x05 {entry u32} (**status 6, accepted**). Post-accept: bootrom control tier and stage-1 both
   dead; device drops off the bus on USB reset and boots the normal chain (0x8004/507). Loader vector
   table confirms linked base 0x40000000 (entry = base+0; 0xD7D32D1F CRC-family value at vector 1).
-- Post-execute enumeration state: bulk pipes dead (all TX timeout); vendor control requests ANSWER —
+- Post-execute enumeration state: bulk pipes dead (all TX timeout); vendor control requests ANSWER -
   0xC0/0xA5 (wIndex 1) → 2 B `20 00`; 0xC0/0xA8 → 5 B `0b 00 01 01 02`; 0x40/0xAC (wValue 0xBFBF) →
   accepted empty; 0xAB/0xAE stall. Same request family as the BB10 capture's profile-A bootrom
-  queries. Loader entry disassembly (capstone): fully self-sufficient — sets svc mode, own stack
+  queries. Loader entry disassembly (capstone): fully self-sufficient - sets svc mode, own stack
   (0x400304C0+0x2000), has a load-address self-check (passes at 0x40000000), runs 9 init calls then an
   idle loop. No register dependencies; a jump should run it.
 - startSend payload `7b092b96…` behaves as a fixed magic, not a BB10-style session nonce: a random
   nonce yields a 36-B info (vs 768 B with the magic) yet the full flow still runs to accepted execute.
   Fresh-nonce runs change reply shape only.
-- The info {cmd→size} registry = this tier's command set: cmd 01 (0x13), 02 (0xa6 = 166 B —
+- The info {cmd→size} registry = this tier's command set: cmd 01 (0x13), 02 (0xa6 = 166 B -
   auth-shaped, never sent; payload source = factory package, not derivable), 03 (0x02), 04 (0x06), 07
   (0x01), 0b (0x01), 3b (0x02), 41 (0x01), 43 (0x06), 49 (0x05), 51 (0x01). The `cmd 0x02` probe frame
   is a zero-filled 166-byte payload. Remaining variants: (a) the RAMLoader persona does NOT serve ctl
-  0x0A (noreply; different command set — its entry sequence unknown; startSend direct untested on a
+  0x0A (noreply; different command set - its entry sequence unknown; startSend direct untested on a
   live RAMLoader window); (b) a BB10-style cmd-0x0F auth blob before execute; (c) alternate loader
-  images from the 55-image family (§4.7) — the 2012 Loader.exe image may expect a host runtime context.
+  images from the 55-image family (§4.7) - the 2012 Loader.exe image may expect a host runtime context.
 
 ### 3.6 Wedged window and recovery
 
@@ -270,7 +270,7 @@ to 0x8004, from which a fresh cycle works.
 
 The OSBL download loop (device, 9900 .342, loop @0x40005ef4, from the initial image).
 
-Command map: 0–4 sub-dispatch (1 = RAM write 24-bit @40006400) · 5 = auth+execute · 6–10 transport ops
+Command map: 0-4 sub-dispatch (1 = RAM write 24-bit @40006400) · 5 = auth+execute · 6-10 transport ops
 · 0x0B = password (8-byte compare; static table @0x400f7740 = all-FF) · 0x0E = reboot · 0x0F = RAM
 write 32-bit · 0x10 = region-registry dump (0x7E-framed; runtime registry via
 400173e8/40017410/40017438) · 0x12 = memory read {addr u32 @pkt+1, len u16 @pkt+5; echoes + streams
@@ -279,7 +279,7 @@ words; response 0x13} · 0x14 (40005b54) · 0x3A (40005988).
 SLIP/X.25 link codec: builder FUN_40005ef4, receiver FUN_40006318, handler FUN_40005b68. Payload
 `{type, seq, pad, cmd, addr u32 BE, len u32 BE, data}`. cmd 0x02 = validated memory read (range-check
 FUN_40017278; reply 0x13-report `{0x13, addr BE, len BE, data}`). Handler gated on session-state byte
-`DAT_400064d0[3] == 2` (the OSBL download-mode persona — active after a bootrom handoff, not at the
+`DAT_400064d0[3] == 2` (the OSBL download-mode persona - active after a bootrom handoff, not at the
 0x0001 wait). The state byte is set by the transport layer itself (byte-reader FUN_400058a0: first
 successful transport read → state 2; state 0 calls a null hook installed at runtime).
 
@@ -290,29 +290,29 @@ all subsequent frames and 0x0B time out). The SLIP server exists only in the OSB
 (post-bootrom-handoff); 0x0001 never serves it in any mode.
 
 Memory-read gates: (1) session flag `*DAT_400064bc` set by 0x0B password success; (2) hardware bit
-`b8000958 & 1 == 0` (400178fc) — secure-boot fuse shadow; (3) [addr, addr+len) within a
+`b8000958 & 1 == 0` (400178fc) - secure-boot fuse shadow; (3) [addr, addr+len) within a
 runtime-registered region table (0x34-byte entries; count 0x46605580 + entries 0x467557dc zero-filled
 at boot; whether 0xfffe0000 (bootrom) is ever registered: unknown).
 
 Probe order: 0x0B(ff×8) → 0x10 → 0x12. FD path = CRC-only, no signature verification; the OSBL policy
-getter (9930 `[0x45d32e20]+0x1c`) returning zero skips all download-mode signature checks — a
+getter (9930 `[0x45d32e20]+0x1c`) returning zero skips all download-mode signature checks - a
 one-instruction patch, writable via the FD path itself.
 
 Download re-entry: native download method 0x400061a8; boot trampoline 400e77fc.
 
-OSBL flash commands (RTAS-framed) — the OSBL's own flash tier:
+OSBL flash commands (RTAS-framed) - the OSBL's own flash tier:
 
 | cmd | name | layout |
 |---|---|---|
 | 0xFD | program block | {block, offset, data, reserved} |
 | 0xC0 | complete | flush/verify flags |
 | 0xE5 | read | {block, length} |
-| 0xF1 | table→intervals | – |
+| 0xF1 | table→intervals | - |
 | 0xF2 | reshape | {type_sel, new_span} |
-| 0xF6 | table→19a1 | – |
-| 0xF3 | table query | – |
-| 0xF4 | component count | – |
-| 0xF5 | component get | – |
+| 0xF6 | table→19a1 | - |
+| 0xF3 | table query | - |
+| 0xF4 | component count | - |
+| 0xF5 | component get | - |
 | 0xE8 | set item2814 bit4 | arg `[0:4]=8`, handler @40001a84 |
 | 0xEF | exit | finish flag → shutdown+spin (400167f8) |
 | 0xEE·0xDC·0xE4·0xEB·0xDA·0xAF·0xB3·0xE0 | handoff tail | DA=159a4 op · AF=120d0 · B3=metadata 11ba4 · E0=12428(0) |
@@ -354,40 +354,40 @@ Query commands answered on a fresh pipe: 0x01 → reply cmd 0x02 `0100`; 0x03 �
 0x0B → reply 0x0D (10 B, `ff01000100`).
 
 - The first data-carrying cmd (0x04) wedges the pipe. Vendor OUT 0xAC (wValue 0xBFBF) revives it ONE
-  exchange per reset on the bootrom-era enumeration; at 0x8001 the revival is exhausted after ~1 use —
+  exchange per reset on the bootrom-era enumeration; at 0x8001 the revival is exhausted after ~1 use -
   a fresh enumeration resets the map.
 - DIAG is silent at 0x8001 (pair2 accept-silent, pair1 dead).
 - Loader cmd map (one probe per fresh 0x8001): cmd 0x02 w/ 166-B zero payload → silent (accepted, no
   reply); cmd 0x0B → `0d ff 01 00 01 00` (10 B); cmd 0x13 → silent.
 - Ops: the loader enumeration survives battery-out (USB powers the phone) but dies on USB detach. Host
-  port reset (USB_PORT_RESET) kills the spent loader state and reboots the phone — the software
+  port reset (USB_PORT_RESET) kills the spent loader state and reboots the phone - the software
   unwedge. Pipe budget ~1 persona select + 2 small queries per enumeration, then bulk wedges (claim
-  errors are collateral from leaked handles — dispose handles between cycles).
+  errors are collateral from leaked handles - dispose handles between cycles).
 - ChannelPacket selects (RIM Bypass/JL/SLP/USB/Debug/Loader): all silent at 0x8001 on EP 0x02. SLIP
   ladder: silent on both pairs at 0x8001 (SLIP is OSBL-era, post-handoff, §3.7).
 
 ### 4.3 Loader internals (static decode of loader-9900-2012)
 
 - Command dispatch table @0x4002a2f8: 29 entries (cmd 0x00-0x1C) → handler thunks @0x400190d0-0x40019180.
-  ARM mode. Nearly ALL handlers (incl. the default) call 0x4001d9b4("USB Port not set!", 0x2b) — the
+  ARM mode. Nearly ALL handlers (incl. the default) call 0x4001d9b4("USB Port not set!", 0x2b) - the
   generic error reply builder. cmd 0x13 → `mov r0,#0; bx lr` (silent no-op; matches live). Live
   `0x0B → 0d ff 01 00 01 00` = the "USB Port not set" error in protocol form; live 01→`02 ff 01 00` /
   03→`04 ff 01 00` = the same error, short form. **The entire loader command set is gated on USB-port
   init.**
 - The flash tier (Ghidra names): `ramloader_read_storage_block` @0x400126bc, `ramloader_cpu_maintenance`
-  @0x40016ec8, `ramloader_sd_memory_callback` @0x400085a4 — storage-read machinery is present in the
+  @0x40016ec8, `ramloader_sd_memory_callback` @0x400085a4 - storage-read machinery is present in the
   loader.
 - **0xAB hunt closed (static)**: full-image search, ARM+Thumb, every ref form (cmp imm, literal pools,
-  pc-relative adds, movw/movt) — no bRequest 0xAB comparison exists in executable code; the byte
+  pc-relative adds, movw/movt) - no bRequest 0xAB comparison exists in executable code; the byte
   appears only in data tables. The BB10 profile-B AB/AC vendor requests are BB10-loader-only. The
-  dispatch-table rejects are UNCONDITIONAL (default thunk = permanent "USB Port not set!" reply) — that
+  dispatch-table rejects are UNCONDITIONAL (default thunk = permanent "USB Port not set!" reply) - that
   table serves a post-load channel tier, not the control frames.
-- **The real door at 0x8001:** the loader serves its OWN stage-1 session — hello answered with the full
+- **The real door at 0x8001:** the loader serves its OWN stage-1 session - hello answered with the full
   756-B info, a FRESH session CRC (`91ca2cca`), and its RAMLoader-mode reply declared write units of
   0x1fc = 508 B. The loader is itself a RAM writer: bootrom loads loader → loader loads the real image.
-  The startSend magic `7b092b96` is ABSENT from the loader image (both endiannesses) — the loader
+  The startSend magic `7b092b96` is ABSENT from the loader image (both endiannesses) - the loader
   inherited the block protocol WITHOUT the bootrom's session gate. The 0x8001 second-stage sequence is:
-  hello → 0x0B → 0x09 setup → 0x0D → 508-B blocks → verify → exec — NO startSend step. Evidence: live
+  hello → 0x0B → 0x09 setup → 0x0D → 508-B blocks → verify → exec - NO startSend step. Evidence: live
   hello answer with its own info block; 0x1fc units in the mode table; r49 host-side ramimage classes.
 
 ### 4.4 The RTAS server
@@ -400,7 +400,7 @@ Query commands answered on a fresh pipe: 0x01 → reply cmd 0x02 `0100`; 0x03 �
   present in the switch (BB10 flasher WRITE_CHUNK tag family); **0xEF = reply 0xC7 + session end →
   cleanup + reboot path**; 0x0B → 0xD4.
 - The "USB Port not set!" (0x400193ac) handlers at FUN_00019138/154 belong to a different,
-  channel-style tier — NOT the RTAS server. Corpus host tool `tools/vdmkenny_rtas_host.py` already
+  channel-style tier - NOT the RTAS server. Corpus host tool `tools/vdmkenny_rtas_host.py` already
   speaks the 0xB0/0xD0 entry.
 - Range validator FUN_0001da14 loops region table DAT_1df24 (unit DAT_1df2c); rejects status 3.
   PageReadEx flash-read strings are in-driver (0x129f8 region): a flash dump verb exists behind the RTAS
@@ -429,7 +429,7 @@ if (*(u16 *)(buf + 2) == <received length>) {   // length field must match
   host's own length field, and the engine then reads the host's cmd at buf+4 / persona at buf+8.
 
 Poll preconditions (static): `FUN_00019244(0x20)` must be non-zero (else a fatal path), then
-`FUN_00019244(1)` must be non-zero — bit 0 of the status word `*DAT_000193d0`, else the poll returns 0
+`FUN_00019244(1)` must be non-zero - bit 0 of the status word `*DAT_000193d0`, else the poll returns 0
 without looking at channel 2. That status word is read only and written by no code in the image, like
 the RX buffer (stack/hardware fed). FUN_00018b60 re-arms the RX buffer (channel 2, 0x4000) after each
 packet.
@@ -476,7 +476,7 @@ case 10 replies with exactly 8 bytes = the length of the cmd-0x0A frame; the liv
 two responses (`0000310008020100...` = case 7; type 09 = case 7's "already in state 1" when a second
 arm is sent).
 
-- The gate is NOT a USB control transfer: no host-side SET_DESCRIPTOR is involved — the gate rides the
+- The gate is NOT a USB control transfer: no host-side SET_DESCRIPTOR is involved - the gate rides the
   same bulk endpoint as every other frame.
 - FUN_00019414 (in the loader) is the USB setup-packet dispatcher: `switch (*(ushort *)(pkt + 2) >> 8)`
   = descriptor type, wIndex at +4, wLength at +6 (standard 8-byte setup packet). Its cases: 1 device, 2
@@ -508,7 +508,7 @@ Wire trace (EP02 out / EP82 in):
   3. wait for the device's own 0x13 frame (arrives right after step 2, ~1 s)
   4. stage-2 frame, tag 0x00B0 → reply tag 0x00D0
 - The gate + hello + descriptor install + two range commands all complete in one enumeration, each
-  answered — the loader pipe is not limited to ~3 writes per enumeration (that figure was a host-side
+  answered - the loader pipe is not limited to ~3 writes per enumeration (that figure was a host-side
   artifact). The proven opener sequence is: `reboot_to_bootrom -> BootromSession.handshake/load/verify
   -> exec_and_reattach -> re-find 0x8001 -> LoaderSession.open_rtas_port(wait_ready=True) ->
   RTASSession.hello()`; the opener CHECKS the hello reply (0xD0) so a silent loader raises instead of
@@ -519,9 +519,9 @@ Wire trace (EP02 out / EP82 in):
 ### 4.7 The RAM-loader library
 
 - 55 gzip-embedded loaders in Loader.exe-2012 (extraction: zlib wbits 31, trailing-tolerant). ARM
-  vector-table images (`02 00 00 EA`), 55,744–201,264 B. 9900 loader @0x986ae8, 9930 @0x90d9e0 (both
+  vector-table images (`02 00 00 EA`), 55,744-201,264 B. 9900 loader @0x986ae8, 9930 @0x90d9e0 (both
   byte-identical to standalone copies); near-9930 variant @0x86a4e8 (789-B delta); family variants
-  0x9247a8/0x96fd38; other-chip 0x6d3918/0x6ea6b0. All carry the 0x2c80–0x2d60 underflow window (§12).
+  0x9247a8/0x96fd38; other-chip 0x6d3918/0x6ea6b0. All carry the 0x2c80-0x2d60 underflow window (§12).
 - The 9900 loader image links at base 0x40000000 (vector table; entry = base+0).
 
 ---
@@ -552,8 +552,8 @@ stage 2  flasher    02 00 | len u16 | body_len u16 | tag u16 | payload | crc32 u
   write), `0x00DF` (device ack), `0x00C8` (device read reply), and command tags
   `b0, b4, b2, bd, bf, cb, d3, d8, d9, de, e1, e9, ee`; `b0` is the hello.
 - The port poll routes `buf[0] == 0` to the descriptor engine and `buf[0] == 2 && port_state == 5` to
-  the RTAS server — i.e. stage-0 and stage-2 frames.
-- A malformed frame is dropped in silence — there is no error reply. Silence means "never arrived",
+  the RTAS server - i.e. stage-0 and stage-2 frames.
+- A malformed frame is dropped in silence - there is no error reply. Silence means "never arrived",
   never "command rejected".
 
 ### 5.2 Wire message frame and object layout
@@ -570,7 +570,7 @@ The message object is **frame + 4** (the body_len field):
 | +0xC | u32 | a third word, read by 0xDC |
 | +0x24 | u32 | alternate length (0xEE, taken when body_len >= 0x24) |
 
-- On the wire the range commands are `{02 00}{len u16}{body_len u16}{tag u16}{addr u32}{count u32}` —
+- On the wire the range commands are `{02 00}{len u16}{body_len u16}{tag u16}{addr u32}{count u32}` -
   **address at frame offset 8, count at 12**. 0xDC (checksum) and 0xE5 (read) take the IDENTICAL payload.
 - The hello on the wire (stage 2, tag 0x00B0) = `02 00 0c 00 08 00 b0 00 <crc32>` (12 bytes); the device
   reply is 16 bytes.
@@ -586,14 +586,14 @@ The message object is **frame + 4** (the body_len field):
     or `ldrlo ip,[r4,#8]`; `ldr r0,[r4,#4]` = addr; `bl FUN_0001dacc` validates.
   - 0xFD stage, case at 0x4001335c: `ldrh r0,[r4]` then `sub r5,r0,#0x10` (payload length =
     body_len - 0x10); `ldr r0,[r4,#4]` = addr.
-  - 0xC0, case at 0x4001366c: `ldrb r0,[r4,#3]` then `tst r0,#0x40` — the DIRECTION byte (0xF0 & 0x40),
-    i.e. "is this a host request". Then `bl FUN_000131a8`, and if that returns zero, `bl FUN_0001323c` —
+  - 0xC0, case at 0x4001366c: `ldrb r0,[r4,#3]` then `tst r0,#0x40` - the DIRECTION byte (0xF0 & 0x40),
+    i.e. "is this a host request". Then `bl FUN_000131a8`, and if that returns zero, `bl FUN_0001323c` -
     the staging flush.
 
 ### 5.3 Tags and reply codes
 
 Server command bytes (FUN_00010bcc): 0xB0 hello → 0xD0 (4-byte payload); 0x15 alive (1-byte payload
-0x11); 0xB1 flash id (returns 0xC8, not an ID — §4.4); 0xEF end → 0xC7; 0xD4 error; 0xF7 write-chunk
+0x11); 0xB1 flash id (returns 0xC8, not an ID - §4.4); 0xEF end → 0xC7; 0xD4 error; 0xF7 write-chunk
 family; 0xE4-0xEB storage ops. The cmd byte IS the device loader tag.
 
 | command | success reply | notes |
@@ -612,7 +612,7 @@ family; 0xE4-0xEB storage ops. The cmd byte IS the device loader tag.
 
 - `0xCE` + 1 byte `0x03` = the validator's own rejection status (FUN_0001da14 @0x4001DAA0).
 - Range-command **SILENCE** (no reply at all) is a different fault: FUN_00000354's flash block read
-  returned NULL (the magic is not at the block start) — the descriptor/MCT block is unreadable (§7.2).
+  returned NULL (the magic is not at the block start) - the descriptor/MCT block is unreadable (§7.2).
 - 0xEE → 0xDE and 0xEF → 0xC7 are confirmed both sides; the `0xFD`/`0xF1-F6` host pairings are inferred
   (device tag proven, host byte passed in a register, not read directly).
 
@@ -633,13 +633,13 @@ The install commands branch on it differently:
 | 0xF2 | 0xF5 | FUN_00000804()!=0 plus payload {selector@+4, u32@+8} |
 | 0xF6 | 0xF9 | FUN_00000804()!=0 AND **0x1b + 0x1c** present |
 
-- FUN_0001db2c takes NO arguments — it re-reads the shared buffer at RAM **0x400304C0**.
+- FUN_0001db2c takes NO arguments - it re-reads the shared buffer at RAM **0x400304C0**.
 - A 0xF1 that takes the SKIP branch returns 0xF6 with status 1: status 1 is neither an error nor a
   success and proves nothing; gate on the 0xDC reply instead.
 - 0xF6's installer FUN_00000e7c takes one 0x1b (base@+4) + one 0x1c (limit@+8); 0xF1's FUN_00000c7c
   takes a 0x19/0x1a pair (source: Loader-2012.exe VA 0x5D0D50 builder; loader disassembly).
 - Companions: 0x18 = optional count-derived words at 0x4003046C/70; 0x19/0x1A = the 0xF1 synth input
-  plus a one-entry parser path. Range-only + CRC is sufficient for the PARSER itself — the blocker is
+  plus a one-entry parser path. Range-only + CRC is sufficient for the PARSER itself - the blocker is
   the command gate.
 - The unit is written only by FUN_00013dc0 (the boot geometry probe, default 0x80000) and FUN_00015528
   (measured block size in [0x4000,0x80000]). It is never touched by the host path, so it is not zero,
@@ -681,13 +681,13 @@ lists as unknown (`b4, b2, bd, bf, cb, d3, d8, d9, de, e1, e9, ee`).
 | everything else | generic ack: reply cmd 0x15 with a 1-byte payload 4 |
 
 Handler notes:
-- FUN_00003264 case 0xF1 calls FUN_00000c7c then FUN_0001db2c — the descriptor/upload setup path.
+- FUN_00003264 case 0xF1 calls FUN_00000c7c then FUN_0001db2c - the descriptor/upload setup path.
 - FUN_00001ef4 case 0xE4 writes a constant (DAT_000021cc) to the caller's buffer: a get.
 - FUN_0000287c case 0xDA stores a byte and calls FUN_000159a4; case 0xAF calls FUN_000120d0 with a u32
   from the message and replies cmd 0x29.
 - FUN_000132c4 case 0xEE bounds-checks a length from the message against 0x24 before use.
 - FUN_000021e8 is the large worker (0x1c8 bytes of stack); it backs the widest tag range, reads only the
-  seq byte (msg+3) and memsets locals — a status/info gatherer, not a write primitive.
+  seq byte (msg+3) and memsets locals - a status/info gatherer, not a write primitive.
 - FUN_0000287c (0xAF, 0xB3, 0xDA, 0xE0, 0xE8) calls FUN_00012428 (the channel read).
 - Also in the loop: FUN_000130f8 non-zero sends cmd 0x15 (alive), and if it returns 0xB it sends cmd
   0xD4 (error) instead; the poll returning 3 also sends 0x15 with payload 0x11.
@@ -708,10 +708,10 @@ Handler notes:
 - 0xF3 get, replies tag 0xF4 with 4 bytes.
 
 **FUN_00003264** (tags 0xF1, 0xF2, 0xF4, 0xF5, 0xF6):
-- 0xF1 / 0xF2 / 0xF6 all call FUN_0001db2c — the TLV descriptor parser — i.e. they install the
+- 0xF1 / 0xF2 / 0xF6 all call FUN_0001db2c - the TLV descriptor parser - i.e. they install the
   host-supplied (address,size) table. Replies 0xF6 / 0xF5 / 0xF9 with 4 bytes.
 - 0xF5 table read: index at msg+4 checked against the table size (`< *puVar6`), then a 68-byte reply.
-  Bounded. It indexes a 0x2b8-stride record table at 0x4003e5c0 + id*0x2b8 (52+12 B reply) — NOT the
+  Bounded. It indexes a 0x2b8-stride record table at 0x4003e5c0 + id*0x2b8 (52+12 B reply) - NOT the
   descriptor region table.
 - 0xF4 replies tag 0xF7 with 8 bytes. 0xF3 returns without replying.
 
@@ -756,7 +756,7 @@ The composite channel world the JVM exposes at 0x8004 and the 507 recovery scree
 
 SB packet: `[u16 socket][u16 size=len+8][u8 cmd][u8 target][u8 unk][u8 seq][data]`.
 
-Mode arbiter: per-mode named sockets — RIM_JavaLoader 5, RIM_JVMDebug 6, RIM Desktop 7, RIM Bypass 8
+Mode arbiter: per-mode named sockets - RIM_JavaLoader 5, RIM_JVMDebug 6, RIM Desktop 7, RIM Bypass 8
 (ChannelPacket mode, max 0x3FFC). Select reply 0x08 = granted (socket LE @reply+5); `09ff`+name echo =
 rejected/locked. At 507 recovery only RIM_JavaLoader exists (no modem/radio/diag channel). Arbitration is
 per-mode. One JL select per boot; `USB d.reset()` frees the slot on the same boot. JL select needs the
@@ -766,25 +766,25 @@ mode table up: settle ≥30 s after enumeration, retry up to 5×.
 
 - 0x66 baud · 0x67 install-open (unk, BE-u32 len) · 0x68 chunks/final-verdict · 0x69/0x7B delete-module ·
   0x6A delete-all · 0x6D handles · 0x7E/0x7D module info · 0x71 device-info · 0x72 CLOSE_AND_RESET ·
-  0x78/0x79 metrics · 0x7C time · 0x82 groups · 0x87 screen-dump · 0x89 RECOVER_FLASH · 0x8A–0x8C OTASL ·
+  0x78/0x79 metrics · 0x7C time · 0x82 groups · 0x87 screen-dump · 0x89 RECOVER_FLASH · 0x8A-0x8C OTASL ·
   0x8D close (0x64 clean / 0x78 reset-required) · 0x8E stack traces · 0x91 factory reset · 0x95
   force-pending-updates.
 - Session: select → open-socket → hello (reply 0x65) → SET_UNKNOWN1 (0x70, two-write, reply 0x64).
 
 ### 6.2 Install (put) protocol
 
-- Open: two-write form — `jlcmd(sock, 0x67, unk, 4)` then `jldata(sock, BE-u32 total)`. unk: 1 = valid;
+- Open: two-write form - `jlcmd(sock, 0x67, unk, 4)` then `jldata(sock, BE-u32 total)`. unk: 1 = valid;
   0 = no reply; 2 = valid only with no prior record this boot.
-- Chunks: two-write form — `jlcmd(sock, 0x68, 0, len)` then `jldata(sock, data)`. Max chunk 0x7F8.
+- Chunks: two-write form - `jlcmd(sock, 0x68, 0, len)` then `jldata(sock, data)`. Max chunk 0x7F8.
   Concatenated/single-frame forms stall or double-count.
 - Verdicts: `0x64` accept (install + reset) · `0x6F` signature reject · `0x68` header reject · `0x6A`
   alloc-fail (code_size > 0xFFFF, FUN_10079a10) · `0004` overflow-guard (chunk size + accumulated >
   declared total).
 - Limits (507 recovery JVM): 4×2040 = 8,160 B accepted per record; 5th chunk → 0004 guard. Append
   across sessions refused (unk=2 open dead with existing record). Stalled chunks are counted;
-  re-sending double-counts. ~2–3 puts per boot; a completed put consumes the session.
+  re-sending double-counts. ~2-3 puts per boot; a completed put consumes the session.
 - Single-chunk put (1,420 B) completes to verdict 0x64. net_rim_cldc (72,492 B) exceeds the recovery
-  window — not installable via this channel.
+  window - not installable via this channel.
 
 ### 6.3 CMM signature court (FUN_10054a40 verdicts, FUN_100574a0 accept chain)
 
@@ -883,7 +883,7 @@ MCT: Error in MCT:
   OS Fixed/Dynamic/Installer/NV, FS Fixed/Dynamic/Fix Min/Nand FAT/Native, AppStore, Apps EFS, Cal
   Working/Backup, MFG Data, Modem EFS, BSNRegion, Branding, BugDisp, Radio Fixed, QualComm NV, NAND Test,
   MMC Enhanced, GP0-3 MMC, Boot0/1 MMC, QNX Partition. Region entries carry virt/phys addresses, sectors,
-  blocks, totals and flags. The host resolves "Requested Region" against "Actual Region" — a requested
+  blocks, totals and flags. The host resolves "Requested Region" against "Actual Region" - a requested
   range may land in a different region.
 
 Relation to the loader:
@@ -891,15 +891,15 @@ Relation to the loader:
 - The loader reads the MCT block lazily into RAM **0x400304C0** (via `FUN_00000354 ->
   FUN_00000318(mode 1, 0x400304C0, 0x1000)`).
 - The range validator `FUN_0001da14` checks a range against the region table built from the MCT. Its
-  multiplier — the "unit" at RAM **0x40030054** — is the MCT's **block/sector size**.
+  multiplier - the "unit" at RAM **0x40030054** - is the MCT's **block/sector size**.
 - The resident entry is `{0x181, 0x200f}` with unit 0x80000 (seeded by the boot geometry probe).
 
-Repair route for an unreadable MCT: **`External MCT/HWV`** — the MCT can be supplied from outside the
+Repair route for an unreadable MCT: **`External MCT/HWV`** - the MCT can be supplied from outside the
 device. The factory configuration carries `nuke="500"` (a nuke timeout) and `WipeOS=true`, i.e. the
 factory flow expects to rebuild a device from the outside.
 
 Factory/repair material on disk: MFI packages (`Configuration.xml` maps hardware IDs to MFI ids; an MFI
-blob is an SFI — it begins `7d79ab59`), `9900mfi.exe` with its overlay image,
+blob is an SFI - it begins `7d79ab59`), `9900mfi.exe` with its overlay image,
 `loaders/loader-9900-2012.bin` (176,688 B), `Loader-2012.exe`, `BBCFPCOM.dll`.
 
 Established (device loader and host tool, verified against two real MCTs):
@@ -987,9 +987,9 @@ MCT's correct content source.
 - 0x400304C0 has exactly two writers: `FUN_00000354 -> FUN_00000318(mode 1, 0x400304C0, 0x1000)` = a lazy
   one-shot FLASH BLOCK READ (behind flag 0x4002FF48); and `FUN_000007f4/FUN_000007fc` = re-encode the
   descriptor, then `FUN_00000318(mode 2)` = PROGRAM 0x1000 B BACK TO THE FLASH DESCRIPTOR BLOCK.
-- **Every descriptor-path reader goes through that read** — the gate FUN_00000804, the walker
+- **Every descriptor-path reader goes through that read** - the gate FUN_00000804, the walker
   FUN_000004e8, the header gate FUN_000117fc, the parser FUN_0001db2c, the synths FUN_00000c7c/0e7c/0870
-  — so **the host stage-2 payload is NEVER consulted.** A descriptor frame built host-side installs
+  - so **the host stage-2 payload is NEVER consulted.** A descriptor frame built host-side installs
   NOTHING; the real delivery is a flash write of the descriptor block, and content changes require a
   block write plus a fresh read.
 - **0xF1 / 0xF2 / 0xF6 are FLASH-WRITING, not RAM-only:** an accepted one makes FUN_000007f4 program
@@ -1001,7 +1001,7 @@ MCT's correct content source.
   term) then accepts only addresses up to ~0x200f, so there is **NO writable scratch range until the
   descriptor block is rewritten**. The bootstrap is a FLASH WRITE of the descriptor block (erase → 0xFD →
   0xC0) BEFORE any 0xF1; the descriptor is read at boot, so this block is boot-critical.
-- **Range-command SILENCE (no reply at all)** means FUN_00000354's flash block read returned NULL — the
+- **Range-command SILENCE (no reply at all)** means FUN_00000354's flash block read returned NULL - the
   magic is not at the block start, so the descriptor/MCT block is unreadable. `0xCE` + `0x03` is what the
   validator emits when it RUNS. (Distinct faults, distinct fixes.)
 - Host builder: `Loader-2012.exe` VA **0x5D0D50** emits
@@ -1013,9 +1013,9 @@ MCT's correct content source.
 
 ### 7.3 Region validation
 
-**Two distinct region structures — do not conflate them.**
+**Two distinct region structures - do not conflate them.**
 
-1. The **descriptor-populated table** — the one every range command validates against:
+1. The **descriptor-populated table** - the one every range command validates against:
    - table : loader RAM **0x4010AD8C** (50-entry (address,limit) table)
    - count : loader RAM **0x40030460**
    - unit : loader RAM **0x40030054** (runtime page/sector size, seeded at device init)
@@ -1024,7 +1024,7 @@ MCT's correct content source.
      statically. The validator is `FUN_0001da14`; its rejection is status 3, replying tag **0xCE** with
      the 1-byte **0x03**.
 2. A fixed device-resident **4-entry** table at loader RAM **0x40101E00**, built by the flash probe
-   `FUN_00013dc0`. It is NOT what the range validator walks — never substitute it for the descriptor
+   `FUN_00013dc0`. It is NOT what the range validator walks - never substitute it for the descriptor
    table.
 
 - The validator's acceptance test (ARM @0x4001da80..0x4001da8c: `subs/sbcs/movhs`) is
@@ -1035,7 +1035,7 @@ MCT's correct content source.
   so its value is not statically recoverable; with unit == 0 the bound collapses to `length - 1 <= 0` and
   rejects everything.
 - The validator's table is RUNTIME, not static: at VA 0x4001df24 the loader holds the literal `0x4010ad8c`,
-  and at 0x4001df2c the literal `0x40030054` — both RAM addresses beyond the 176,688-byte loader image
+  and at 0x4001df2c the literal `0x40030054` - both RAM addresses beyond the 176,688-byte loader image
   (0x40000000..0x4002b230). The bytes 0x4001df00..0x4001df4c are a literal pool (`0xe12fff1e` = `bx lr`,
   then 0x4010ad8c, 0x40030460, 0x40030054, 0x41100000, 0x4002802c, 0x40030070, 0x000001cd, 0x07001204,
   0x40030464, 0x4003005c, 0x4003046c) and 0x4001df50 onward is code. So the region map cannot be read
@@ -1056,21 +1056,21 @@ MCT's correct content source.
   a CRC32 and are NOT programmed. `obj+0` is the total object length. The staging `offset` is a RUNNING
   offset in `*0x40030080` (staging base 0x40071e00, 512 KiB) and is NOT derived from the address. Bound
   is `cmp r1,#0x80000` (512 KiB). **COUNT (obj+8) = the number of 0xFF pad bytes appended after the
-  data** — not the data length, so 0 for a plain program.
-- **Flush trigger**: exactly TWO callers — 0x4001340c (0xFD, only when the pending flag 0x40030090 is
+  data** - not the data length, so 0 for a plain program.
+- **Flush trigger**: exactly TWO callers - 0x4001340c (0xFD, only when the pending flag 0x40030090 is
   set, after the program) and 0x40013690 (0xC0). Not every 0xFD.
-- **Address**: the flash address is the recorded target **0x40030078**, passed into the driver — so the
+- **Address**: the flash address is the recorded target **0x40030078**, passed into the driver - so the
   declared address IS honoured. The memcmp touches only the fixed 0x41100000 window and the fixed
   0x40071e00 staging. Flash latch poked: `0xb800010c = 1`. No chip-erase exists anywhere in the image.
 - **0xEE**: the length multiplier is `*0x40030054` (a RAM global set at runtime, NOT in the image).
-  Short form (`body_len < 0x24`): length = COUNT (obj+8) — **use the short form for a plain range
+  Short form (`body_len < 0x24`): length = COUNT (obj+8) - **use the short form for a plain range
   erase**. Long form: obj+0x24 x UNIT. Erase is a unit/sector erase through the partition-table
   translator. `obj+0x10 == 3` suppresses the erase.
 - **0xC0**: gate = `tst dir,#0x40` (the only such test in the image; true for 0xF0 and 0xFF) AND caller
   status == -1. Success = program → verify → clear write context → reply **0x06** → `0x40030024 = 1` →
   FUN_000030d8 (reset). **This IS the durability commit.**
 - **Ordering**: NO erase-before-program enforcement. The hard precondition is descriptor /
-  partition-table coverage (FUN_0001da14, table 0x4010ad8c, count 0x40030460) — otherwise reply `0xCE`
+  partition-table coverage (FUN_0001da14, table 0x4010ad8c, count 0x40030460) - otherwise reply `0xCE`
   with 1 byte `0x03`. No per-sector written state; only one global pending-staging flag (set by a
   successful 0xEE).
 - **0xEF**: dispatcher case → reply **0xC7**, sets local_3c=1 so the service loop tears down and returns
@@ -1102,7 +1102,7 @@ MCT's correct content source.
 - Verified example, 2 ranges (40 bytes):
   `4a56be92 1a000100 1c0c0000 00001041 00101041 1c0c0000 00101041 00201041 09080000 c515e23d`
 - `FUN_0001db2c` is the sole writer of the region table (base RAM 0x4010AD8C, count RAM 0x40030460, unit
-  RAM 0x40030054). It also runs at loader start with an invalid frame and EMPTIES the table — so 0xDC/0xE5
+  RAM 0x40030054). It also runs at loader start with an invalid frame and EMPTIES the table - so 0xDC/0xE5
   always fail until a descriptor is installed.
 - **Gate on the 0xDC reply, NOT on 0xF6**: 0xF6's status 1 comes from a branch that SKIPS FUN_0001db2c, so
   it does not prove the table was filled.
@@ -1114,7 +1114,7 @@ MCT's correct content source.
   to flash at `*(0x40030078)` = the host's 0xFD address (frame offset 8). **The declared address IS the
   flash address.** RIM's own host agrees: its flash commands pass `RIM_CFP::MemoryRegion.base` straight to
   `FlashProgram` (FUN_100313c0) and `ERASE_SECTOR` (FUN_1002ea60).
-- **0x41100000 is a RAM scratch buffer, not an MMIO window** — the DESTINATION of flash reads, inside the
+- **0x41100000 is a RAM scratch buffer, not an MMIO window** - the DESTINATION of flash reads, inside the
   bootrom's writable mask 0x40000000-0x4FFFFFFF; 0x41100000..0x45100000 is the read buffer whose pointers
   FUN_0001daf8 range-checks.
 - **F009/F004/F005 = BBCFPCOM's "UploadRamImage"** and carry RAM addresses (base 0x40000000, guard
@@ -1228,7 +1228,7 @@ The tail is three signed sections, each with a triple manifest:
 |---|---|---|---|
 | `RIMOS-ECC-SHA512\0`+pad | OSEH | u32 136 + 136 B sig | ECC over SHA-512 |
 | `RIMOS-ECC-SHA256\0`+pad | OSEL | u32 136 + 136 B sig | ECC over SHA-256 |
-| `RIMOSSA1` | – | 136 B | RSA over SHA-1 (legacy) |
+| `RIMOSSA1` | - | 136 B | RSA over SHA-1 (legacy) |
 
 - Section boundaries at tail+8, tail+591,892, tail+17,544,588 (sig section; ELF cluster with real ELFs,
   e.g. NFC_java.elf with source paths; final cluster).
@@ -1247,8 +1247,8 @@ The tail is three signed sections, each with a triple manifest:
 | `work/firmware/9900-1033/` | **7.1.0.1033** | net_rim_os.cod 980,162 B; net_rim_cldc.cod 3,039,018 B |
 
 - `7.0.0.585` occurs 0× in the image; `7.1.0.342` occurs 0× on the phone.
-- **The SFI carries no module version at all.** It does not embed the Java modules — they ship beside it
-  inside the installer CAB — so the version must be read from the CODs, not the SFI. And a version-like
+- **The SFI carries no module version at all.** It does not embed the Java modules - they ship beside it
+  inside the installer CAB - so the version must be read from the CODs, not the SFI. And a version-like
   header field is not a build number: 0x07001204 is the hardware/OS-line field.
 - Consequence: flashing either on-disk image is an **upgrade**, not an identical-firmware repair. Two
   routes: (a) source the 9900 7.0.0.585 package and flash that, or (b) dump the phone's own flash, repair
@@ -1262,18 +1262,18 @@ The tail is three signed sections, each with a triple manifest:
 it imports the proven `tools/vdmkenny_sfi_rebuild.py` (byte-identical round-trip) and adds the container
 decode plus the checks. Checks, in order:
 
-1. **Structural integrity** — parse + rebuild must be byte-identical. A file that cannot be rebuilt
+1. **Structural integrity** - parse + rebuild must be byte-identical. A file that cannot be rebuilt
    exactly is inconsistent, whatever else it says.
-2. **Identity** — header magic 0x59ab797d; the model/version field in the first 0x400 bytes decoded
+2. **Identity** - header magic 0x59ab797d; the model/version field in the first 0x400 bytes decoded
    against a known table (`0x07001204` = 9900 Dakota UMTS, `0x05001204` = 9930 Dakota CDMA); the build
    date; the "RIM BlackBerry Device" string. `verify(path, expect_hwid=...)` turns a mismatch into a hard
    ERROR, so a 9930 image cannot be flashed onto a 9900 by accident.
-3. **What it would write** — the record stream coalesced into disjoint (address,size) spans. This IS the
+3. **What it would write** - the record stream coalesced into disjoint (address,size) spans. This IS the
    descriptor the flasher must declare.
-4. **Payloads** — component-directory entries (magic 0x5770a1a9): name, size, ELF check, and a
+4. **Payloads** - component-directory entries (magic 0x5770a1a9): name, size, ELF check, and a
    per-component payload sha256; plus the code/load blocks (0xd7a82d1f) with load address and entry point.
    A component payload that runs past EOF is an ERROR.
-5. **Signatures** — the 18 signature records (tags 0xb5a60bfd / 0xc6b71c0e / 0xd7c82d1f) and the signer
+5. **Signatures** - the 18 signature records (tags 0xb5a60bfd / 0xc6b71c0e / 0xd7c82d1f) and the signer
    manifests (RIMOS-ECC-SHA512/SHA256, RIMOSSA1, RIMUMP-*) with blob fingerprints. Presence and
    fingerprint only: RIM's SFI keys are not in the corpus, so no signature VERDICT is claimed.
 
@@ -1306,7 +1306,7 @@ https://archive.lunar-project.org/BlackBerry%20OS/Firmwares/Generic%20Firmwares/
 - The archive (Lunar Project, miniserve) holds five 9900 releases: v7.0.0.1465 (=A7.0.0.296),
   v7.0.0.2406 (=A7.0.0.585), v7.1.0.1149 (=A7.1.0.342, the on-disk image), v7.1.0.2061 (=A7.1.0.714),
   v7.1.0.2807 (=A7.1.0.1033, the other on-disk image). The directory name is the PACKAGE/bundle version,
-  not the apps version — check the filename inside, do not infer.
+  not the apps version - check the filename inside, do not infer.
 - Naming convention: `9900<variant>_PBr<bundle>_PL<platform>_A<apps>_<carrier>.exe`. The apps version
   (A…) is the OS version users quote; the bundle (rel…) is what directory listings use.
 - Caveat: a WIND Mobile variant, not necessarily the phone's original carrier variant. The OS *version*
@@ -1321,11 +1321,11 @@ names `UMTS/rim0x07001204.sfi`). Verification output: verdict OK, round-trip byt
 records, 18 signature records / 19 manifests, 16 spans.
 
 It is the phone's own build, confirmed three ways:
-1. The SFI verifies as identity **9900 (Dakota, UMTS)** with build date **"Nov 30 2011"** — the exact
+1. The SFI verifies as identity **9900 (Dakota, UMTS)** with build date **"Nov 30 2011"** - the exact
    build date the phone reported.
 2. **`net_rim_cldc.cod` is BYTE-IDENTICAL to the phone's own module** (72,492 B, sha256 `ae8aa211...`).
 3. `net_rim_os.cod` carries the same version 7.0.0.585 and shares the header and the first 22,440 bytes,
-   but is 89,884 B against the phone's 87,844 B — a different intra-version refresh (flagged, not
+   but is 89,884 B against the phone's 87,844 B - a different intra-version refresh (flagged, not
    resolved; it does not affect the image).
 
 Extraction method: the `[0]` InstallShield stream is proprietary, but the bootstrapper's only job is to
@@ -1345,8 +1345,8 @@ pre-OS splash is fixed in the boot chain; carrier branding starts one screen lat
 = service books + IT policies (OTA). Vendor ID is a factory device property, not SIM-read.
 
 **VSM format.** 2,236 carrier blobs (archive.org item mfi-multi-loader-2.0.1.3 → VSM.7z). Layout: TLV
-region {u16 tag, u16 len} — vendor ID = tag 0x0001 len 2; text TLVs 0x0010 (splash greeting), 0x0110
-(boot thank-you), 0x0210 (carrier name); standalone PNG boot logos (magic-scanned, 2–4 B length prefix);
+region {u16 tag, u16 len} - vendor ID = tag 0x0001 len 2; text TLVs 0x0010 (splash greeting), 0x0110
+(boot thank-you), 0x0210 (carrier name); standalone PNG boot logos (magic-scanned, 2-4 B length prefix);
 footer/signature region. Images swappable in-place if padded to slot length (CRC32).
 
 Vendor IDs: 100 T-Mobile US · 101 Cingular · 102 AT&T · 103 Nextel · 104 Sprint · 105 Verizon · 107
@@ -1366,10 +1366,10 @@ The JVM flash filesystem the OS modules live in. Full evidence: `research/store-
 
 - **The store is NOT in the OS image.** Both 9900 SFI images contain **0 hits** of the store magic
   `0xDA7ABA5E` and **0** of the descriptor magics `0xFFFFDA7A`/`0xFFFFDA7B`. No (address,size) pair in the
-  image can source store bytes, so "flash only the damaged range from the pristine image" cannot work —
+  image can source store bytes, so "flash only the damaged range from the pristine image" cannot work -
   the correct bytes do not exist in any file on disk. The store is device-specific runtime state; a full
   OS flash re-creates it.
-- **Format** — a sector-based JVM flash filesystem (RTTI `VMNandFileSystem` / `VMBlockFileSystem` /
+- **Format** - a sector-based JVM flash filesystem (RTTI `VMNandFileSystem` / `VMBlockFileSystem` /
   `VMBackingFileSystem`):
   - sector header, 0xC bytes: `+0x00 u32 magic 0xDA7ABA5E`, `+0x04 u8 version 2`
   - record header, 8 bytes: `u16 size`, `u16 handle`, `u8 f0` (0xFF = end of sector), `u8 f1`, `u8 f2`,
@@ -1402,7 +1402,7 @@ The JVM flash filesystem the OS modules live in. Full evidence: `research/store-
   corrupt store is what prevents the boot.
 - Consequence: store repair via JL is **closed** as a route. Recovery is a flash-tier reload. The JL
   channel itself works at 507 and is still useful for identity/state reads.
-- **In code:** `tools/bb9900/store.py` — the constants, `scan()`, `iter_records()`, `describe()` and a
+- **In code:** `tools/bb9900/store.py` - the constants, `scan()`, `iter_records()`, `describe()` and a
   self-test (`python3 bb9900/store.py`). It has NOT been run against real flash (no dump exists), so treat
   its output as a hypothesis to confirm, not as fact.
 ---
@@ -1416,7 +1416,7 @@ and the factory tool. All binaries are on disk.
 
 - **RIM host binaries store strings as UTF-16.** Search ASCII *and* UTF-16 (`s.encode("utf-16-le")`); an
   ASCII-only search reports "no hits" and is wrong.
-- Loader.exe (11,077,720 B): personas in `.rdata` — `RIM UPL` 0x940f7c, `RIM-BootNUKE` 0x940f9c,
+- Loader.exe (11,077,720 B): personas in `.rdata` - `RIM UPL` 0x940f7c, `RIM-BootNUKE` 0x940f9c,
   `RIM-RAMLoader` 0x940fb8, `RIM-BootLoader` 0x940fd4 (+ `patriot` 0x940f8c). Mode switch at 0x5b6610
   (switch on mode 0..4, each case pushes a persona into a SetMode virtual call). Logs: "Attempting to
   open Channel" (0x940ff4), "ramimage channel already open" (0x940eb0), "Checking if stuck in
@@ -1425,7 +1425,7 @@ and the factory tool. All binaries are on disk.
   {0379C87F-28BC-4BDF-9744-DAF0C4285BE4}, IID {1C741F3A-5EED-4C67-9EB9-BAE0C5729524}.
 - Loader.exe ramimage upload at 0x5d9b80: builds F009 frames
   `{u32 ~crc}{u32 total=0x14}{u16 seq}{u16 tag=0xf009}{u32 a}{u32 b}` via 0x5d4160, sends via 0x5d8e30,
-  validates the reply (tag 0xff09, len 6, status 0x80000000) — confirms the tier-2 F-frame format.
+  validates the reply (tag 0xff09, len 6, status 0x80000000) - confirms the tier-2 F-frame format.
 - Loader.exe-2012: 39,041 fns. RPC server (`LoaderRpcServer::ConnectDevice/DisconnectDevice/SecurityWipe`;
   CLI `/rpcservermode` `/resettofactory`). Connection ladder BuiltIn → ARM → Intel → QNX-ARM
   (`BuiltInConnection` @0x4d5c50). `connectTimeoutProc` @0x4a9fe0: COM worker thread; timeout branch →
@@ -1454,9 +1454,9 @@ and the factory tool. All binaries are on disk.
 - The connect path CoCreates a COM object and calls **`BBDevMgr::Advise()`** (string 0x1007f828), so the
   chain is: BBCFPCOM (CFP) → BbDevMgr (device manager COM) → RimUsb.sys (KMDF bulk transport) → device.
   BBCFPCOM also carries Sentinel-dongle (`\\.\SntnlUsb`, IOCTLs 0x170002/0x220000/0x22001c) and serial
-  (`Serial: ReadFile`) transports — those DeviceIoControl sites are NOT the BlackBerry path.
+  (`Serial: ReadFile`) transports - those DeviceIoControl sites are NOT the BlackBerry path.
 - RTAS itself is a driver capability ("USB driver is too old to support RTAS. Upgrade to at least
-  4.0.1.1."; "USB driver does not support RTAS") — the persona/RTAS handshake is performed below
+  4.0.1.1."; "USB driver does not support RTAS") - the persona/RTAS handshake is performed below
   BbDevMgr. The RimUsb.sys on disk is 4.2.0.14 (KMDF bulk R/W, rimusbbulkrwr.c), so it qualifies.
 - BBToolAuth.exe (143,360 B): the RTAS permission broker ("RTAS error. See BBToolAuth log for details.").
 - Still open: the `BBCFPCOM -> BbDevMgr::Advise() -> RimUsb.sys` IOCTL to the wire form.
@@ -1495,7 +1495,7 @@ and the factory tool. All binaries are on disk.
   5 INFO_REQUEST. The send path also uses 0xffff0003 (RESET_REPLY) and 0xffff0004. Lifecycle strings:
   OPEN_REQUEST, OPEN ACK, OPEN NAK, INFO_REQUEST/INFO_REPLY, ECHO_REQUEST/ECHO_REPLY, RESET_REPLY,
   CODE_REJECT, DEVICE_FAILURE, TERM_REQUEST, EVENT_CHANNEL_CONNECT, QUEUEDEAD.
-- Channel error codes — the 6-entry table at 0x443110 is `0x80040000 .. 0x80040005` (a NAK carries an
+- Channel error codes - the 6-entry table at 0x443110 is `0x80040000 .. 0x80040005` (a NAK carries an
   index into it; index >= 6 → 0x80044005 "Unexpected transport channel."). Verified meanings (from
   Loader.exe's ramimage-upload branch targets): `0x80040001 -> "ramimage channel not supported!"`
   (0x5b690a, push 0x940e90); `0x80040002 -> "ramimage channel already open"` (0x5b6903, push 0x940eb0).
@@ -1529,7 +1529,7 @@ and the factory tool. All binaries are on disk.
 | 0x22203C | get usb-version byte @+0x18+8 ×2 |
 | 0x222040 | reset/abort (FUN_00012ae4) |
 | 0x222044 | get symbolic link (ctx+0xac) |
-| 0x222048 | PASSWORD / channel claim — pool tag "RIMp", password → wide @ctx+0xb0, set-config FUN_00012644, branch on channel byte @+0x18+8 == '2' → FUN_00012858 vs FUN_00013fc8 |
+| 0x222048 | PASSWORD / channel claim - pool tag "RIMp", password → wide @ctx+0xb0, set-config FUN_00012644, branch on channel byte @+0x18+8 == '2' → FUN_00012858 vs FUN_00013fc8 |
 | 0x22204E | channel select guarded by magic 0x55aa1230 @ctx+8; reads [+0x60]+4 |
 
 - Full dispatch (FUN_0001fdaa, param_5 = IOCTL), all METHOD_BUFFERED / FILE_ANY_ACCESS:
@@ -1543,7 +1543,7 @@ and the factory tool. All binaries are on disk.
   0x222040  FUN_00012ae4
   0x222044  GET_DRIVER_KEY (RtlInitUnicodeString(ctx+0xac) + FUN_000124f4)
   0x222048  SET_DRIVER_KEY: pool 'RIMp' of in_len*2+2, ANSI->wide copy bounded
-            by in_len with a NUL inside the allocation — no overflow
+            by in_len with a NUL inside the allocation - no overflow
   0x22204e  requires magic 0x55aa1230 in a device-reported structure, then
             branches on a length read FROM THE DEVICE: < 8 -> err, >= 0x8001 ->
             err, > 0x3ff -> FUN_00014654, else returns 8 bytes (ctx+0xe8)
@@ -1551,7 +1551,7 @@ and the factory tool. All binaries are on disk.
   0x222054  returns byte(ctx+0x25)+1
   ```
 
-- **No control-transfer IOCTL exists** — RimUsb.sys is bulk transport plus key/info storage. It never
+- **No control-transfer IOCTL exists** - RimUsb.sys is bulk transport plus key/info storage. It never
   issues SET_DESCRIPTOR, so the persona handshake is not driven from this driver.
 
 ### 10.4 JavaLoader host, deviceupdate, and the simulator
@@ -1565,7 +1565,7 @@ and the factory tool. All binaries are on disk.
   COM-port plumbing, no protocol layer.
 - fledge9900.dll (16,412 fns): `RIM_NO_RTAS` / `BOOTROM_LINK_ADDRESS` / `RIM_MSM8K_BOOTROM_BINDING` are
   simulator option flags (cPlatform table); emulation config-gated. BootromVersion site @0x100187ca.
-  Bootrom emulation covers metrics only — no startSend magic, no data phase.
+  Bootrom emulation covers metrics only - no startSend magic, no data phase.
 
 ### 10.5 Factory surface (MML 2.0.1.3)
 
@@ -1605,13 +1605,13 @@ Library `tools/bb9900/` and the `bb9900-cli` front end. Extend, never duplicate.
 
 ### 11.1 bb9900 library
 
-- `crc.py` — the single CRC-32 (reference §5.5); `usbdev.py` — find / log_ev / start_buswatch /
-  port_reset + `EP_OUT`/`EP_IN` + `Session` base (claim + traffic log); `_s1_frames.py` — stage 0/1/2
-  framing (capture-derived); `frames.py` — control frames + personas; `sessions.py` —
-  BootromSession/LoaderSession; `rtas.py` — `cmd_frame`/`data_frame`/`RTASSession`/`request_frame`;
-  `status.py` — status decode over `parse_s1`; `regions.py` — info block + region tables; `channel.py` —
-  BbDevMgr control channel; `flash.py` — CFP/RTAS flasher; `sfi.py` — pre-flash verification; `store.py`
-  — module store; `mct.py` — the MCT model.
+- `crc.py` - the single CRC-32 (reference §5.5); `usbdev.py` - find / log_ev / start_buswatch /
+  port_reset + `EP_OUT`/`EP_IN` + `Session` base (claim + traffic log); `_s1_frames.py` - stage 0/1/2
+  framing (capture-derived); `frames.py` - control frames + personas; `sessions.py` -
+  BootromSession/LoaderSession; `rtas.py` - `cmd_frame`/`data_frame`/`RTASSession`/`request_frame`;
+  `status.py` - status decode over `parse_s1`; `regions.py` - info block + region tables; `channel.py` -
+  BbDevMgr control channel; `flash.py` - CFP/RTAS flasher; `sfi.py` - pre-flash verification; `store.py`
+  - module store; `mct.py` - the MCT model.
 - Rule: any new script or host tool imports the library; a second CRC, a second frame builder, or a
   second transport wrapper is a bug. The scratch `usbtee.py` is only a shim over `usbdev`.
 
@@ -1623,7 +1623,7 @@ Verbs:
 |---|---|
 | offline (no device) | `status`, `sfi`, `store`, `regions`, `plan` |
 | device, read-only | `probe`, `read`, `checksum` (0xDC/0xE5 only) |
-| device, WRITE | `descriptor` (0xF1/F2/F6 — FLASH-WRITING), `erase`, `program`, `complete`, `end`, `flash`, `send` |
+| device, WRITE | `descriptor` (0xF1/F2/F6 - FLASH-WRITING), `erase`, `program`, `complete`, `end`, `flash`, `send` |
 | existing | `load`, `loader`, `rtas` |
 
 - **Safety model.** Every write verb defaults to a DRY RUN: it prints the exact frame bytes and the
@@ -1633,7 +1633,7 @@ Verbs:
   1 fail / 3 verification failure.
 - `descriptor` is a WRITE verb, not read-only. `probe` is genuinely non-mutating (only 0xDC/0xE5;
   0xF1 and 0xB1 removed). `send` fires exactly one stage-2 frame through `rtas.request_frame`
-  (framing/CRC from the library — nothing hand-rolled).
+  (framing/CRC from the library - nothing hand-rolled).
 - The descriptor-frame form (magic 0x92be564a, header 0x0001001a, 12-byte range TLVs with field2 =
   addr+size, 8-byte CRC TLV) is ARM-verified and matches a live 2-range case byte-for-byte. The TLV TYPE
   (`--tlv-type`, default 0x1c) is a knob: the region table is populated at runtime, so the type's
@@ -1645,7 +1645,7 @@ Verbs:
 - `--dir 0` reproduces the captured RIM host frames exactly (hello `02000c000800b0004b593500`); live
   frames used direction 0xF0 and also worked. Only the 0xC0 case tests the direction byte
   (`tst dir,#0x40`), so 0x00 would fail THAT gate.
-- Flagged, not fixed: `regions.parse_info_block` reports a checksum of 0x92be564a for info-full.bin —
+- Flagged, not fixed: `regions.parse_info_block` reports a checksum of 0x92be564a for info-full.bin -
   that is the descriptor magic, so the parser likely has a stale offset.
 
 ---
@@ -1673,18 +1673,18 @@ index). The entries below are the leads with their primitives and status.
   [0x00000000..0x0FFFFFFF], [0x20xxxxxx], [0x40000000..0x4FFFFFFF]. Bootrom's own image (0xFFFE0000) is
   outside the writable masks.
 - **The signature gate is active at execute, not at write:** the RIM-signed 176-KB loader verifies status
-  6; the 69-MB SFI verifies status 10 (different code — format or hash mismatch). Execute refuses (8/5)
+  6; the 69-MB SFI verifies status 10 (different code - format or hash mismatch). Execute refuses (8/5)
   in both cases → jump condition ≠ verify alone; an additional gate exists.
 - **Measured candidate primitives:** cmd-04 declared len 0x1000 w/ 0x400 data → reply `ff 15 .. 03` = the
   range-validator rejection (FUN_0001da14 port); session survives (write-length confusion CLOSED,
   validated). cmd-04 edge-exact {0x4FFFF000, 0x1000} → SILENT + hard session hang (DoS-class, not a lever,
-  not a brick). seq replay: not reached — open.
-- **The gate is an unauthenticated 16-byte memcmp** — knowing the persona string is the whole requirement
+  not a brick). seq replay: not reached - open.
+- **The gate is an unauthenticated 16-byte memcmp** - knowing the persona string is the whole requirement
   to reach the loader's RTAS server (no signature, no challenge). The OPEN_REQUEST channel name is
   memcmp'd the same way.
 - **The echo disclosure primitive** (§5.7/§4.5): cmd 0x0E/0x10/0x11 copies a fixed 0x3ff8 bytes out of the
   RX buffer and takes the reply length from the host frame (clamped only at 0x3ffc), with no port-state
-  check — reachable at port state 0, before the gate. Request up to ~16 KB and read loader RAM back. Frame
+  check - reachable at port state 0, before the gate. Request up to ~16 KB and read loader RAM back. Frame
   `{00 00}{len u16}{0E}{..}`, len up to 0x3ff8.
 - **No engine case takes a host-supplied address**; the only host-influenced length is the echo's reply
   length (clamped). The gate itself is a plain 16-byte string compare with no signature or password.
@@ -1693,38 +1693,38 @@ index). The entries below are the leads with their primitives and status.
   against that host-supplied table, so the host chooses which ranges are legal for erase/checksum/stage.
   The flush writes to the fixed 0x41100000 window, so the destination is bounded by the window, not the
   declared address. Enforced bounds: 0xFD staging `(offset+len) < 0x80001`; 0xF5 index < table size; the
-  50-entry cap — no host-length overflow found in these handlers. Open: `FUN_0001daf8`'s fixed-region
-  check (DAT_0001df30 + *DAT_0001df34) — whether a host descriptor naming RAM addresses would be accepted.
+  50-entry cap - no host-length overflow found in these handlers. Open: `FUN_0001daf8`'s fixed-region
+  check (DAT_0001df30 + *DAT_0001df34) - whether a host descriptor naming RAM addresses would be accepted.
 - **JVMDebug crash primitive:** malformed SB 0x00 kills USB for the boot; the phone keeps running.
 
 ### 12.3 COD / JL leads
 
-- **E-A. COD put-parser overflow — proven (destructive).** Declared total (BE u32 @0x67) vs streamed
+- **E-A. COD put-parser overflow - proven (destructive).** Declared total (BE u32 @0x67) vs streamed
   accumulation: the guard fires only after the chunk lands; a ~64-KB stream into a ~19-KB allocation
   corrupted the module store (Error 507). Control redirection unproven; heap layout unknown. Rides the
   same channel as legitimate installs.
-- **E-B. Alloc-cap refusal — proven (negative).** code_size > 0xFFFF → 0x6A (FUN_10079a10). Overflow
+- **E-B. Alloc-cap refusal - proven (negative).** code_size > 0xFFFF → 0x6A (FUN_10079a10). Overflow
   staging must declare ≤ 0xFFFF.
-- **E-C. Signature empty-slot confusion — closed, not exploitable.** Positive-verification-only accept
+- **E-C. Signature empty-slot confusion - closed, not exploitable.** Positive-verification-only accept
   chain; 0xF5-empty trailers fail.
-- **E-D. Trailer self-length confusion — hypothesis.** Trailer {u16 len} clamp to file size unproven.
-- **E-E. SFI SHA-1 tier — resolved: host-enforced only (§8.2).**
-- **E-F. RTAS RAM-image path — open.** Upload primitives decoded; verification scope of the RTAS-loaded
+- **E-D. Trailer self-length confusion - hypothesis.** Trailer {u16 len} clamp to file size unproven.
+- **E-E. SFI SHA-1 tier - resolved: host-enforced only (§8.2).**
+- **E-F. RTAS RAM-image path - open.** Upload primitives decoded; verification scope of the RTAS-loaded
   image unknown. Cleanest code-exec door if RTAS loads pre-verification.
-- **E-G. Bootrom wait-state commit — proven (benign).** 0x0B→0x0C with zero payload leaves the wait state
+- **E-G. Bootrom wait-state commit - proven (benign).** 0x0B→0x0C with zero payload leaves the wait state
   cleanly.
-- **E-H. IT-policy third-party bit — known-benign.** FUN_10058720 bit 1 gates unsigned installs (policy,
+- **E-H. IT-policy third-party bit - known-benign.** FUN_10058720 bit 1 gates unsigned installs (policy,
   not a bug).
-- **E-I. Loader underflow window — proven static.** `ramloader_parse_stored_components` (0x40002af8):
+- **E-I. Loader underflow window - proven static.** `ramloader_parse_stored_components` (0x40002af8):
   persistent-table type-0x24 entries; trailer length bounds reject >0x690, truncate >0x230, never reject
-  0–3; 0x40002d50 computes `len−4` unconditionally → 0–3 wraps to a ~4 GB CRC32 over-read. Family-wide
+  0-3; 0x40002d50 computes `len−4` unconditionally → 0-3 wraps to a ~4 GB CRC32 over-read. Family-wide
   (all 55 loaders). Entry: unauthenticated persistent write (E8/F) → len≤3 entry → any F4/F5. Defensive
   fix: reject len<4.
 
 ### 12.4 Host-side and device→host
 
 - RimUsb.sys IOCTL surface (device type 0x22): 0x220408, 0x22040c, 0x220414, 0x220420, 0x220424, 0x222018,
-  0x222040, 0x222044 — all METHOD_BUFFERED (no METHOD_NEITHER), so no obvious dispatch-method
+  0x222040, 0x222044 - all METHOD_BUFFERED (no METHOD_NEITHER), so no obvious dispatch-method
   memory-safety bug; all FILE_ANY_ACCESS, i.e. any local user who can open the device handle can drive it.
 - BBCFPCOM/BBToolAuth expose the CFP/RTAS COM objects (CLSID 0379C87F-28BC-4BDF-9744-DAF0C4285BE4) to any
   local user; the "RTAS permission" step is a host-side authorization gate (BBToolAuth), not a device-side
@@ -1764,7 +1764,7 @@ Things not yet established. (Section references point at the consuming topic.)
 | 19 | How the persona handshake is issued below BbDevMgr (RimUsb.sys has no control-transfer IOCTL) | §10.1, §10.3 |
 | 20 | `BBCFPCOM -> BbDevMgr::Advise() -> RimUsb.sys` IOCTL to the wire form | §10.1 |
 | 21 | seq replay (stage-1 / loader) | not reached |
-| 22 | store.py output (never run against real flash — no dump exists) | §9 |
+| 22 | store.py output (never run against real flash - no dump exists) | §9 |
 | 23 | `regions.parse_info_block` checksum offset (reports the descriptor magic) | §11.2 |
 
 Boot-chain note: the forced-download-mode counter is threshold N = 0x400 = 1024 failed boots (flash

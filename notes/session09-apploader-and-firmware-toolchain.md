@@ -1,4 +1,4 @@
-# Session 09 — RIM AppLoader acquired + firmware/toolchain inventory
+# Session 09 - RIM AppLoader acquired + firmware/toolchain inventory
 
 Date: 2026-10-04
 
@@ -40,7 +40,7 @@ Copied to `rom/apploader/` (41 MB, gitignored):
   loader-tag check), signature magic `D7C82D1F` ×3, strings `LDRAppend.bin`,
   `RIM-APPLOADER-{1D18DEB0-...}`, `RIM Loader Console`.
 - `RIMDeviceManager.exe`: `D7D32D1F` ×1, `D7C82D1F` ×3, `Bootrom` ×12, `RimUsb`
-  ×4 — this is where the bootrom/signature path lives.
+  ×4 - this is where the bootrom/signature path lives.
 - `bblink.py`'s `dummy_sig()`/`load_loader()` already use `D7D32D1F`/`D7C82D1F`,
   so its framing matches RIM's real tag format.
 
@@ -98,7 +98,7 @@ F7/F8 write data             F9 40 SIGNATURE_TRAILER
 
 BB10 lesson (Oleksandr): `0xF7` writes flash and hashes; `0xC040` verifies the
 QCFM signature and, if invalid, sets a global "won't boot" flag; because the
-flag is global, one can flash modified data then restore original to clear it —
+flag is global, one can flash modified data then restore original to clear it -
 but only the **user** partition, since `rfs_validator` + the bootloader protect
 radio/OS. The BB10 root came from the user partition + PathTrust, not a
 signature bypass.
@@ -119,12 +119,12 @@ The blocker is still a **working loader session** on the device (session07:
 `SetMode(1)` → device streams `0x09` and stops servicing OUT). Options, in
 order:
 
-1. **Battery-in test** — all prior attempts used battery-out. The `0x09` loop
+1. **Battery-in test** - all prior attempts used battery-out. The `0x09` loop
    may be a PMIC/bootloader-load failure. Retry `SetMode(1)` + `GetVar` during
    the ~12 s BootROM window with the battery inserted (device powered off, then
    powered on with USB attached). Script: `tools/bb_bringup.py`.
 2. **Reverse `RIMDeviceManager.exe`** (this session's new asset) to recover the
-   exact bootrom sequence — confirm whether it is ping→setmode or
+   exact bootrom sequence - confirm whether it is ping→setmode or
    setmode→password, and the loader tag format.
 3. Once a session works: dump the boot partition (the vulnerable AP bootloader
    is in device flash, not in the modem `.sfi`), then reverse it for the

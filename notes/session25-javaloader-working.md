@@ -1,4 +1,4 @@
-# Session 25 — The RIM JavaLoader is WORKING (live)
+# Session 25 - The RIM JavaLoader is WORKING (live)
 
 Date: 2026-10-04
 Breakthrough: after the phone was power-cycled, the classic OS session accepted
@@ -146,7 +146,7 @@ with a **1-byte boolean**:
 
 So 0x70 = "debug/engineering mode" enable; it returns an authorization/token
 blob. Whether enabling it disables the COD signature check is the open
-question (test was inconclusive due to session desync — the device keeps the
+question (test was inconclusive due to session desync - the device keeps the
 mode and only a reboot resets it).
 
 ## 11. Where the campaign stands (session 25)
@@ -173,7 +173,7 @@ Next (after a phone restart, one clean session):
 
 Clean session (fresh boot):
 - baseline MODIFIED install (debug off) -> SET_COD_SIZE ACK, SEND_DATA -> **0x6F**
-  (signature rejected) — reproduced.
+  (signature rejected) - reproduced.
 - SET_UNKNOWN1(1) this time -> ACK (no token), then install timed out.
 The 272-byte "BBID" token seen earlier appears state-dependent (returned when
 0x70=1 is sent right after the handshake, before other commands).

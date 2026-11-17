@@ -1,4 +1,4 @@
-# Session 27 — Application Loader USB protocol: opcode map + ChannelPacket (live)
+# Session 27 - Application Loader USB protocol: opcode map + ChannelPacket (live)
 
 Date: 2026-10-05. Device: BlackBerry Bold 9930 (Montana), MSM8655, BBOS
 7.1.0.1066, OS session `0FCA:8004`. Host: Linux, pyusb.
@@ -16,7 +16,7 @@ is the loader's per-channel handshake.
 
 ## 1. Tooling / artifacts
 
-- `rom/apploader/Loader.exe` — PE32 i386, imagebase `0x400000`, 5 sections
+- `rom/apploader/Loader.exe` - PE32 i386, imagebase `0x400000`, 5 sections
   (`.text` file `0x400` vma `0x401000` size `0x4f657a`; `.rdata` file `0x4f6a00`
   vma `0x8f8000`). String VMA = file offset + `0x401600`.
 - New tools: `tools/bb_probe_channels.py`, `tools/bb_desktop_probe.py`.
@@ -83,7 +83,7 @@ Live `SELECT_MODE` sweep (tools/bb_probe_channels.py):
 | **`RIM Bypass`** | **SELECTED, socket 8** |
 
 The `RIM Bypass` mode reply advertises `...01fc3f00 02fc3f00...` = **0x3FFC**,
-the `SB_CHANNELPACKET_MAX_DATA_SIZE` — confirming **RIM Bypass is the
+the `SB_CHANNELPACKET_MAX_DATA_SIZE` - confirming **RIM Bypass is the
 loader/RawChannel mode**.
 
 ## 5. Live result: ChannelPacket accepted (transport works)
@@ -103,7 +103,7 @@ Linux.
 **Earlier framing bug (now fixed):** sending `size` = data length (1) instead of
 total (5) produced no reply; `size` must be `4 + len(data)`.
 
-`0x92` itself produced only the transport ACK, no NvStore data — the loader
+`0x92` itself produced only the transport ACK, no NvStore data - the loader
 does a **connect/handshake sequence** before opcodes are serviced (§6).
 
 ## 6. Remaining blocker: the loader connect / BootImage handshake
@@ -151,7 +151,7 @@ discovery time (session24e), not a compile-time string.
 ```
 `loaderConnect` (0x57ABD0) order: create `0x581c40` → `vtable[0x20]` →
 `vtable[0x00]` (open) → `vtable[0x08]` (query) → `vtable[0x0c]` (**HELLO**).
-`vtable[0x0c]` (`0x581320`) sends `0x64` and expects `0x65` — the JavaLoader
+`vtable[0x0c]` (`0x581320`) sends `0x64` and expects `0x65` - the JavaLoader
 HELLO/HELLO_ACK. So the loader connection is JavaLoader-like and does a HELLO
 after open.
 
@@ -172,7 +172,7 @@ The loader does **not** open a USBPort mode directly. `usb_transport::connect`
 (`DeviceUpdate.dll`) calls the **RIMDeviceManager COM** `OpenChannel(name)` with
 names `DesktopMgr`, `RIMDeviceFileAccess`, `RIMDeviceConfig`,
 `BlackBerry_Backup` (`Loader.exe` / `DeviceUpdate.dll` strings). These are
-**not** `SELECT_MODE` names — the live sweep confirms every one returns
+**not** `SELECT_MODE` names - the live sweep confirms every one returns
 `NOT_SELECTED (0x09)`, including the 16-byte-truncated forms.
 
 So the loader stack is four layers:
@@ -196,7 +196,7 @@ are a RIMDeviceManager-internal mapping onto those modes.
 
 **Conclusion:** obtaining a loader/NVS write primitive from Linux requires
 reimplementing the BbDevMgr channel protocol (open + optional auth + data
-framing) — a substantial, multi-session RE effort, not a quick win.
+framing) - a substantial, multi-session RE effort, not a quick win.
 
 ## 8. Safety
 

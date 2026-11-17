@@ -1,4 +1,4 @@
-# Session 23 — Application Loader has full flash/partition capability
+# Session 23 - Application Loader has full flash/partition capability
 
 Date: 2026-10-04
 Survey of the host Application Loader stack (`rom/apploader/`) for a
@@ -10,10 +10,10 @@ or write a modified image.
 ## 1. The stack we have
 
 `rom/apploader/` (from the BBOS installer):
-- `Loader.exe` (11 MB) — Application Loader UI + operations.
-- `LoaderClient.dll` — COM/RPC client (`LoaderRpc*`).
-- `DeviceUpdate.dll` — device/transport layer.
-- `CE.dll` — contains `ECDSA_Verify_Message` (host-side signature verify).
+- `Loader.exe` (11 MB) - Application Loader UI + operations.
+- `LoaderClient.dll` - COM/RPC client (`LoaderRpc*`).
+- `DeviceUpdate.dll` - device/transport layer.
+- `CE.dll` - contains `ECDSA_Verify_Message` (host-side signature verify).
 - `USB Drivers/RimUsb.sys` (64 KB) + `RimUsb_AMD64.sys` + `RimUsbNT.inf`.
 - `Device.xml` / `Vendor.xml`.
 
@@ -41,10 +41,10 @@ FS/OS partitions**. That is exactly the write primitive needed.
 
 `DeviceUpdate.dll` implements two transports:
 - `usb_transport` / `usb_device` / `usb_manager` (`desktop_device_connection`).
-- `DeviceIPControlChannel` — HTTP-CGI control channel (login/challenge/
+- `DeviceIPControlChannel` - HTTP-CGI control channel (login/challenge/
   dynamicProperties/update) reached over the **Patriot tunnel** (session 11).
 
-`RimUsb.sys` source path: `...\driver\rimusbbulkrwr.c` — a **bulk read/write**
+`RimUsb.sys` source path: `...\driver\rimusbbulkrwr.c` - a **bulk read/write**
 driver. The framing/protocol lives in `Loader.exe` and the device firmware,
 not in the driver.
 
@@ -79,7 +79,7 @@ post-exploit step, **B has the shorter path to root** if the USB framing is
 reversible; A is the fallback.
 
 ## 6. Artifacts
-- `rom/apploader/` (gitignored) — Loader.exe, LoaderClient.dll,
+- `rom/apploader/` (gitignored) - Loader.exe, LoaderClient.dll,
   DeviceUpdate.dll, CE.dll, `USB Drivers/RimUsb*.sys`.
 
 ---
@@ -114,10 +114,10 @@ RimBBBWriteNessusStorageUnitInfo
 NessusOSDevice
 ```
 These write "Nessus info"/storage-unit/database data to the device during
-programming — a candidate route to write device config (possibly NVS).
+programming - a candidate route to write device config (possibly NVS).
 
 Host-side auth: `SecureChannel`, `UIChannelAuthEvents`, `UIAuthenticate`,
-`RTAS`, `BBToolAuth` ("Authentication Key") — the loader authenticates to the
+`RTAS`, `BBToolAuth` ("Authentication Key") - the loader authenticates to the
 device; the RTAS/BBToolAuth piece is a separate signed component
 ("BBToolAuth is not installed").
 

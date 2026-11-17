@@ -1,4 +1,4 @@
-# vdmkenny session 1 — firmware handoff research
+# vdmkenny session 1 - firmware handoff research
 
 **Status:** a stored-component parser length underflow is confirmed in the matching
 9900 RAM loader. The command path is traced; control of the malformed stored input
@@ -8,24 +8,24 @@ The supplier of the native PBL policy buffer is still unknown.
 Scope: offline 9900 releases 7.1.0.342/7.1.0.1033, 9930 7.0.0.374, and the
 matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device trace.
 
-## Hermes continuation — 2026-11-04, part 14 (final decode: cmds 0x0e / 0x10)
+## Hermes continuation - 2026-11-04, part 14 (final decode: cmds 0x0e / 0x10)
 
 - **cmd 0x0e = protocol reboot** (`40005954`): status-0 ACK, optional
   TX-drain for transport mode 2, then branches to the reset routine
   `0x40003f40` (same one the password-failure path uses). Clean device
-  reset without battery pull — useful between ladder flashes.
+  reset without battery pull - useful between ladder flashes.
 - **cmd 0x10 = region-registry dump** (`40005cf8`): gated IDENTICALLY to
   the memory read (session flag + `b8000958` fuse bit via 400178fc).
   Iterates the runtime registry (count `400171e0`/`400173b8`, IDs, u32
   pairs via `400173e8`/`40017410`, name strings via `40017438`/`40017460`),
   streams everything framed with 0x7e. This is the registry the 0x12
-  range-check consults — one packet answers "which regions are registered,
+  range-check consults - one packet answers "which regions are registered,
   with what ranges and names" (gate 3), IF the fuse bit allows.
 - Net effect: the b8000958 bit is THE master key for the download-mode
   information commands (0x10 registry dump AND 0x12 memory read). Its
   value on a retail 9930 is the single most interesting byte on the
   device. Device-day probe order: 0x0b(ff×8) → 0x10 (registry) →
-  0x12 (small read) — all before any flashing.
+  0x12 (small read) - all before any flashing.
 - Download-loop command map is now COMPLETE: 0-4 (sub-dispatch; 1=RAM
   write 24-bit), 5=auth+exec, 6-10 transport ops, 0xb=password, 0xe=reboot,
   0xf=RAM write 32-bit, 0x10=registry dump, 0x12=memory read, 0x14, 0x3a.
@@ -33,8 +33,8 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
 
 
 - **OSBL download-loop full command map (9900 .342, `40005ef4` loop):**
-  0–4 sub-dispatched (1 = RAM write 24-bit @40006400), 5 = auth+execute,
-  6–10 transport-mode ops, **0xb = password gate** (8-byte compare; table
+  0-4 sub-dispatched (1 = RAM write 24-bit @40006400), 5 = auth+execute,
+  6-10 transport-mode ops, **0xb = password gate** (8-byte compare; table
   ptr at 0x400064cc → 0x400f7740; **static table = all-FF** in the image;
   runtime writer unknown), 0xe/0x10 = handlers (40005954/40005cf8, not yet
   decoded), 0xf = RAM write 32-bit (400065a0), **0x12 = MEMORY READ**
@@ -42,17 +42,17 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   response code 0x13), 0x14 (40005b54), 0x3a (40005988).
 - **Memory-read (0x12) has THREE runtime gates:** (1) session flag
   (`*DAT_400064bc`, set by 0xb password success); (2) hardware bit
-  `b8000958 & 1 == 0` (400178fc) — hypothesized secure-boot fuse shadow:
+  `b8000958 & 1 == 0` (400178fc) - hypothesized secure-boot fuse shadow:
   bit SET on fused retail units blocks the read; (3) [addr,addr+len) within
   a RUNTIME-registered region table (0x34-byte entries; count cell
-  0x46605580 + entries 0x467557dc are ZERO-FILL at boot — who registers
+  0x46605580 + entries 0x467557dc are ZERO-FILL at boot - who registers
   regions, and whether 0xfffe0000 (BootROM) is ever among them, is unknown).
   All three probes are one-packet tests on device day.
 - **Dumper payload L5 built** (`experiments/9930-7.0.0.374-L5-bootrom-dumper.sfi`):
   72-byte ARM payload (clang-assembled, disassembly-verified) embedded in the
   third-image entry record at +0x2000; entry word → `B +0x2000`. Payload:
   copy 128KB 0xfffe0000→0x01000000, marker "VMK1" @0x01010000, then
-  `ldr r0,=0x400061a8; bx 0x400e77fc` — re-enters the resident OSBL download
+  `ldr r0,=0x400061a8; bx 0x400e77fc` - re-enters the resident OSBL download
   loop via the boot trampoline (9930 dispatch = two instructions, recovered
   from 0x40004d38). Exfil chain: L4 policy-zero + cmd5 unsigned upload
   (custom exfil stage reads low RAM). Total diff vs stock: 75 bytes.
@@ -61,63 +61,63 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   BLs trampoline, then 400062ac).
 - Storage write op (op 5 of dispatcher `40052f42`→`40052d6e` switch, impl
   `4002acaa`: validated block, 5-retry driver loop) mapped as fallback;
-  full 14-op table documented (ops 0–0xd).
+  full 14-op table documented (ops 0-0xd).
 - Device-day runbook addition: probe cmd 0x12 gates (b8000958 value,
-  password ff×8 acceptance, region table contents) BEFORE flashing anything —
+  password ff×8 acceptance, region table contents) BEFORE flashing anything -
   if the read works, the BootROM is dumpable without any modification.
 
-## Hermes continuation — 2026-11-04, part 12 (simulator fake-metrics — deferred)
+## Hermes continuation - 2026-11-04, part 12 (simulator fake-metrics - deferred)
 
 - Simulator verdict: **the core boot-chain questions are untestable in Fledge**
   (no BootROM, no fuses, no secure boot, no SFI flash). Supporting value only.
-- `fledge9900.dll` implements a software FAKE BootromMetrics API — proving
+- `fledge9900.dll` implements a software FAKE BootromMetrics API - proving
   by construction that the real thing is a mask-ROM/fuse artifact the sim
   simply invents. The three relevant names (`RimGetBootromMetricsBinary`,
   `GetBootromMetricsPtr`, `RimIsDeviceCapable`) are NOT PE exports (1,754
-  checked) — they live in RIM's custom plugin-API registration table
+  checked) - they live in RIM's custom plugin-API registration table
   (length/id-prefixed name lists in .rdata, wired via LiveImportAPI.dll).
   Reversing that table format is possible but deferred: the engineering-
   flavor encoding we want (metrics+0x7c value) is faster captured from a
   REAL BootROM hello on device day (one capture during first connection).
 - Ghidra ops notes: headless REJECTS project locations containing
-  dot-prefixed path elements (~/.hermes...) — put scratch projects under
+  dot-prefixed path elements (~/.hermes...) - put scratch projects under
   the work dir; -scriptPath under ~/.hermes is fine.
 - Sim assets banked for later: 4,910 .debug symbol files (RIM debug format,
-  UTF-16 module names — parseable symbol source for the apps-OS audit),
+  UTF-16 module names - parseable symbol source for the apps-OS audit),
   fledge.dat (ZIP) with etc/profile/handheld/9900.conf (RIM's own hardware
-  API inventory — Linux-port reference), x86 OlympiaWebKit/Jvm builds
+  API inventory - Linux-port reference), x86 OlympiaWebKit/Jvm builds
   (Rosetta stone for ARM structure layouts).
 
-## Hermes continuation — 2026-11-04, part 11 (fuse-value interception analysis)
+## Hermes continuation - 2026-11-04, part 11 (fuse-value interception analysis)
 
 - Premise: if the secure flavor is an OTP/QFPROM fuse (immutable), attack the
   READERS, not the fuse. Three consumers, three different surfaces:
-  1. **BootROM verifying the uploaded loader** (mask ROM): untouchable — but
+  1. **BootROM verifying the uploaded loader** (mask ROM): untouchable - but
      sidestepped by uploading the stock signed RAM loader unmodified; all our
      modifications happen after it runs (FD path verifies nothing).
-  2. **Host copy** (`metrics+0x7c`, PC RAM): fully controllable — own tool
+  2. **Host copy** (`metrics+0x7c`, PC RAM): fully controllable - own tool
      (no checks) or 1-byte Loader.exe patch / embedded-loader patch. Silences
      host-side checks only.
   3. **OSBL policy getter** (9930: `0x40008404`, loads ptr `0x45d32e20`,
      reads `+0x1c`; zero → skip ALL download-mode signature verification):
-     the getter is CODE IN THE OSBL IMAGE, which lives in FLASH — writable
+     the getter is CODE IN THE OSBL IMAGE, which lives in FLASH - writable
      via the unlocked loader FD path. **One-instruction patch (return zero)
      = permanent unsigned-image acceptance in OSBL download mode.**
-     Blocked only if the BootROM verifies the OSBL image at reset — the
+     Blocked only if the BootROM verifies the OSBL image at reset - the
      exact question experiment L3 answers.
 - Live-RAM variant (policy word at `0x4663xxxx`/struct `0x45d32e20` during
   an OSBL session): current write primitives don't reach (OSBL RAM-write
   commands cap at 0x01ffe000). Would need an OSBL-session memory-corruption
-  bug — queued-cancellation flaw is the standing candidate. Fallback route.
+  bug - queued-cancellation flaw is the standing candidate. Fallback route.
 - Convergence: all routes (host switches, custom images, policy-getter
   patch) reduce to the single L3 question: does the BootROM verify stage 1?
 - Trace status: loader B1/B4 info handlers are geometry getters (12ea4 =
-  block-size global read, 12e88 = sector count) — NOT the secure flavor.
+  block-size global read, 12e88 = sector count) - NOT the secure flavor.
   So the metrics the host checks likely originate from the BootROM hello
   handshake (pre-loader), consistent with a fuse-derived flavor. Host-side
   parser trace (who writes metrics+0x7c) pending.
 
-## Hermes continuation — 2026-11-04, part 10 (host verify-skip switches — the "engineering sample" question)
+## Hermes continuation - 2026-11-04, part 10 (host verify-skip switches - the "engineering sample" question)
 
 - **Two independent bypass switches in Loader-2012.exe** (both in
   `FUN_005b06b0`, the OS-load decision function):
@@ -125,7 +125,7 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
      `host_device_metrics_is_secure()` (getter `0x59c710`:
      `metrics.version > 0x20000 && metrics.word_7c == 0`) is true. A device
      reporting a non-secure flavor (engineering/manufacturing state) is
-     flashed with NO signature check at all — silently.
+     flashed with NO signature check at all - silently.
   2. **Caller flag:** inside the gate, a boolean parameter (decompiler:
      `unaff_retaddr`, an un-recovered register arg) selects
      "Verifying OS Signature." vs "Skipping OS Signature verification as
@@ -137,20 +137,20 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   - **A.** one-byte patch of Loader.exe's branch (host side);
   - **B.** patch the RAM-loader image EMBEDDED in Loader.exe (host rows at
     `0x9d0fd0/0x9d0fa0`, gzip images) so the uploaded loader reports
-    non-secure metrics — stock tool then trusts its own patched loader;
+    non-secure metrics - stock tool then trusts its own patched loader;
   - **C.** find the on-device SOURCE of the secure flavor. If it is a
     persistent-table item (like 2814/2823, which the loader can write
     unauthenticated via F-commands/E8), the phone itself can be flipped
-    to "engineering sample" persistently — and if the OSBL auth policy
+    to "engineering sample" persistently - and if the OSBL auth policy
     (9930: `[0x45d32e20]+0x1c`) derives from the same state, the
     download-mode signature check would return success unconditionally
-    (the policy-zero path) — a potential full chain.
+    (the policy-zero path) - a potential full chain.
 - Open trace: which device-side code produces the metrics word the host
   reads (loader info commands B1/B4 → `12ea4/12e88`, or the BootROM hello),
   and whether its secure bit comes from a persistent item, a register, or
   an OTP fuse.
 
-## Hermes continuation — 2026-11-04, part 9 (BootROM upload protocol + host verify-skip)
+## Hermes continuation - 2026-11-04, part 9 (BootROM upload protocol + host verify-skip)
 
 - **BootROM upload handshake decoded from Loader-2012.exe**
   (`host_cfp_upload_verify_execute_ram` @ 0x5d9b00, previously named). Packet
@@ -171,7 +171,7 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
 - **Host-side OS-signature verification is conditional, not mandatory**
   (from `FUN_005b06b0`): the verify block only runs when
   `host_device_metrics_is_secure()` is true AND device conditions hold; and
-  even then a **caller flag skips it entirely** — string literal: "Skipping
+  even then a **caller flag skips it entirely** - string literal: "Skipping
   OS Signature verification as requested be caller." (RIM typo). So RIM's own
   tool can flash unsigned OS images under caller control / non-secure
   metrics; our custom host tool skips host checks by construction either way.
@@ -179,36 +179,36 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   upload (protocol known), loader commands (protocol known), host checks
   (skippable or bypassed).
 
-## Hermes continuation — 2026-11-04, part 8 (experiment ladder)
+## Hermes continuation - 2026-11-04, part 8 (experiment ladder)
 
 - **Graded experiment images built** (`work/experiments/`, all verified
   minimal-diff against stock .374):
   - **L1** second-image entry (`0x49210000` first word, the 9930's
-    second-image code base — same vector-branch style as third image) →
+    second-image code base - same vector-branch style as third image) →
     branch-to-self. 3 bytes. Tests the ~15.5MB second image.
   - **L2** third-image entry (`0x4c600000`) → branch-to-self. 3 bytes.
     Tests the ~5.4MB+ transfer-target image.
   - **L3** initial-image data byte: platform string "5.0.0.552"→"5.0.0.553"
-    at file 0x2a8. 1 byte. **Tests stage 1 itself** — if the phone boots
+    at file 0x2a8. 1 byte. **Tests stage 1 itself** - if the phone boots
     normally, the BootROM does not even fully hash its own first stage.
   - Plus the 9900 entry-hang image from part 7.
   Run order on device day: L3 → L2 → L1 (boldest first is wrong; start
-  least invasive? No — start with the MOST informative given rollback
+  least invasive? No - start with the MOST informative given rollback
   cost: L2 (our key question), then L3 scope probe, then L1). Flash each,
   reboot, observe: hang-no-USB = executed; normal boot = not even read;
   download-mode enumeration = rejected/detected.
 - Note: OS version string "7.0.0.374" appears nowhere in the SFI (About
   screen value comes from elsewhere); platform string only in initial
-  image (L3 target). "9930" strings in records are device-ID tables —
+  image (L3 target). "9930" strings in records are device-ID tables -
   not safe display markers.
 
-## Hermes continuation — 2026-11-04, part 7 (SFI rebuild pipeline + experiment images)
+## Hermes continuation - 2026-11-04, part 7 (SFI rebuild pipeline + experiment images)
 
 - **New tool `tools/vdmkenny_sfi_rebuild.py`:** standalone SFI parser/rebuilder.
   Parses [20B header][initial image][outer record stream][tail] with per-record
   padding preserved; byte-identical round-trip PROVEN on all three specimens
   (.342: stream@0x68038c/5,637 records; .1033: stream@0x1931b38→full stream
-  5,63x; .374: stream@0x620344/5,743 records — matches prior-session ground
+  5,63x; .374: stream@0x620344/5,743 records - matches prior-session ground
   truth). Same-length payload patching by destination address verified: a
   single byte patch produces exactly one file-byte diff at the predicted
   offset. Validator lessons: zero-fill records legitimately span up to ~16MB
@@ -218,14 +218,14 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   record; stock entry words are vector-style short branches
   (9930: `EA000005` → 0x4c60001c; 9900: `EA000006` → 0x4ce00020).
 - **Experiment images generated** (`work/experiments/`):
-  `9900-7.1.0.342-entry-hang.sfi`, `9930-7.0.0.374-entry-hang.sfi` —
+  `9900-7.1.0.342-entry-hang.sfi`, `9930-7.0.0.374-entry-hang.sfi` -
   entry word replaced by `EAFFFFFE` (branch-to-self), 3 file bytes changed
   each. Discriminator on device: flash + reboot → hang with NO download-mode
   enumeration = our instruction executed (BootROM does not verify the third
   image) = code execution. Device enumerates in download mode (or boots
   normally) = verification/rejection elsewhere.
 - Remaining offline items (ranked): BootROM upload-protocol decode from
-  Loader.exe (f009/f004/f00a/f005 handshake — completes host-tool transport);
+  Loader.exe (f009/f004/f00a/f005 handshake - completes host-tool transport);
   BootROM-dumper payload (needs device-day USB endpoint knowledge);
   apps-OS/browser attack-surface audit (long track).
 
@@ -234,7 +234,7 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
 - **9930 7.0.0.374 boot chain re-verified statically (byte-pattern + scan):**
   digest/RSA verifier at `0x4000a768` with **exactly one direct caller**
   (`0x400043f0`); policy getter `0x40008404` (7.0 style: loads struct ptr
-  from literal `0x45d32e20`, reads +0x1c — same policy-field offset);
+  from literal `0x45d32e20`, reads +0x1c - same policy-field offset);
   `pbl_copy_shared_state` twin at `0x400084f8`; normal-boot transfer =
   `ldr r0,[0x40004958]` → **0x4c600000** → `b 0x400e77fc` (trampoline,
   B at `0x4000488c`); download transfer site `0x40004d50` (BL). SFI
@@ -247,24 +247,24 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   header+payload. Evidence: send path `40018fcc` constructs exactly this;
   handlers index +0/+2/+3/+4. Documented in
   `notes/vdmkenny-session01-host-protocol.md` with a full command table.
-- **Host tool skeleton written:** `tools/vdmkenny_cfp_host.py` — frame
+- **Host tool skeleton written:** `tools/vdmkenny_cfp_host.py` - frame
   pack/unpack with CRC, builders for FD/C0/EE/DC/E5/F1/F2/F6/F3/F4/F5/E4/
   E6/EB/DA/AF/B3/E0/E8/EF, USB transport placeholder (device pending),
   loopback self-test passing. Payload layouts flagged TODO for device
   confirmation.
 
-## Hermes continuation — 2026-11-04, part 5 (9930 carry-over confirmed)
+## Hermes continuation - 2026-11-04, part 5 (9930 carry-over confirmed)
 
 - User acquiring a 9930 soon. Byte-diff of the two matching RAM loaders
   (`loader-9900-2012.bin` vs `loader-9930-2012.bin`, both 176,688 bytes):
   **76.32% identical; 5,778 diff regions totaling 23.68%, overwhelmingly
-  1–2 byte deltas at regular intervals** (HWID/radio constants in literal
-  pools and pointer tables — 07001204 vs 05001204 family). **The
-  underflow window 0x2c80–0x2d60 is byte-identical** → the parser bug and
+  1-2 byte deltas at regular intervals** (HWID/radio constants in literal
+  pools and pointer tables - 07001204 vs 05001204 family). **The
+  underflow window 0x2c80-0x2d60 is byte-identical** → the parser bug and
   the entire host-controlled loader command surface (F1/F2/F6, FD/C0,
   F4/F5) carry to the 9930 unchanged.
 - 9930 caveats: native/OSBL analysis was on 9900 OS 7.1.0.342/.1033; the
-  9930 SFI is 7.0.0.374 (older branch) — re-verify the boot chain
+  9930 SFI is 7.0.0.374 (older branch) - re-verify the boot chain
   (bridge/trampoline/transfer target/no-verifier) there before relying on
   it. Boot-image family for 9930: MFI-40576-029 (+ NVD-40295-015).
 - Device-experiment checklist when the 9930 arrives:
@@ -275,11 +275,11 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   4) if it boots: escalate to a code-bearing modification; if not, the
      BootROM hashes more → pivot to BootROM dump via a loader bug.
 
-## Hermes continuation — 2026-11-04, part 4 (simulator closed as firmware lead)
+## Hermes continuation - 2026-11-04, part 4 (simulator closed as firmware lead)
 
 - **Official RIM simulator 7.1.0.318 for 9900 acquired and extracted** (NSIS,
   6,755 files, 448MB; extracted to Hermes scratch `sim9900-x/`). It is **x86-only**:
-  fledge.exe/fledge9900.dll emulator, x86 Jvm.dll, x86 OlympiaWebKit*.dll —
+  fledge.exe/fledge9900.dll emulator, x86 Jvm.dll, x86 OlympiaWebKit*.dll -
   `NFC_java_9900.elf` is also a PE32 despite its extension (hash differs from the
   SFI's ARM NFC component). **No ARM firmware, no BootROM material.** Closed as a
   firmware/boot lead. Residual value: 4,910 .debug files + full .cod app set
@@ -287,9 +287,9 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   (emulated peripheral layout).
 - Download lessons recorded: archive server rate-limits repeated CD fetches and
   kills long range requests; OS7 Simulators.zip is a streaming zip (zero local
-  sizes + data descriptors) — extraction must use CD-declared sizes.
+  sizes + data descriptors) - extraction must use CD-declared sizes.
 
-## Hermes continuation — 2026-11-04, part 3 (MFI boot-image specimen decoded)
+## Hermes continuation - 2026-11-04, part 3 (MFI boot-image specimen decoded)
 
 - **Subagent hunt results:** MFI-42383 (9900 full flash) itself is not freely
   downloadable (Cloudflare/paid/account walls; best lead: mediafiretrend.com index
@@ -309,26 +309,26 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   FF pad, 1, "MFI-40572-025"}. Self-describing manufacturing flash format.
 - **Negative:** the 40-byte (0x28) BbBootSignedImageHeader does NOT occur in the
   flash-format image (vdmkenny_download_image_scan.py: no conventional-total
-  match, no DER cert shape) — same as the SFIs. Conclusion: the 0x28 header is a
+  match, no DER cert shape) - same as the SFIs. Conclusion: the 0x28 header is a
   RAM-download-protocol artifact constructed by the host; the on-flash integrity
   format is the OSEH/RIMOS-ECC manifest cluster.
 - OS7 simulator download: streaming-zip complication diagnosed (zero local
   sizes + data descriptors); ~31% of the 9900 exe member held; resumable
   chunked download of the remaining ~164MB running (`sim9900-rest.bin`).
 
-## Hermes continuation — 2026-11-04, part 2 (boot chain resolved statically)
+## Hermes continuation - 2026-11-04, part 2 (boot chain resolved statically)
 
 - **Normal-boot chain fully traced (9900 .342):** startup bridge `400ca9e8` (Thumb)
   copies component metadata (0x40000150 → 0x49ad00e0 descriptors), runs the 8-entry
   callback list at `0x46605200` (hw init, boot-failure counters via persistent flags
-  0x19/0x1a — N failures force download mode, clock/power, persistent-table init,
+  0x19/0x1a - N failures force download mode, clock/power, persistent-table init,
   interfaces, download-or-continue), then `FUN_400346ca` (runtime flag 400159d8,
   writes 0x49/0xad marker words) and finally `4000492c`:
-  `ldr r0,[0x40004a04]; b 0x400e5838` — the SAME trampoline as the download path
+  `ldr r0,[0x40004a04]; b 0x400e5838` - the SAME trampoline as the download path
   (cache op, SCTLR.M clear, BX entry). **Transfer target = 0x4ce00000**, statically
   initialized by copy records.
 - **Third image region discovered: 0x4ce00000, ~16.9 MB** (1,071 records in
-  0x4c000000–0x4e000000). Alongside second component 0x49ad0000 (21.5MB). One of
+  0x4c000000-0x4e000000). Alongside second component 0x49ad0000 (21.5MB). One of
   these is the apps OS, the other the modem/AMSS image.
 - **No init-record applier and NO verifier exist anywhere in the OSBL boot path.**
   The outer stream (5,637 records, 38MB) must be applied by the **BootROM** before
@@ -340,7 +340,7 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   [something], jumps to OSBL at 0x40000000. Whether it hashes the whole image or
   only the first stage decides whether modified second/third components boot.
   Two earlier decompiles of "4000492c/400346ca" that showed a fake trampoline were
-  artifacts of creating functions over non-code — corrected via raw listing
+  artifacts of creating functions over non-code - corrected via raw listing
   (`4000492c: ldr r0,[0x40004a04]; b 400e5838` is real).
 - **Persistent-table subsystem in native OSBL mapped:** TLV getter `4004c5c6`,
   table accessors `4004c4ca/4004c51c/4004c786`, table write `4004ca24` (CRC),
@@ -348,13 +348,13 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
   4002a2e0/4002b838` (native twins of loader F1/F2/F6), recovery initializer
   `40029d88` (`osbl_recover_persistent_table_from_components`). NONE of these
   contain signature verification.
-- **MFI specimen acquired (subagent):** `host-download/mfi-42383/` — RAR contains
-  `9900mfi.exe` (28MB, 2011-10) with a 53.6MB overlay image (`MFI-40572-025` —
+- **MFI specimen acquired (subagent):** `host-download/mfi-42383/` - RAR contains
+  `9900mfi.exe` (28MB, 2011-10) with a 53.6MB overlay image (`MFI-40572-025` -
   note: 40572, not 42383). Overlay structure: ARM code at offset 0 (entry area,
   `mov r0,#0xd3`), component-store magic at 0x2a394/0x32dfe94, manifest clusters
   (RIMOS-ECC-SHA512/SHA256/RIMOSSA1 + OSEH/OSEL 0x88 + record tag 1f2dc8d7 +
   version 0x10001 + same constant CRC fields fd0ba6b5/0e1cb7c6 as the SFI .342
-  trailer — structure byte-identical, signature bodies differ) at 0x2adf8c0 and
+  trailer - structure byte-identical, signature bodies differ) at 0x2adf8c0 and
   0x332e988, followed by "MFI-40572-025" version record. OSEH 64-byte blobs are
   NOT plain SHA-512/SHA-256 of the OS span or components (tested) → consistent
   with ECC signatures over digests (RIM key needed to verify).
@@ -367,7 +367,7 @@ matching 9900/9930 RAM loaders extracted from July 2012 AppLoader. No device tra
 - OS7 simulator (7.1.0.318, official RIM) located; ranged download of the 240MB
   member restarted (first attempt died silently).
 
-## Hermes continuation — 2026-11-04, part 1 (loader command surface, SFI manifests)
+## Hermes continuation - 2026-11-04, part 1 (loader command surface, SFI manifests)
 
 End goal restated: bypass strict firmware verification or otherwise reach persistent
 custom code (Linux). Findings so far, concise:
@@ -376,7 +376,7 @@ custom code (Linux). Findings so far, concise:
   control every prerequisite: F2 (`40000870`) reshapes the persistent-table
   intervals 1b/24/1c (rewrites table, self-recomputed CRC, no auth); F1 (`40000c7c`)
   and F6 (`40000e7c`) convert layout 19/1a ↔ 1b/24/1c, also unauthenticated table
-  writes; FD writes arbitrary bytes into any permitted range — the range check
+  writes; FD writes arbitrary bytes into any permitted range - the range check
   (`4001dacc`→`4001da14`) validates against the SAME ranges built from those TLVs,
   including type24; C0 readback is byte-equality only. F4/F5 trigger the parser when
   catalog state ≠ 1. No signature check anywhere in the chain.
@@ -403,7 +403,7 @@ custom code (Linux). Findings so far, concise:
 - **Native OSBL has its own stored-component parser** `FUN_40029d88` (magic
   `5770a1a9` literal `4002a06c`, compared at `40029e4c`), fed by persistent-table
   loader `4004c51c` (magic `92be564a` literals `4004c7e0`/`4004cad8`, also
-  `4004c4ca`, `4004c786`). It is NOT byte-identical to the loader parser —
+  `4004c4ca`, `4004c786`). It is NOT byte-identical to the loader parser -
   the underflow must be re-audited there. Boot-time caller and any hash checks
   on the installed components: under investigation.
 - Negative: `pbl_copy_shared_state` caller still absent (re-confirmed);
@@ -419,9 +419,9 @@ custom code (Linux). Findings so far, concise:
 
 ## Latest discoveries: programming and exit trust boundaries
 
-- **Concrete defensive finding:** parser `40002af8` accepts trailer lengths 0–3
+- **Concrete defensive finding:** parser `40002af8` accepts trailer lengths 0-3
   on its version >= `0x10002` path, then subtracts 4 at `40002d50` before CRC.
-  The unsigned length wraps to `0xfffffffc`–`0xffffffff`, causing an excessive read.
+  The unsigned length wraps to `0xfffffffc`-`0xffffffff`, causing an excessive read.
   Final CRC/tag checks occur later. Reject lengths below 4 before this arithmetic.
 - **Reachability:** component queries F4/F5 → `400031f0` → `40002eb4` → parser.
   Source is stored components in persistent-table type `24`, not the query packet

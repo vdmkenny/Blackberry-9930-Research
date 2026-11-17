@@ -1,4 +1,4 @@
-# Session 34 — JVM track: launching an unsigned module (runtime access control)
+# Session 34 - JVM track: launching an unsigned module (runtime access control)
 
 Follow-up to session33. The user launched the two installed unsigned modules from the
 device UI. Result: unsigned code **does run**, but the runtime **controlled-access gate**
@@ -25,7 +25,7 @@ not only per class.
 
 - `AMGF`/`AMRF`/`AMFD` = ApplicationManager grant-foreground / remove-foreground /
   foreground-done. `AMOS` = ApplicationManager open-something. `AMSF` = switch-foreground.
-- **`TrustApplicationDialog`** (`net.rim.device.internal.ui.security.component`) — the OS
+- **`TrustApplicationDialog`** (`net.rim.device.internal.ui.security.component`) - the OS
   raised its interactive "application is trying to…" trust prompt when the unsigned app
   touched a protected API.
 - New signer id observed at launch: **`0x424252` = "RBB"**.
@@ -43,7 +43,7 @@ The static initializer (which touched `ControlledAccess`/`CodeSigningKey`) threw
 throwable propagated out through `main`. The VM reports the fault offset inside `<clinit>`
 and inside `main`. This is the VM's runtime "protected access" fault for an unsigned
 caller. (It is raised at the protected call site and escapes the Java-level
-`catch(Throwable)` — i.e. the check is imposed by the VM, not by ordinary Java code.)
+`catch(Throwable)` - i.e. the check is imposed by the VM, not by ordinary Java code.)
 
 ## EventLogger is unusable unsigned
 
@@ -53,22 +53,22 @@ app name). Yet `net.rim.device.api.system.EventLogger` reports class-`secureInde
 (not secure) in `coddec --secure`. Conclusion:
 
 - The link-time controlled-access check keys on the **class** `secureIndex`.
-- The **runtime** gate is finer-grained (member/method-level) — an unsigned app can link
+- The **runtime** gate is finer-grained (member/method-level) - an unsigned app can link
   against `EventLogger`/`ControlledAccess`/`CodeSigningKey` (all 255) but cannot actually
   *use* the protected members.
 
 ## Consolidated model of the access-control wall (sessions 32-34)
 
-1. **Module signature (CMM)** — RIM `0x33`, RRT `0x545252`, RBB `0x424252`, … checked at
+1. **Module signature (CMM)** - RIM `0x33`, RRT `0x545252`, RBB `0x424252`, … checked at
    add/link; unsigned ⇒ "no sig from 0x…" logged.
-2. **Link-time API access control** — the class linker refuses references to classes with
+2. **Link-time API access control** - the class linker refuses references to classes with
    `secureIndex != 255` (`CodeModuleManager`=4, `ApplicationManager`=4, `RIMSignature`=2):
    `attempts to access a secure API` → `Linker error: 'VerifyError'`; the module never
    runs.
-3. **Runtime member access control** — even referenceable (255) APIs have protected
+3. **Runtime member access control** - even referenceable (255) APIs have protected
    members; first use by an unsigned caller raises `IllegalArgumentException`,
    accompanied by a system `TrustApplicationDialog`.
-4. **Autostart / trust tier** — `AppManager: module … missing RRT signature` (session05),
+4. **Autostart / trust tier** - `AppManager: module … missing RRT signature` (session05),
    so unsigned modules cannot autostart.
 
 Net: there is no software-only path to use a privileged API from an unsigned Java module;
@@ -81,6 +81,6 @@ trailers.
 
 ## Queued (user-requested)
 Produce a **complete controlled-access map of the OS** by digging into the COD
-class/routine/field records — i.e. extend `coddec --secure` beyond the class-level
+class/routine/field records - i.e. extend `coddec --secure` beyond the class-level
 `secureIndex` to the per-member flags so we can enumerate exactly which methods/fields
 are protected and for which signer. See session33 §3 for the current dumper.

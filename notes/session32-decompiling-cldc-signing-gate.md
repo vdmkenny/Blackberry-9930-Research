@@ -1,4 +1,4 @@
-# Session 32 — Decompiling `net_rim_cldc` (patched coddec) and the real signing/controlled-access gate
+# Session 32 - Decompiling `net_rim_cldc` (patched coddec) and the real signing/controlled-access gate
 
 Date: 2026-10-17
 Device: Bold 9930, BBOS 7.1.0.1066 (PL 5.1.0.699), HWID 0x05001204.
@@ -16,7 +16,7 @@ Goal: get past coddec's limits, fully decompile the CLDC core, and read the actu
 three times. Four local edits fixed it (coddec is gitignored; the edits are listed here so
 they are reproducible):
 
-1. **Unknown extended opcodes** — `Code.java` (read loop) `default:` case threw
+1. **Unknown extended opcodes** - `Code.java` (read loop) `default:` case threw
    `RuntimeException("Unexpected opcode: ...")`, killing the whole file on any opcode coddec
    doesn't know (BB7.1 uses new opcodes in the `0xD8`-prefixed extended page, e.g. 286, 288).
    Changed `default:` to print a warning and treat it as a no-operand instruction:
@@ -25,13 +25,13 @@ they are reproducible):
        System.err.println("WARN: unknown opcode " + _opcode_ + " at offset " + _offset_ + " (treated as no-operand)");
        break;
    ```
-2. **`Opcodes.opcodes[]` bounds** — the table only had 286 entries; extended opcodes
+2. **`Opcodes.opcodes[]` bounds** - the table only had 286 entries; extended opcodes
    index `256+byte`, so 289 threw `ArrayIndexOutOfBoundsException`. Made the array
    non-final and padded it to 512 with `unkown_<n>` placeholders in a `static` block.
-3. **Unresolved static-field fixup** — `DataSection.update_staticFieldsFixupTable` NPEs when
+3. **Unresolved static-field fixup** - `DataSection.update_staticFieldsFixupTable` NPEs when
    a `MemberRef.getMember()` can't be resolved (foreign member). Added a null guard
    (`r1 == null || u1 == null || u1.getModule() == null` -> `continue`).
-4. **Null routine ref** — `Code.java:1778` (`_source_.append(_routine_3_.getName())`) NPEs on
+4. **Null routine ref** - `Code.java:1778` (`_source_.append(_routine_3_.getName())`) NPEs on
    a null object ref. Added a null guard.
 
 Rebuild (only the touched classes need recompiling; overlay into the existing `out/`):
@@ -43,7 +43,7 @@ javac -nowarn -d tools\coddec\out -cp tools\coddec\out ^
 ```
 Result: `net_rim_cldc.cod` decompiles cleanly (exit 0) into **4969 `.java` sources**.
 
-## 2. Code-signing crypto — `net.rim.device.api.crypto.RIMSignature`
+## 2. Code-signing crypto - `net.rim.device.api.crypto.RIMSignature`
 
 The signature on a COD is verified by real public-key crypto (module `net_rim_cldc-6`):
 
@@ -64,7 +64,7 @@ The signature on a COD is verified by real public-key crypto (module `net_rim_cl
 => The COD signature is a genuine ~1024-bit RSA (e=3) / SHA-1 signature. It cannot be
    forged without RIM's private key.
 
-## 3. The controlled-access gate — `net.rim.device.api.system.ControlledAccess`
+## 3. The controlled-access gate - `net.rim.device.api.system.ControlledAccess`
 
 This is the **public API** that gates privileged behaviour (module `net_rim_cldc.cod`,
 class 21). Key members:
@@ -85,7 +85,7 @@ class 21). Key members:
 `"RRI"`=RIM master **0x33 (51)**, `"RCI"`=`0x494352`, `"RRT"`=`0x545252`,
 plus `"RBB"`/`"RCR"` seen as COD signature records (session31).
 
-## 4. The `missing RRT signature` gate — `ApplicationManagerImpl`
+## 4. The `missing RRT signature` gate - `ApplicationManagerImpl`
 
 `net.rim.device.api.system.ApplicationManagerImpl` (module `net_rim_cldc.cod`) computes which
 modules get to autostart. The relevant branch (decompiled bytecode):
@@ -103,7 +103,7 @@ ifne trusted                                   ; RIM-signed -> trusted, skip
 
 So a module is "signed" iff it is signed by RIM (0x33) **or** carries an `RRT` signature
 (plus a couple of special-cased tiers/flags). Otherwise the AppManager logs
-`missing RRI/RRT signature` and does **not** grant autostart / controlled APIs — exactly the
+`missing RRI/RRT signature` and does **not** grant autostart / controlled APIs - exactly the
 behaviour observed live in session05/31.
 
 `ApplicationManagerImpl` also implements the tier scheduler (`startTier`/`waitForTier`,

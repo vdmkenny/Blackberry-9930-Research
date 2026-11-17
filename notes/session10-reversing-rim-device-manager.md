@@ -1,4 +1,4 @@
-# Session 10 — Reversing RIM Device Manager (host stack architecture + flash map)
+# Session 10 - Reversing RIM Device Manager (host stack architecture + flash map)
 
 Date: 2026-10-04
 
@@ -21,19 +21,19 @@ strings `RIM-BootLoader` / `RIM-RAMLoader` / `RIM REINIT` / `RIM UPL`:
 
 So the `bblink`/`bb10mt` channel0 protocol (SetMode/ping/GetVar) is a
 **BB10-era** host protocol. RIM's BBOS 7 AppLoader never drives the BootROM that
-way — which is consistent with the session07 finding that the 9930's BootROM
+way - which is consistent with the session07 finding that the 9930's BootROM
 answers one command then stalls.
 
 What RIM's BBOS tools *do* use:
 
-- `rim_serial.dll` — "RIM VSP"/modem layer (`RIM_VSPLib*`), uses
+- `rim_serial.dll` - "RIM VSP"/modem layer (`RIM_VSPLib*`), uses
   `SetupDi*` + `CreateFileA` + `DeviceIoControl`/`ReadFile`/`WriteFile`; exposes
   the device as a **virtual serial / modem port**. = the OS-session transport.
-- `RIMDeviceManager.exe` — the COM service managing the device, volumes,
+- `RIMDeviceManager.exe` - the COM service managing the device, volumes,
   password requests, and the `RIMDesktopChannel`; its `ReadFile`/`WriteFile`
   are the `\\.\pipe\RIM_LogPipe` log stream (verified: the reader normalises
-  CRLF/0x1A — it is text, not the USB protocol).
-- `CE.dll`, `DeviceUpdate.dll` — AppLoader engines (`LoaderOperationModelRpc`,
+  CRLF/0x1A - it is text, not the USB protocol).
+- `CE.dll`, `DeviceUpdate.dll` - AppLoader engines (`LoaderOperationModelRpc`,
   `[DeviceIPControlChannel::update_device_software]`).
 
 **Conclusion:** BBOS 7 is updated/flashed over the **OS-session Desktop
@@ -85,13 +85,13 @@ Notes for the boot-chain work:
    the AppLoader writes partitions), not BootROM channel0.
 2. Reverse the `RIM_CFP` update/write functions in `RIMDeviceManager.exe` and
    `DeviceUpdate.dll` (the `LoaderOperationModelRpc` / `IDeviceImpl` methods)
-   to recover the partition read/write commands — where a signature/verify
+   to recover the partition read/write commands - where a signature/verify
    weakness (the 2014 class) would live.
 3. Cross-reference the recovered MCT names with `bblink`'s flash-region
    commands (`B4` flash regions, `D9` MCT, `F7` write, `C0 40` complete) to
    map which partition a given loader command targets.
 4. The BootROM channel0 dead end can be parked unless we find the BBOS-specific
-   first command (brute-force) — it is not the path RIM uses.
+   first command (brute-force) - it is not the path RIM uses.
 
 ## 5. Artifacts
 

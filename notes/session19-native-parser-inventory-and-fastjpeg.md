@@ -1,4 +1,4 @@
-# Session 19 — Native parser inventory & FASTJPEG audit
+# Session 19 - Native parser inventory & FASTJPEG audit
 
 Date: 2026-10-04
 Pivot to externally-reachable native decoders (the direct code-exec path).
@@ -46,12 +46,12 @@ gallery/browser decodes an attacker PNG. zlib 1.2.3 is likewise old.
 ### What is (probably) safe
 - **DHT code-count bound**: DC `sum<=0x10`, AC `sum<=0xff`; the code-value
   destination buffer sits at `sp+0x18` in a `0x124` frame, so 255 bytes stay
-  inside the frame — **no stack overflow.**
+  inside the frame - **no stack overflow.**
 - **Huffman value copy**: `FUN_403D8E48` allocates `sum+0x90` and copies
-  `sum` bytes at `+0x8D` — in bounds.
+  `sum` bytes at `+0x8D` - in bounds.
 - **`FUN_403D8D64`** enforces the Kraft inequality (`1<<len <= acc`) and
   rejects malformed tables.
-- **Component arrays**: `Ns`/`Nf` checked `<4`, stride `0x24` — in bounds.
+- **Component arrays**: `Ns`/`Nf` checked `<4`, stride `0x24` - in bounds.
 
 ### Suspicious
 - SOF dimensions are only checked for **non-zero**
@@ -76,7 +76,7 @@ gallery/browser decodes an attacker PNG. zlib 1.2.3 is likewise old.
 2. **libpng 1.2.44**: locate `png_handle_*` / `png_do_expand*` and check the
    known CVE conditions; identify which app links it (browser vs media) to
    confirm reachability.
-3. **JPGDEC EXIF** (`0x3D1xxx`): structured parser (GPS tags, lat/long) —
+3. **JPGDEC EXIF** (`0x3D1xxx`): structured parser (GPS tags, lat/long) -
    string/length handling is often buggy.
 4. **TIFF** (`0x37B...`) and **GIF** (`0x526...`) decoders.
 5. **zlib 1.2.3** inflate callers (libpng, SigCompartment).
@@ -97,19 +97,19 @@ classified huge regions as data. Re-scanning for Thumb prologues
 (`push {r4-r7,lr}` = `F0 B5`, etc.) shows the `.sfi` is dominated by
 **Thumb‑2 native code**:
 
-- Boot/OSBL/early OS (`0x000000`–`0x010000`) and the JVM/native verifier
-  (`0x140000`–`0x4C0000`) are **ARM** (this is why sessions 17–18 decompiled
+- Boot/OSBL/early OS (`0x000000`-`0x010000`) and the JVM/native verifier
+  (`0x140000`-`0x4C0000`) are **ARM** (this is why sessions 17-18 decompiled
   cleanly as ARM).
-- App/libraries are **Thumb‑2**: e.g. `0x0B80000`–`0x2000000` (large code
-  block), `0x24C0000`–`0x3500000` (libpng, browser, UI), `0x3A00000`–
-  `0x3B80000`, `0x3D00000`–`0x3E0000` (media), `0x3F80000`–`0x45C0000`,
-  `0x4640000`–`0x4A80000`.
+- App/libraries are **Thumb‑2**: e.g. `0x0B80000`-`0x2000000` (large code
+  block), `0x24C0000`-`0x3500000` (libpng, browser, UI), `0x3A00000`-
+  `0x3B80000`, `0x3D00000`-`0x3E0000` (media), `0x3F80000`-`0x45C0000`,
+  `0x4640000`-`0x4A80000`.
 - Confirmed Thumb prologue at `0x424CBE6A` (`push {r4,r5,r6,r7,lr}`).
 - `FASTJPEG` (`0x3D0000`+) is **ARM**, so the session‑19 FASTJPEG audit is
   valid as-is.
 
 **Consequence:** much more of the OS is statically analyzable than session 13
-believed — the browser/WebKit, libpng 1.2.44, GIF/TIFF, media, and UI stacks
+believed - the browser/WebKit, libpng 1.2.44, GIF/TIFF, media, and UI stacks
 are present as Thumb‑2 code. Static import must force Thumb mode
 (Ghidra `TMode=1` context, or `r2/rizin -b 16`) or the code decodes as
 garbage (Ghidra's default ARM import produced no xrefs in `0x24C0000+`).

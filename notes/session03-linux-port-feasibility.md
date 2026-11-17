@@ -1,4 +1,4 @@
-# Session 03 — Can we port Linux to the Bold 9930? (feasibility)
+# Session 03 - Can we port Linux to the Bold 9930? (feasibility)
 
 Date: 2026-10-03
 Device: BlackBerry Bold 9930 (MSM8655), BBOS 7.1.0.1066
@@ -16,7 +16,7 @@ anyone done it?
   *"It's not possible. Trust me... I searched high and low to no avail."*
 - The CrackBerry "bootrom/bootload unlock" + U-Boot discussion is about the
   **PlayBook** (QNX, OMAP/Tegra-class), not the 9930.
-- `maxnet/berryboot` is a Raspberry Pi boot selector — unrelated.
+- `maxnet/berryboot` is a Raspberry Pi boot selector - unrelated.
 
 **Conclusion: unexplored. No prior art to build on.**
 
@@ -41,9 +41,9 @@ device tree, not from mainline.
 | Block | Notes / likely part |
 |-------|---------------------|
 | CPU | ARMv7-A Scorpion, 1.2 GHz, VFP |
-| GPU | Adreno 205 (A2xx) — mainline `drm/msm` has thin A2xx/legacy paths |
+| GPU | Adreno 205 (A2xx) - mainline `drm/msm` has thin A2xx/legacy paths |
 | PMIC | PM8058/PM8901-class (Qualcomm) |
-| Display | 640x480 TFT; MDDI or parallel/DSI panel — RIM panel init unknown |
+| Display | 640x480 TFT; MDDI or parallel/DSI panel - RIM panel init unknown |
 | Touch | Capacitive controller (I2C) |
 | Input | QWERTY matrix + optical trackpad + nav keys |
 | Storage | eMMC (8 GB) |
@@ -53,7 +53,7 @@ device tree, not from mainline.
 | Modem | **integrated in MSM8655** (CDMA/EV-DO + GSM/UMTS); SVLTE on 9930 |
 
 The modem is the big one: running mainline Linux means **no calls/SMS** unless
-the baseband is driven — a project unto itself.
+the baseband is driven - a project unto itself.
 
 ## 4. The bootloader gate (the real blocker)
 
@@ -67,7 +67,7 @@ the baseband is driven — a project unto itself.
 
 ## 5. Milestone ladder (realistic)
 
-1. **BootROM / RAM-loader session** — in progress (BootROM = PID_0001, ~12 s
+1. **BootROM / RAM-loader session** - in progress (BootROM = PID_0001, ~12 s
    window; protocol matches `bblink.py`: EPs 0x01/0x81 + 0x02/0x82, 64 B).
 2. **Signature bypass** (2014 class) OR obtain MSM8655 RAM-loader.
 3. **Tiny custom payload** over the loader that prints to UART/USB → proves
@@ -89,4 +89,4 @@ the baseband is driven — a project unto itself.
 
 The 12 s BootROM window + the `bblink.py` protocol match means the *first*
 milestone is close. Everything downstream depends on defeating the image
-signature — which is precisely the Class-of-2014 problem on this device.
+signature - which is precisely the Class-of-2014 problem on this device.

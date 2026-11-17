@@ -1,8 +1,8 @@
-# Session 28 — SFI boot ELF loader (OSBL): structural checks + pluggable verify
+# Session 28 - SFI boot ELF loader (OSBL): structural checks + pluggable verify
 
 Date: 2026-10-17
 Device: BlackBerry Bold 9930 (Montana), MSM8655, BBOS 7.1.0.1066.
-Image: `rim0x05001204.sfi` (78,314,612 B) — the **exact device build**, obtained
+Image: `rim0x05001204.sfi` (78,314,612 B) - the **exact device build**, obtained
 by the Windows method below (session08 extracted the earlier 7.1.0.163 image
 under Wine).
 
@@ -31,7 +31,7 @@ Installer `9930jAllLang_PBr7.1.0_rel2879_PL5.1.0.699_A7.1.0.1066_Sprint.exe`
   (`...\AppLoader\Loader.exe`) so the connected device was never touched;
   installer exit `0`.
 - Output tree:
-  `...\Shared\Loader Files\9930AllLang_v7.1.0.1066_P5.1.0.699\` —
+  `...\Shared\Loader Files\9930AllLang_v7.1.0.1066_P5.1.0.699\` -
   `BlackBerry.alx` (784,153 B), `Platform.alx` (74,996 B), ~48 per-app `.alx`,
   `CDMA\rim0x05001204.sfi` (**78,314,612 B**), `Java\` (2,320 files, 307,562,712 B).
 - Staged locally to `rom/os9930/LoaderFiles/` (gitignored).
@@ -65,9 +65,9 @@ image's address space).
 | VA | role |
 |----|------|
 | `0x40006304`… | `boot_elf_loader` entry/registration region |
-| `0x40006694` | ELF header validator — `\x7fELF`, class/data/version, `e_phoff==0x34` |
+| `0x40006694` | ELF header validator - `\x7fELF`, class/data/version, `e_phoff==0x34` |
 | `0x40006e3c` | loader-context init (`ctx`, buffer at `ctx+0x8000`) |
-| `0x400078a0` | program-header walk — phdr count at `ctx+0x54`, builds a segment table at `ctx+0x8000+0x9f0` |
+| `0x400078a0` | program-header walk - phdr count at `ctx+0x54`, builds a segment table at `ctx+0x8000+0x9f0` |
 | `0x4000797c` | loader-object init; clears verified flags `ctx+0x9e4…0x9e7` |
 | `0x40007b9c` | segment predicate: `type==1 (PT_LOAD)` and `flags&0x100000`, or `flags&0x7000000∈{0x2000000}` / `flags&0xe00000∈{0x600000,0x800000}` |
 | `0x40007bf4` | register region (max 6) |
@@ -75,7 +75,7 @@ image's address space).
 | `0x40007d70` / `0x40007dd0` | register region (max 4) / overlap check |
 
 Source-name strings sit inline right after the code: `boot_elf_loader.c`
-(file `0x6930`), `boot_sec_elf_loader.c` (file `0x73c0`) — matching the session17
+(file `0x6930`), `boot_sec_elf_loader.c` (file `0x73c0`) - matching the session17
 OSBL inventory.
 
 ### Verification is reached through an indirect callback
@@ -92,7 +92,7 @@ blx  r0                 ; INDIRECT verify callback
 So the boot loader only holds an **opaque verify callback** wired in at run time.
 This is exactly why flat string / `/r` xref analysis over the boot image finds no
 verifier: the loader validates **structure** (ELF magic, phdrs, PT_LOAD flags,
-overlap), and delegates **authenticity** to the callback — which resolves into
+overlap), and delegates **authenticity** to the callback - which resolves into
 the crypto/trailer machinery (session17: `boot_sec_elf_loader`, `osbl_auth`,
 `findTrailerData`, `sb_RSACrypt`).
 
@@ -119,7 +119,7 @@ trailer "not signed → skip" behaviour is shared device-side; that is the next
 thing to confirm, and delivery remains the blocker (session27).
 
 ## Artifacts
-- `recon/loader_exe_strings.txt` — full ASCII+UTF-16 strings of `Loader.exe`
+- `recon/loader_exe_strings.txt` - full ASCII+UTF-16 strings of `Loader.exe`
 - Scratch scripts: `%TEMP%\opencode\bb9930\` (`sfi_parse.py`, `sfi_struct.py`,
   `sfi_elfs.py`, `sfi_trailers.py`, `sfi_disasm*.py`, `sig_search.py`)
 - `rom/os9930/LoaderFiles/` (gitignored): the exact-build Loader Files

@@ -1,4 +1,4 @@
-# Session 05 — The code-signing wall (why custom OS-on-JVM fails)
+# Session 05 - The code-signing wall (why custom OS-on-JVM fails)
 
 Date: 2026-10-03
 Device: BlackBerry Bold 9930, BBOS 7.1.0.1066, PIN 0x3321FC37
@@ -46,7 +46,7 @@ tier 7 ⇒ `0x01`; +system module ⇒ `0x03`.
 - After reboot it does **not** start (even with all permissions = "All", and
   auto-shutdown of background apps disabled).
 
-## 3. Why — the event log says it exactly
+## 3. Why - the event log says it exactly
 
 ```
 CMM: add WSSBootTest(5004)
@@ -69,7 +69,7 @@ controlled APIs.** This is a deliberate platform security boundary, not a bug.
 ## 4. The signing model (why we can't just "sign it")
 
 From the `MartinMReed/signingserver` config and BlackBerry docs:
-- Signatures come from **RIM signing authorities** — `RRT` (Runtime), `RBB`
+- Signatures come from **RIM signing authorities** - `RRT` (Runtime), `RBB`
   (Apps), `RCR` (Crypto), etc.
 - The developer's `sigtool.csk` / `sigtool.db` hold their **client identity**
   (salt + private key + clientId/password), used to authenticate to RIM's
@@ -85,12 +85,12 @@ From the `MartinMReed/signingserver` config and BlackBerry docs:
 
 | Idea | Status |
 |------|--------|
-| Autostart our own module | **Blocked** — needs RRT signature |
-| Run our code as a *system module* | **Blocked** — needs RRT signature |
-| Use controlled APIs (binder, EventLogger, ApplicationManager, networking) | **Blocked** — needs RRT/RBB/RCR |
+| Autostart our own module | **Blocked** - needs RRT signature |
+| Run our code as a *system module* | **Blocked** - needs RRT signature |
+| Use controlled APIs (binder, EventLogger, ApplicationManager, networking) | **Blocked** - needs RRT/RBB/RCR |
 | UI app (manual launch) | Works, with permission prompts, limited APIs |
-| Hybrid OS (swap/filter modules) | **Works — but only with RIM-signed modules** |
-| Inject our own code into a signed system module | Blocked — signature covers the module |
+| Hybrid OS (swap/filter modules) | **Works - but only with RIM-signed modules** |
+| Inject our own code into a signed system module | Blocked - signature covers the module |
 
 **Everything privileged in the Java layer routes through the same signature
 wall as the bootloader.** Hybrids work only because all swapped modules are
@@ -98,10 +98,10 @@ RIM-signed.
 
 ## 6. So the two real paths are
 
-1. **Native / bootloader** — defeat the boot chain (the 2014 class of bug) to
+1. **Native / bootloader** - defeat the boot chain (the 2014 class of bug) to
    run unsigned code / patch CMM's signature check. This is the same project as
    the BootROM/RAM-loader work.
-2. **Obtain RIM signing keys** — RIM's RRT/RBB/RCR private keys (not developer
+2. **Obtain RIM signing keys** - RIM's RRT/RBB/RCR private keys (not developer
    CSK), or an equivalent offline signer. Not publicly available; effectively
    dead.
 
@@ -118,4 +118,4 @@ The 9930's Java OS is **code-signing enforced at the module level**. There is no
 unsigned path to boot-time code, a custom shell, or a binder. The "different OS
 on the JVM" idea is real *architecturally* (hybrids prove the module set is
 swappable) but **not achievable without RIM's signing keys or a boot-chain
-bypass.** Root/native is not optional — it is the prerequisite.
+bypass.** Root/native is not optional - it is the prerequisite.

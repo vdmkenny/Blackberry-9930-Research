@@ -1,4 +1,4 @@
-# Session 07 — BootROM first contact on Linux (protocol findings)
+# Session 07 - BootROM first contact on Linux (protocol findings)
 
 Date: 2026-10-04
 Device: BlackBerry Bold 9930 (Montana), MSM8655, BBOS 7.1.0.1066, PIN `0x3321FC37`
@@ -16,7 +16,7 @@ Same device, same code path:
 
 | Host | BootROM claim |
 |------|---------------|
-| Windows (`recon/bootrom_channel0_test.log`) | `CLAIM: FAILED` — `Operation not supported` |
+| Windows (`recon/bootrom_channel0_test.log`) | `CLAIM: FAILED` - `Operation not supported` |
 | Linux | `CLAIM: OK` |
 
 On Linux libusb also reads string descriptors that Windows reported as
@@ -36,7 +36,7 @@ PID=0001 bcd=0107  "BlackBerry"   bDeviceClass=0xFF
 - Device does **not** boot on its own while in this state; it stays `PID_0001`
   and waits for the host (consistent with battery-out plug-in).
 
-## 3. The BB10 framing is correct — but ping-first wedges the 9930
+## 3. The BB10 framing is correct - but ping-first wedges the 9930
 
 Framing (identical in `bblink.py`, `bbusb.pas`, and `bb-usbdl.c`):
 
@@ -69,7 +69,7 @@ RX 49 bytes: 0000 3100 08 01 0000 52494d2d426f6f744c6f61646572 ... fc0700 ...
              type size cmd=0x08(SetModeSuccess) mode=0x01 pkt=0 data...
 ```
 
-- **`SetMode(1)` is accepted — `command=0x08` (SetModeSuccess).** The 9930 speaks
+- **`SetMode(1)` is accepted - `command=0x08` (SetModeSuccess).** The 9930 speaks
   the protocol and the bootloader-mode switch works.
 - The reply payload includes the mode string echoed plus a table-looking body
   (`01 fc0700 02 fc0700 03 010000 04 010000 …`).
@@ -97,7 +97,7 @@ the device stays at `PID_0001` (same address). What actually happens:
 So the `0x09` stream is the device stuck in a retry/failure loop, not a
 re-enumeration. The likely missing piece is a **host acknowledgement or the
 password exchange** that the real RIM loader performs between `SetMode` and the
-next command — note `bb-usbdl`'s `send` path calls `GetPasswordInfo`
+next command - note `bb-usbdl`'s `send` path calls `GetPasswordInfo`
 (cmd `0x0A`) → `SendPassword` right after `SetMode`, while the `info` path
 skips it. Our next test should insert the password exchange (empty password)
 immediately after `SetMode`, before `GetVar`.
@@ -125,7 +125,7 @@ tried and do not recover OUT.
 
 The password-exchange variant was tested and **also wedges**: after the
 `SetMode(1)` reply, `GetPasswordInfo(0x0A)` (tried with mode `0x01` and
-`0xff`) and `GetVar` all time out. So the skip-step theory is not it either —
+`0xff`) and `GetVar` all time out. So the skip-step theory is not it either -
 the 9930 simply stops servicing bulk OUT after the first command.
 
 ### Definitive: one OUT write per boot, then dead (2026-10-04, continued)
@@ -145,7 +145,7 @@ Reproduced on many fresh battery-out boots, including writing a second command
 
 Implication: the `bblink`/bb10mt channel0 flow (ping→getvar→setmode→password→
 loader) is a **BB10** protocol. The 9930's RIM BootROM 5.1.0.699 (2011)
-responds once and then stalls — consistent with `SetMode` failing to hand off
+responds once and then stalls - consistent with `SetMode` failing to hand off
 (the `0x09`), i.e. it never reaches the RAM-loader upload stage. RIM's own
 AppLoader does not contain the `RIM-BootLoader` mode strings, so it almost
 certainly uses the **OS-session** update path, not this BootROM path.
@@ -158,7 +158,7 @@ classic-emmc`).
 
 ### Update (2026-10-04, sessions 12+): BootROM mode names + flakiness
 
-- The BootROM's `SetMode` **does** accept the name `RIM-BootLoader` — reply
+- The BootROM's `SetMode` **does** accept the name `RIM-BootLoader` - reply
   `0x08` (MODE_SELECTED) with the same mode table as the OS session. Every
   other name (`RIM_JavaLoader`, `RIM Desktop`, `RIM_JVMDebug`, `RIM UPL`,
   `RIM REINIT`, `RIM-BootNUKE`, …) returns `0x09` NOT_SELECTED.
@@ -171,7 +171,7 @@ classic-emmc`).
   timing/state, not our protocol.
 - Net: the BootROM reliably yields ~1 command; there is no evidence of a usable
   loader-upload path over USB on this unit. The classic/OS session is the only
-  stable USB channel, and it exposes no flash primitive (sessions 10–12).
+  stable USB channel, and it exposes no flash primitive (sessions 10-12).
 
 Two remaining cheap variants worth trying:
 
@@ -180,7 +180,7 @@ Two remaining cheap variants worth trying:
    `0x09` loop after `SetMode`. Try: battery in, device powered off, plug USB,
    catch the ~12 s `PID_0001` window, and fire `SetMode(1)`+`GetVar` fast.
 2. **Normal boot-up transition.** Catch `PID_0004` (RIM-BootLoader) directly on
-   a normal power-up (battery in) and speak the protocol to it — the 2014 bug
+   a normal power-up (battery in) and speak the protocol to it - the 2014 bug
    is in the *bootloader*, not necessarily the BootROM.
 
 If neither works, fall back to **capturing what RIM's own loader does**:

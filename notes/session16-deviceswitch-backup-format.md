@@ -1,4 +1,4 @@
-# Session 16 — DeviceSwitch SD-card backup format & crypto
+# Session 16 - DeviceSwitch SD-card backup format & crypto
 
 Date: 2026-10-04
 Reverse of the session15 §2 lead: `net_rim_bb_deviceswitch_app` +
@@ -9,8 +9,8 @@ Reverse of the session15 §2 lead: `net_rim_bb_deviceswitch_app` +
 Two more null-member NPEs in `DataSection.java` blocked the DeviceSwitch
 modules. Extended `tools/coddec-null-routine.patch`:
 
-- `_foraBIV` (DataSection.java:857) — `MemberRef.getMember()` null.
-- `update_staticFieldsFixupTable` (DataSection.java:1000) — same.
+- `_foraBIV` (DataSection.java:857) - `MemberRef.getMember()` null.
+- `update_staticFieldsFixupTable` (DataSection.java:1000) - same.
 - Guard: `if (r1 == null) continue;` before dereference.
 
 Rebuilt under `/tmp/opencode/coddec/out`. `net_rim_bb_deviceswitch_app`,

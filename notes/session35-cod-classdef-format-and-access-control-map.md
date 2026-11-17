@@ -1,7 +1,7 @@
-# Session 35 — COD class-def format RE + controlled-access map
+# Session 35 - COD class-def format RE + controlled-access map
 
 Goal (user-requested, from session34): dig into the COD class/routine/field records to
-find the **per-member** secure flags — i.e. extend `coddec --secure` beyond the
+find the **per-member** secure flags - i.e. extend `coddec --secure` beyond the
 class-level `secureIndex` to enumerate exactly which methods/fields are protected and by
 which signer.
 
@@ -13,7 +13,7 @@ member-level. Method below, then a full class-def layout, then a corrected model
 ## Method
 
 1. Read the RIM compiler sources that coddec ships (decompiled) under
-   `tools/coddec/src/net/rim/tools/compiler/codfile/*` and `.../types/*` — these are the
+   `tools/coddec/src/net/rim/tools/compiler/codfile/*` and `.../types/*` - these are the
    actual rapc serialisers/deserialisers.
 2. Hex-diff the raw class-def records of a **secure** class vs a **non-secure** class in
    `net_rim_cldc.cod` (each module of the multi-module COD is a separate JAR entry
@@ -71,10 +71,10 @@ off     size  field                    notes
 +0x26   u16   offsetStaticFieldDefAttributes
 ```
 `ClassDefLocal.read()` skips exactly `+0x04..+0x0D` (10 bytes: super, staticStart,
-clinit, init, createSize) and then reads `secureIndex` — consistent with the layout above.
+clinit, init, createSize) and then reads `secureIndex` - consistent with the layout above.
 
 **Attributes word** (`classattributes.java`) carries only visibility/inner/persistence
-bits — **no security bit**:
+bits - **no security bit**:
 `0x200` IsInner, `0x100` IsUnGroupable, `0x80` IsPersistable, `0x40` HasVerifyError,
 `0x20` IsInterface, `0x10` IsAbstract, `1` IsPublic, `2` IsPrivate, `4` IsProtected,
 `8` IsFinal.
@@ -148,7 +148,7 @@ index 255:  705   unrestricted (no signer)
 ```
 **Which indices are exported.** Cross-referencing the public `net_rim_api.jar` against the
 map: index 0 and index 2 are **internal-only** (0 of 2947 / 0 of 21 classes are in the
-public jar) — third-party apps cannot reference them. The public API exports only
+public jar) - third-party apps cannot reference them. The public API exports only
 indices **255** (unrestricted), **1**, **3**, **4**.
 `EventLogger`, `Arrays`, `Fixed32`, `StringUtilities` = 255;
 `ControlledAccess`/`CodeSigningKey` = 255.
@@ -164,18 +164,18 @@ indices **255** (unrestricted), **1**, **3**, **4**.
 - `.csl` is the per-module **required-signature set**. `JvmProbe.csl` (the module that
   referenced `CodeModuleManager`, index 4) = `52525400=RIM Runtime API`; `JvmProbe2.csl`
   (only 255-classes) is absent. ⇒ referencing a secureIndex class pulls its key into
-  `.csl`; **index 4 requires RRT**. (RRT is *not* in the `.cso` template — it is
+  `.csl`; **index 4 requires RRT**. (RRT is *not* in the `.cso` template - it is
   requirement-driven.)
 
 ## Corrected model of the wall (replaces session34 §"member-level")
 
-1. **Module signature (CMM)** — RIM `0x33`, RRT `0x545252`, RBB `0x424252`, RCR/RCI …,
+1. **Module signature (CMM)** - RIM `0x33`, RRT `0x545252`, RBB `0x424252`, RCR/RCI …,
    checked when a module is added/linked; unsigned ⇒ `CMM: <id> no sig from 0x…`.
-2. **Class-level API access control** — a referencing module must be signed for the key
+2. **Class-level API access control** - a referencing module must be signed for the key
    at the referenced class's `secureIndex` (index 4 reference by JvmProbe2 produced the
    observed `no sig from 0x424252` = RBB). This is the only *encoding* of controlled
    access in the COD.
-3. **Autostart / trust tier** — `AppManager: module … missing RRT signature`.
+3. **Autostart / trust tier** - `AppManager: module … missing RRT signature`.
 
 There is **no per-member secure flag**: the session34 `IllegalArgumentException` cannot be
 a member-level secure check. Two live hypotheses remain for it:
@@ -188,11 +188,11 @@ Disambiguating needs a probe that reports step-by-step results on **screen** (re
 
 ## Artifacts
 
-- `recon/device/cldc_secure.txt` — 14,586 lines `module|class|secure=N|off=hex`
+- `recon/device/cldc_secure.txt` - 14,586 lines `module|class|secure=N|off=hex`
   (now with data-section-relative class-def offsets).
-- `recon/device/cldc_secure_summary.txt` — distribution + full class lists for every
+- `recon/device/cldc_secure_summary.txt` - distribution + full class lists for every
   non-bulk index (1/2/3/4).
-- `tools/coddec/.../coddec.java` — `dumpSecure()` now also emits `off=`.
+- `tools/coddec/.../coddec.java` - `dumpSecure()` now also emits `off=`.
 
 ## Native-method gate (new finding)
 
@@ -216,7 +216,7 @@ candidate for the session34 runtime fault (rather than any per-member flag).
 
 ## JvmProbe3 (built)
 
-`experiments/jvmprobe/JvmProbe3.java` (+ `.rapc`) — references **only** 255-classes so
+`experiments/jvmprobe/JvmProbe3.java` (+ `.rapc`) - references **only** 255-classes so
 the module links, then runs step-by-step from a worker thread and renders each outcome
 **on screen** (read back with `JavaLoader -u screenshot`), since `EventLogger` is
 unavailable to unsigned code. Steps: S1 pure Java, S2 `Integer.toHexString`, S3
@@ -232,7 +232,7 @@ then launch from the UI and `tools\jde71\JavaLoader.exe -u screenshot screen.bmp
 
 ## JvmProbe4 (built)
 
-`experiments/jvmprobe/JvmProbe4.java` + `SecureTouch.java` (+ `.rapc`) — isolates the
+`experiments/jvmprobe/JvmProbe4.java` + `SecureTouch.java` (+ `.rapc`) - isolates the
 **link-time class-level** failure. The entry class contains **no** secureIndex!=255
 reference; the only one lives in separate helper `SecureTouch` (calls `CodeModuleManager`,
 index 4) and is reached solely from a "Touch secure class" menu item.
@@ -241,14 +241,14 @@ index 4) and is reached solely from a "Touch secure class" menu item.
 - module fails to load ⇒ verification is **eager** (whole module at add time).
 Either way the outcome is on screen. Built clean:
 `experiments/jvmprobe/build/JvmProbe4.cod` (2700 B).
-`build/JvmProbe4.csl` = `52525400=RIM Runtime API` — **reproducibly confirms
+`build/JvmProbe4.csl` = `52525400=RIM Runtime API` - **reproducibly confirms
 index 4 ⇒ RRT** (referencing `CodeModuleManager` pulls RRT into the module's `.csl`).
 
 ## Next
 
-- Install + launch JvmProbe3; screenshot the result. If S1/S2 succeed and S3–S6 fault
+- Install + launch JvmProbe3; screenshot the result. If S1/S2 succeed and S3-S6 fault
   with `IllegalArgumentException`, the native-method gate is confirmed. If S3
   `register` returns false, that additionally explains the missing EventLogger output.
 - (Optional) Recover the exact `secureIndex`→key order: locate `net_rim_api.csl`
-  (not shipped in our JDE trees) — the `.csl`/`.cso` mapping experiment here was
+  (not shipped in our JDE trees) - the `.csl`/`.cso` mapping experiment here was
   inconclusive because a bare reference did not register a requirement.

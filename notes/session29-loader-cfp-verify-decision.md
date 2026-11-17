@@ -1,4 +1,4 @@
-# Session 29 — `Loader.exe` (RIM_CFP): RAM-flash command set + OS signature-verify decision
+# Session 29 - `Loader.exe` (RIM_CFP): RAM-flash command set + OS signature-verify decision
 
 Date: 2026-10-17
 Host tool: `...\Common Files\Research In Motion\AppLoader\Loader.exe`
@@ -8,7 +8,7 @@ built **May 22 2015**; sections `.text 0x401000`, `.rdata 0x94c000`,
 radare2 6.2.4 + capstone 5.0.7.
 
 Goal: (a) recover the flash/RAM **command set** and (b) locate the **OS-image
-signature-verification decision** and its bypass paths — complementing
+signature-verification decision** and its bypass paths - complementing
 session23 (loader capability) and session27 (opcode map + USB transport).
 
 ---
@@ -44,7 +44,7 @@ Device-info dump routine at `0x615900` prints `CFP Version`, `Patriot tunnel`,
 
 ## 2. OS load / signature-verify decision
 
-Function cluster `0x5d1c00`–`0x5d2440`. Decision block at `0x5d22a0`:
+Function cluster `0x5d1c00`-`0x5d2440`. Decision block at `0x5d22a0`:
 
 ```
 0x5d22a2  call 0x5bc440             ; ecx = [esi+0x4c]; returns mode obj (at +0x2c)
@@ -87,7 +87,7 @@ The full OS-load error-string table sits at `0x962f40`, incl.
 
 This is the **host-side** OS image verify. Whether the **device-side** path
 re-verifies (SBL `boot_auth_if`, session17) is still open; the host-only skip
-does not by itself remove the on-device check — matching session26's note that
+does not by itself remove the on-device check - matching session26's note that
 the `.sfi` "not signed → skip" behaviour is host-side (session11).
 
 ## 4. Conclusion
@@ -100,6 +100,6 @@ host is still gated by the transport (session27: BbDevMgr channel layer), and th
 device-side image signature remains the wall.
 
 ## Artifacts
-- `recon/loader_exe_strings.txt` — full ASCII+UTF-16 strings of `Loader.exe`
+- `recon/loader_exe_strings.txt` - full ASCII+UTF-16 strings of `Loader.exe`
 - Scratch scripts: `%TEMP%\opencode\bb9930\` (`loader_scan.py`, `loader_xref*.py`,
   `loader_refs.py`, `loader_izz.txt`)

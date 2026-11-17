@@ -1,4 +1,4 @@
-# Session 01 — Baseline backup: full COD module dump
+# Session 01 - Baseline backup: full COD module dump
 
 Date: 2026-10-02
 Host: Windows, PowerShell 5.1
@@ -36,7 +36,7 @@ expected and does not affect local research.
 
 ## 2. Tooling acquisition (reproducible)
 
-The host had only the BB10 stack (Link/Blend) — **no `javaloader`**. Steps used:
+The host had only the BB10 stack (Link/Blend) - **no `javaloader`**. Steps used:
 
 1. Downloaded official **BlackBerry JDE 7.1.0** installer (archive.org,
    `blackberry-jde-7.1.0`). SHA-256 of installer:
@@ -67,7 +67,7 @@ group (`save -g <group>`). We enumerated with `dir -1` and saved in batches.
 | Artifact | Path | Detail |
 |----------|------|--------|
 | Module dump | `specimens\cod\*.cod` | 548 files |
-| Total saved bytes | — | 80,766,688 |
+| Total saved bytes | - | 80,766,688 |
 | SHA-256 manifest | `specimens\cod_manifest_sha256.txt` | 548 lines |
 | CSV manifest | `specimens\cod_manifest.csv` | name, bytes, sha256 |
 | Parsed index | `specimens\module_index.csv` | name, version, bytes, created |
@@ -79,7 +79,7 @@ group (`save -g <group>`). We enumerated with `dir -1` and saved in batches.
 
 All 548 hashes are distinct (no duplicate payloads).
 
-Validation: `JavaLoader info -v specimens\cod\net_rim_cldc.cod` parses cleanly —
+Validation: `JavaLoader info -v specimens\cod\net_rim_cldc.cod` parses cleanly -
 `net_rim_cldc 7.1.0.1066`, code 1,898,396 / data 1,105,392 / literal 638,536 /
 3834 classes / size 3,034,796.
 
@@ -133,7 +133,7 @@ for ($i=0; $i -lt $names.Count; $i+=60) {
 
 ## 7. Open items / next
 
-1. **Archive the matching OS installer** — exact target is the 9930 desktop OS
+1. **Archive the matching OS installer** - exact target is the 9930 desktop OS
    package carrying the same release train as the device:
 
    ```
@@ -145,7 +145,7 @@ for ($i=0; $i -lt $names.Count; $i+=60) {
    Search results:
    - **Closest confirmed match**: `firmware.center/firmware/BlackBerry/` hosts
      `9850jAllLang_PBr7.1.0_rel2879_PL5.1.0.699_A7.1.0.1066_Verizon.rar`
-     (304,282 KB) — *same A/PL train, wrong model (Torch 9850)*. Not usable as a
+     (304,282 KB) - *same A/PL train, wrong model (Torch 9850)*. Not usable as a
      9930 recovery image.
    - archive.org advancedsearch for `9930jAllLang` and `blackberry 9930
      firmware`: **0 hits**. Official RIM servers are offline.
@@ -155,7 +155,7 @@ for ($i=0; $i -lt $names.Count; $i+=60) {
    Status: **target string pinned; exact 9930 package not yet located.** Because
    the `.1066 / 5.1.0.699` release train clearly covered 9850 and 9930 together
    (Verizon), the 9930 file very likely exists as `9930jAllLang_PBr7.1.0_rel2879_
-   PL5.1.0.699_A7.1.0.1066_Verizon.rar` — worth a targeted hunt on CrackBerry
+   PL5.1.0.699_A7.1.0.1066_Verizon.rar` - worth a targeted hunt on CrackBerry
    archives / mirror forums before any boot-chain experiment.
 2. Optional byte-for-byte storage image: enable mass-storage mode on device, or
    pursue eMMC ISP/EDL for a raw dump (the COD dump is the OS layer, not raw

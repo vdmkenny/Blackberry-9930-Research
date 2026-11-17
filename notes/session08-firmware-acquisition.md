@@ -1,9 +1,9 @@
-# Session 08 — 9930 Sprint firmware acquired + extracted
+# Session 08 - 9930 Sprint firmware acquired + extracted
 
 Date: 2026-10-04
 Device: BlackBerry Bold 9930 (Montana), MSM8655, HW `0x05001204`
 
-Obtained and unpacked a genuine **Sprint BlackBerry 9930 OS image** — the first
+Obtained and unpacked a genuine **Sprint BlackBerry 9930 OS image** - the first
 complete, signed, model-matching firmware in the project. This gives us a
 recovery path and the 9930 radio/boot firmware for the boot-chain work.
 
@@ -46,7 +46,7 @@ WINEDEBUG=-all flatpak run org.winehq.Wine \
   /s /v"/qn"
 ```
 
-(The command "hangs" after the silent install finishes — the files are already
+(The command "hangs" after the silent install finishes - the files are already
 written; Ctrl-C / timeout is fine.)
 
 Output prefix (Wine):
@@ -82,7 +82,7 @@ SHA-256:
 - Starts with **ARM code** (vector table `f1 9f e5 …` at `0x10`).
 - Contains `MSM8655` strings and 827 `RIM` markers.
 - **Loader footer magic `D7C82D1F`** (`bbusb`/`bblink` loader trailer) at 6
-  offsets, incl. `0x4A…` and file-size-24. Header magic `D7D32D1F` not found —
+  offsets, incl. `0x4A…` and file-size-24. Header magic `D7D32D1F` not found -
   the loader segments are wrapped in RIM's container, not a standalone `.bin`.
 - **4 embedded ARM ELF executables** (stripped, static):
 
@@ -104,7 +104,7 @@ SHA-256:
    2014-class bootloader work.
 3. **Radio/boot files**: unlike the 9850 same-train package, this is 9930
    (`0x05001204`) specific.
-4. **Wine is now available** (`org.winehq.Wine` flatpak) — reusable for
+4. **Wine is now available** (`org.winehq.Wine` flatpak) - reusable for
    `Loader.exe` / other Windows BlackBerry tooling (extraction; device USB I/O
    still won't pass through Wine).
 

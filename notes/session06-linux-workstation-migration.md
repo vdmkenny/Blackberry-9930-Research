@@ -1,4 +1,4 @@
-# Session 06 — Linux workstation setup & continuation
+# Session 06 - Linux workstation setup & continuation
 
 Date: 2026-10-04
 Device: BlackBerry Bold 9930 (Montana), MSM8655, BBOS 7.1.0.1066, PIN `0x3321FC37`
@@ -6,13 +6,13 @@ Device: BlackBerry Bold 9930 (Montana), MSM8655, BBOS 7.1.0.1066, PIN `0x3321FC3
 Host moved from Windows to Linux. Reason: on Windows the BootROM
 (`VID_0FCA / PID_0001`) was descriptor-readable but **not claimable** by libusb
 (`Operation not supported or unimplemented on this platform`) while `RimUsb`
-held the interface — see `recon/bootrom_channel0_test.log`. On Linux the kernel
+held the interface - see `recon/bootrom_channel0_test.log`. On Linux the kernel
 binds the interface to the generic `usb` driver unless a vendor driver claims
 it, so `detach_kernel_driver` + `claim_interface` (already in `bblink.py`) work
 without any WinUSB/Zadig swap.
 
 This note records the Linux baseline, the re-provisioning of the toolchain
-(which was deliberately **not** committed — see README §Toolchain), and the
+(which was deliberately **not** committed - see README §Toolchain), and the
 exact next steps to resume the boot-chain work.
 
 ---
@@ -83,7 +83,7 @@ BootROM window. Run in `tools/`:
 ```bash
 cd tools
 
-# 1. Passive descriptor watcher — never claims or writes. Confirms PIDs seen.
+# 1. Passive descriptor watcher - never claims or writes. Confirms PIDs seen.
 python3 bb_bootrom_probe.py 120
 #    expect: PID=0001 (BootROM) bcd=0107, EPs 01/81 + 02/82, 64B
 
@@ -111,7 +111,7 @@ Record results back into `recon/` (new log), e.g.
 
 `bblink.py` is a faithful port of the **BB10 (MSM8960)** protocol
 (`bbusb.pas` / `bbloader.pas` / `ramloader.pas`) and its default loader path is
-`/tmp/opencode/bb10mt/loaders/loader_9700270A-00.bin` — a BB10 RAM-loader we do
+`/tmp/opencode/bb10mt/loaders/loader_9700270A-00.bin` - a BB10 RAM-loader we do
 **not** have for MSM8655. Treat `bblink.py` as the framing/crypto reference for
 now; the 9930 BootROM work is `bb_bootrom_*.py` (channel0) until a
 device-matching loader is found. The 2014 disclosure is in RIM's bootloader
@@ -125,7 +125,7 @@ the immediate target.
 
 These were gitignored and live only on the Windows disk. Re-create as needed:
 
-### 4.1 coddec (cross-platform Java) — highest value, no Wine
+### 4.1 coddec (cross-platform Java) - highest value, no Wine
 
 ```bash
 git clone https://github.com/george-hopkins/coddec /tmp/opencode/coddec
@@ -139,7 +139,7 @@ java -cp out net.rim.tools.a.coddec \
 Output lands under `specimens/decompiled/decompiled/<module>/`. This is how the
 existing 18 `.java` files were produced. Known gap: `trust_application_manager`
 and `application_permissions_proxy` throw a `NullPointerException` in
-`Code.disassemble` (null routine name) — retry on JDK 25, otherwise dump only
+`Code.disassemble` (null routine name) - retry on JDK 25, otherwise dump only
 constants/method signatures.
 
 ### 4.2 bb-tools (Rust: modern COD parser, cod2jar, fs-inspector)
@@ -149,15 +149,15 @@ git clone https://github.com/waltermin/bb-tools /tmp/opencode/bb-tools
 cd /tmp/opencode/bb-tools && cargo build --release
 ```
 
-### 4.3 JavaLoader / rapc (Windows PE) — only if needed
+### 4.3 JavaLoader / rapc (Windows PE) - only if needed
 
 The classic `javaloader.exe` and `rapc.exe` are 32-bit Windows binaries. Two
 options:
 
-- **Barry** (`bjavaloader` / `bcharge`) — native Linux/protocol replacement for
+- **Barry** (`bjavaloader` / `bcharge`) - native Linux/protocol replacement for
   `javaloader` (device backup, eventlog, module ops). Preferred for reading the
   device from Linux.
-- **Wine** — install the JDE 7.1.0 tree and Zulu JDK 6 into a prefix and run
+- **Wine** - install the JDE 7.1.0 tree and Zulu JDK 6 into a prefix and run
   `rapc.exe`/`javaloader.exe` there. Needed only to rebuild
   `experiments/autostart/WSSBootTest`. The built artefacts are already
   committed, so this is not on the critical path.
@@ -170,20 +170,20 @@ carve/extract recipe is in `notes/session01-baseline-module-dump.md` §2.
 ## 5. Immediate next steps (ordered)
 
 1. **udev rule + replug**, confirm BootROM node ownership (§2).
-2. **Claim test on Linux** — `python3 bb_bootrom_test.py`; success flips the one
+2. **Claim test on Linux** - `python3 bb_bootrom_test.py`; success flips the one
    result that blocked Windows.
-3. **Read-only BootROM session** — `bb_bootrom_session.py`; capture ping0 /
+3. **Read-only BootROM session** - `bb_bootrom_session.py`; capture ping0 /
    get_var(0x0002) / set_mode(1) / metrics into a new `recon/` log. This is the
    first real wire-protocol capture from the 9930.
-4. **Map the loader transition** — extend the descriptor watcher to timestamp
+4. **Map the loader transition** - extend the descriptor watcher to timestamp
    `0001 → 0004 → 8004` and note the window length; start characterising the
    RIM bootloader handshake (the layer the 2014 advisory names).
 5. **Source the exact 9930 OS installer** (`A7.1.0.1066 / PL5.1.0.699 Sprint`)
-   — still open from session01; required before any write/flash experiment.
-6. **Decompiler gap** — retry `trust_application_manager` /
+   - still open from session01; required before any write/flash experiment.
+6. **Decompiler gap** - retry `trust_application_manager` /
    `application_permissions_proxy` with coddec on JDK 25, or use `bb-tools`
    `cod2jar` for a structural view.
-7. Only after 1–5: the **write/exploit** phase (loader upload / signature
+7. Only after 1-5: the **write/exploit** phase (loader upload / signature
    bypass). Keep the full COD dump and a recovery installer on hand.
 
 ---

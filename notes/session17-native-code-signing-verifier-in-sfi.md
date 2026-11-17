@@ -1,8 +1,8 @@
-# Session 17 — The native module signature verifier **is** in the `.sfi`
+# Session 17 - The native module signature verifier **is** in the `.sfi`
 
 Date: 2026-10-04
 **Major correction to session13.** The RRT/`Ce_CodeSigning_verify` module
-signature verifier is **not** hidden in an unreadable eMMC partition — it is
+signature verifier is **not** hidden in an unreadable eMMC partition - it is
 present in the firmware image we already have (`rim0x05001204.sfi`), as raw ARM
 code in the first ~2 MB. Session13's "native code we can't read" conclusion was
 wrong: the `.sfi` is not just the modem/CFP image, it contains the
@@ -60,7 +60,7 @@ Also present: `SB_AES`, `sb_RSACrypt`, `sb_ECNoHashSign`, `sb_IDLCKeyCreate`,
 "secure-boot" API).
 
 > Note: sessions 05/13 saw boot logs `CMM: ... no sig from 0x545252` /
-> `missing RRT signature`. `0x545252` = `"RRT"` — and it appears verbatim as a
+> `missing RRT signature`. `0x545252` = `"RRT"` - and it appears verbatim as a
 > keyId in `FUN_4016A7A0` below. This ties the live boot failure to this exact
 > function.
 
@@ -114,7 +114,7 @@ else if (keylen==0x80 && siglen==0x80) r = FUN_4021A5F0(RSA-1024);
 return r;
 ```
 
-### `FUN_4021A5F0` (RSA-1024 / PKCS#1 v1.5, SHA-1) — **strict**
+### `FUN_4021A5F0` (RSA-1024 / PKCS#1 v1.5, SHA-1) - **strict**
 Recovers the padded block `m = sig^e mod n`, then requires:
 `00 01 FF..FF 00 || DigestInfo(SHA-1,15B) || SHA1(msg,20B)`
 with >=8 `FF` bytes, separator `0x00` at offset `0x5D` (93), DigestInfo at
@@ -162,7 +162,7 @@ regardless. This is the exact shape of a **developer/engineering-build
 signature bypass**.
 
 The two flags at `ctx+0x64` / `ctx+0x6C` are set at runtime (not by
-`FUN_401657E8`), so the next task is to find their initialiser — it should read
+`FUN_401657E8`), so the next task is to find their initialiser - it should read
 a persistent security policy / build descriptor. If a writable persistent
 field (or an input path) controls them, unsigned modules become loadable.
 
@@ -174,7 +174,7 @@ field (or an input path) controls them, unsigned modules become loadable.
 
 ## 5. Why this matters
 
-- We can now do **offline static analysis of the real signature wall** — no
+- We can now do **offline static analysis of the real signature wall** - no
   flash read or chip-off needed.
 - The scheme is RSA-1024 + SHA-1 PKCS#1 v1.5 (cryptographically weak by 2026
   standards, but the implementation is strict) plus an ECC path and a

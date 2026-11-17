@@ -1,4 +1,4 @@
-# Session 12 — Live OS-session (PID 8004) probing
+# Session 12 - Live OS-session (PID 8004) probing
 
 Date: 2026-10-04
 Device: BlackBerry Bold 9930, booted into **OS mode** (`0FCA:8004`), connected.
@@ -30,7 +30,7 @@ GetVar sweep 0..0x7f  -> ids 1-4,7,8,A-D,F,10 return data (below)
 command 0x03          -> device REBOOTS (came back as 8004 in ~15 s)
 ```
 
-This is the first session that sustained more than one command — BootROM was
+This is the first session that sustained more than one command - BootROM was
 one-write-then-dead, the OS session is a normal channel0 endpoint.
 
 ## 3. Device variable table (GetVar)
@@ -50,7 +50,7 @@ one-write-then-dead, the OS session is a normal channel0 endpoint.
 | 0x0F | 19 | `03 05 02 00 01 06 00 05 00 01 07 01 06 01 00` |
 | 0x10 | 5 | `01` |
 
-Everything else (0x11–0x7F) is empty.
+Everything else (0x11-0x7F) is empty.
 
 ## 4. BRMetrics / memory map (var 0x02, 736 B)
 
@@ -84,14 +84,14 @@ So: **rich identification, no flash/loader primitive** from the OS session.
 The OS session also speaks RIM's classic socket protocol (Barry's
 `Packet{socket,size,command} + SocketCommand{socket,sequence,{ModeSelect|
 PasswordChallenge|AttributeFetch|Echo}}`). `ModeSelect.name[16]` is the same
-"RIM-BootLoader"-style selector as bb10mt — the classic-mode equivalent of
+"RIM-BootLoader"-style selector as bb10mt - the classic-mode equivalent of
 `set_mode`, on the `81/01` channel. Untested; candidate for forcing loader mode.
 
 ## 7. Device state
 
 Survived all probing; rebooted to OS mode on command. Currently `8004`.
 
-## 8. Mode map — breakthrough (explains the BootROM wedge)
+## 8. Mode map - breakthrough (explains the BootROM wedge)
 
 `channel0` `SetMode` (cmd `0x07`, 17-byte `name` + `0x01`) uses the **classic
 RIM mode names**, not the bb10mt ones. Results on the OS session:
@@ -114,11 +114,11 @@ RIM mode names**, not the bb10mt ones. Results on the OS session:
 **This is why `bblink` wedged the BootROM**: bb10mt/`bblink` sends
 `RIM-BootLoader`; the device answers `0x09 NOT_SELECTED` (the "0x09 stream"),
 i.e. the mode simply does not exist. `Ping0` and `GetVar` use the same
-channel0 transport, so our framing was right — only the mode name was wrong.
+channel0 transport, so our framing was right - only the mode name was wrong.
 
 ### New capabilities
 
-- **`RIM_JavaLoader`** and **`RIM_JVMDebug`** are selectable — the classic
+- **`RIM_JavaLoader`** and **`RIM_JVMDebug`** are selectable - the classic
   JavaLoader (app/FS) and JVM-debug channels. These ride the OS/signing layer,
   but JavaLoader gives live filesystem/module access (read, and with master
   control, potentially writes to the user partition).
@@ -128,7 +128,7 @@ channel0 transport, so our framing was right — only the mode name was wrong.
 ### Notes
 
 - Classic socket-0 `SELECT_MODE` (`Packet{socket,size,cmd=0x07}+SocketCommand{
-  socket,seq,ModeSelect.name[16]}`) got **no reply** on either endpoint — the
+  socket,seq,ModeSelect.name[16]}`) got **no reply** on either endpoint - the
   classic socket protocol needs its own (sequence/hello) handshake; the raw
   channel0 `SetMode` is the working entry.
 - Still no flash/loader primitive; the flash path remains HTTP-CGI (session11).
@@ -138,7 +138,7 @@ channel0 transport, so our framing was right — only the mode name was wrong.
 After `SetMode("RIM_JavaLoader")` (reply `0x08`, mode byte becomes `0x06`), raw
 `JLPacket` probes (`[socket][size=8][cmd][unknown][param_size]`, Hello `0x64` /
 DeviceInfo `0x71` on sockets 0/1/2/8/0xB/0xFFFF, EP `81/01` and `82/02`) got
-**no reply** — the JavaLoader socket needs Barry's proper `Socket::Open`
+**no reply** - the JavaLoader socket needs Barry's proper `Socket::Open`
 sequence (OPEN_SOCKET `0x0A` + handshake), not a bare command. Selecting a mode
 left the vendor session unresponsive to channel0 until a **USB reset** (which
 recovered it: ping answered again).
@@ -201,7 +201,7 @@ FETCH_ATTRIBUTE(0x05)        -> 0x06 FETCHED_ATTRIBUTE
 Notes:
 - The device is **little-endian**; bblink's "mode"/"pkt" are just the classic
   `target socket`/`sequence` bytes.
-- **Each SELECT_MODE needs a fresh device state** — selecting again without a
+- **Each SELECT_MODE needs a fresh device state** - selecting again without a
   reboot returns `0x09`/`0x00`. A USB `reset()` clears it.
 - JL commands (`0x71` DEVICE_INFO etc.) returned `0x00` on the Desktop socket
   (8); they belong to the JavaLoader socket (6), where HELLO is answered.
@@ -217,21 +217,21 @@ Notes:
 |------|-------|---------|
 | 1 | 24 | serial `D71FD222…AAF275` |
 | 2 | 736 | BRMetrics (HW `0x05001204`, `ec_agent`, `Jul 7 2011`) |
-| 3 | 464 | **OS metrics** — `Aug 8 2013`, platform **`5.1.0.699`**, region table |
+| 3 | 464 | **OS metrics** - `Aug 8 2013`, platform **`5.1.0.699`**, region table |
 | 4 | 12 | PIN `0x3321FC37` |
 | 7,8,10,11 | 8 | config words |
 
 An HTTP request pushed as a raw data packet on socket 8 was answered with a
-`SEQUENCE_HANDSHAKE` (`0x13`) rather than HTTP — so `update.cgi` is **not** a
+`SEQUENCE_HANDSHAKE` (`0x13`) rather than HTTP - so `update.cgi` is **not** a
 raw socket-8 tunnel; it rides a higher tunnel (session11) that still needs
 reversing.
 
 ### JavaLoader command format
 
 Two framings on the same endpoint:
-- **socket protocol** (`Packet{socket,size,cmd}+SocketCommand{socket,seq}`) —
+- **socket protocol** (`Packet{socket,size,cmd}+SocketCommand{socket,seq}`) -
   used to `SELECT_MODE` / `OPEN_SOCKET`.
-- **`JLPacket`** (`[socket][size][cmd][unknown][param_size]`) — used for
+- **`JLPacket`** (`[socket][size][cmd][unknown][param_size]`) - used for
   JavaLoader commands on the opened socket (Barry `SB_JLPACKET_HEADER_SIZE`).
 
 With the correct `JLPacket` framing, on JavaLoader socket 6:
@@ -245,7 +245,7 @@ GET_DIRECTORY(0x6D)-> timeout
 So the device **enforces sequence numbers** (Barry `SocketZero::CheckSequence`
 / `m_zeroSocketSequence`); a bare client without the sequence/password state
 machine gets the socket closed. Completing this is the remaining step for live
-JavaLoader (app/FS) access — the signing-walled Java layer.
+JavaLoader (app/FS) access - the signing-walled Java layer.
 
 ## 10. Device survived
 

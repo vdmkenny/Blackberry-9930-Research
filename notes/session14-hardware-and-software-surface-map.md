@@ -1,4 +1,4 @@
-# Session 14 — Complete hardware + software surface map
+# Session 14 - Complete hardware + software surface map
 
 Date: 2026-10-04
 Device: BlackBerry Bold 9930 (Montana), HW `0x05001204`, BBOS 7.1.0.1066,
@@ -9,7 +9,7 @@ dump, the event log, and the autoloader Loader Files.
 
 ---
 
-## 1. Hardware (from `recon/sfi_build_flags.txt` — the `.sfi` compiler defines)
+## 1. Hardware (from `recon/sfi_build_flags.txt` - the `.sfi` compiler defines)
 
 | Block | Evidence (build flag) | Notes |
 |-------|----------------------|-------|
@@ -57,7 +57,7 @@ image (`RIM_IMAGE_FOR_AMSS=1`, "camcdg08/elchara.qualcomm.com" build hosts).
 
 **Java / app layer:**
 - Install **unsigned apps** via `javaloader`/Barry (run with permission
-  prompts; **no** autostart/system/controlled APIs — RRT wall).
+  prompts; **no** autostart/system/controlled APIs - RRT wall).
 - App-facing APIs present: `net_rim_accessory_api`, `net_rim_bb_framework_api`,
   `net_rim_bb_phone_api`, `net_rim_contentsharing_api`, `net_rim_convenience_key_api`,
   `net_rim_bb_lbs_api_3` (location), `net_rim_bb_maps_api`, `net_rim_bb_toolkit_api`,
@@ -76,8 +76,8 @@ image (`RIM_IMAGE_FOR_AMSS=1`, "camcdg08/elchara.qualcomm.com" build hosts).
 ## 3. Autoloader / Loader Files inventory
 
 `rom/9930AllLang_v7.1.0.163_P5.1.0.137/`:
-- `Java/` — **2108** `.cod` modules; `CDMA/rim0x05001204.sfi` (signed radio).
-- `.alx` manifests (core `BlackBerry.alx`), `PkgDBCache.xml` — **106 packages**
+- `Java/` - **2108** `.cod` modules; `CDMA/rim0x05001204.sfi` (signed radio).
+- `.alx` manifests (core `BlackBerry.alx`), `PkgDBCache.xml` - **106 packages**
   (5 **system**, 25 **required**, 67 **library**; flags `hidden/required/
   library/system/self-upgrade`), `specification.pkg`.
 - Everything flashed is **signed**: Java CODs (**RRT**), radio `.sfi`
@@ -86,21 +86,21 @@ image (`RIM_IMAGE_FOR_AMSS=1`, "camcdg08/elchara.qualcomm.com" build hosts).
 
 ## 4. Ranked opportunities (current best assessment)
 
-1. **Unsigned-app install + a JVM/native or trust bug** — the only
+1. **Unsigned-app install + a JVM/native or trust bug** - the only
    *software* route to privilege. Candidate weak spots to audit next:
-   `net_rim_bb_sbinjector_lib` (**encrypted `*.sbr.ykz` resources** — a
+   `net_rim_bb_sbinjector_lib` (**encrypted `*.sbr.ykz` resources** - a
    resource/logic injection mechanism), `net_rim_bb_autolaunchhandler_app`,
    `net_rim_bb_autostartselector`, `net_rim_bb_appworld_*` (installer),
    `net_rim_bb_applicationdelivery`, `net_rim_bb_safe_mode`.
 2. **External-input parsers** (browser/WebKit, media codecs, NFC, BT, MAP/OBEX,
-   smartcard) — memory-corruption bugs reachable without signing. WebKit is the
+   smartcard) - memory-corruption bugs reachable without signing. WebKit is the
    richest; the `OlympiaWebKit` binary is even in our `.sfi` for offline RE.
-3. **Modem/AMSS (Denali)** — the baseband is a separate, historically
+3. **Modem/AMSS (Denali)** - the baseband is a separate, historically
    exploitable CPU; `RIM_IMAGE_FOR_AMMS`, `RADIOCODE_QUALCOMM`. Reversing the
    `.sfi` ELFs (session09) is offline and possible.
-4. **Writable user partition** — persist data; matters only if a signed module
+4. **Writable user partition** - persist data; matters only if a signed module
    trusts it (see #1).
-5. **Bootloader (2014)** — still the direct root path, but the loader session is
+5. **Bootloader (2014)** - still the direct root path, but the loader session is
    blocked (BootROM locks; HTTP behind tunnel).
 
 ## 5. Artifacts

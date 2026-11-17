@@ -1,4 +1,4 @@
-# Session 13 — coddec fix + offline trust/permission audit
+# Session 13 - coddec fix + offline trust/permission audit
 
 Date: 2026-10-04
 Goal: offline hunt for a signed-module trust/sandbox bug (the BBOS analogue of
@@ -35,19 +35,19 @@ java -cp out net.rim.tools.a.coddec <module>.cod
 ## 2. What the trust/permission modules actually are
 
 - **`ApplicationPermissionsProxy`** (`net_rim_bb_application_permissions_proxy`)
-  — the *permissions UI/screen*: uses `ApplicationRegistry`,
+  - the *permissions UI/screen*: uses `ApplicationRegistry`,
   `ControlledAccess(<descriptor>, CodeSigningKey.getBuiltInKey(51))`,
   `BugReportManager`. It is the dialog that grants per-app permissions; not an
   enforcement bypass.
-- **`TrustApplicationManager`** (`net_rim_bb_trust_application_manager`) — the
+- **`TrustApplicationManager`** (`net_rim_bb_trust_application_manager`) - the
   *"trust this application?" startup dialog*: reads `ApplicationTrustData` via
   `ApplicationTrustLevelManager.getAndRemoveApplicationStartup()` and calls
   `setApplicationTrustLevel` / `ApplicationManager.runApplication`. It decides
   whether an app may start / run a UI, not whether it is RIM-signed.
-- `ApplicationBanEnforcer` (AMS) — bans/allows apps per policy; also not the
+- `ApplicationBanEnforcer` (AMS) - bans/allows apps per policy; also not the
   signature check.
 
-## 3. Key conclusion — the signing wall is not in the Java CODs
+## 3. Key conclusion - the signing wall is not in the Java CODs
 
 The RRT enforcement seen at boot (`CMM: module ... no sig from 0x545252` /
 `missing RRT signature`, session05) is in the **native** code-management module
@@ -57,9 +57,9 @@ The RRT enforcement seen at boot (`CMM: module ... no sig from 0x545252` /
 Therefore:
 - A Java-only audit can find **permission/app-trust** weaknesses, but **cannot**
   reveal a bypass of the RRT module-signature check.
-- Reversing the actual wall needs the **native** AP image — which we do not have
+- Reversing the actual wall needs the **native** AP image - which we do not have
   (only the Java CODs and the modem `.sfi`). Getting it needs a flash read
-  (loader session — blocked) or a physical/eMMC method (ruled out).
+  (loader session - blocked) or a physical/eMMC method (ruled out).
 
 This closes the "offline signed-module trust bug → root" idea for the signing
 wall: the bug, if any, is in native code we can't currently read.

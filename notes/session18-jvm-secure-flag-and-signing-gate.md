@@ -1,4 +1,4 @@
-# Session 18 — The signing gate is the JVM "secure" flag
+# Session 18 - The signing gate is the JVM "secure" flag
 
 Date: 2026-10-04
 Follow-on from session17. Traced *what* the enforcement gate
@@ -31,11 +31,11 @@ accept unsigned  <=>  property 0x32 == 0  &&  ctx+0x6C == 0
 
 - `FUN_40161C2C` ("app"): `secure || ctx+0x6D != 0` (`ctx+0x6D` from token
   pair `0x4A4ADCD7:0x6E436E26`).
-- `FUN_40161B68`: `(ctx+0x64==0) && (ctx+0x6C!=0)` — a secondary check.
+- `FUN_40161B68`: `(ctx+0x64==0) && (ctx+0x6C!=0)` - a secondary check.
 
 ## 2. Where the flags are read/set
 
-### `FUN_4015DC00` — JVM startup / secure-mode init
+### `FUN_4015DC00` - JVM startup / secure-mode init
 This is the AP "start the JVM" path (`JvmOSReset`, `JvmLoadCode - %d cods`,
 `JVM: start thread`). Relevant excerpt:
 
@@ -59,12 +59,12 @@ FUN_40161F24("JVM: secure dev=%d app=%d", uVar7, uVar5);
 
 So **`ctx+0x64` = config property id `0x32`**, read from persistent store via
 `FUN_40205FC0` (property API). No writer of property `0x32` with a non-zero
-value exists anywhere in the analysed AP image — the only literal-`0x32` write
+value exists anywhere in the analysed AP image - the only literal-`0x32` write
 is the "absent -> clear to 0" branch above. Therefore property `0x32` is
 provisioned **outside the AP JVM** (factory tooling / SBL / a fused secure-boot
 state), or via the indexed config-write API not using a literal.
 
-### `FUN_401593E4` — Nessus debug/RCP command dispatcher (cmd 0x00..0x54)
+### `FUN_401593E4` - Nessus debug/RCP command dispatcher (cmd 0x00..0x54)
 Sets `ctx+0x6C`:
 ```
 0x4015A47C  movw r1,#0x3c0
@@ -94,7 +94,7 @@ Property ids seen: `0x01` flags, `0x22` 32-byte blob, `0x32` = JVM secure,
   branch, selected by a persistent config property plus a kernel-debug
   command bit. This is the developer/engineering-build bypass.
 - On a retail 9930 the boot log shows `RRT` enforcement (session05), so
-  `secure == 1` there — i.e. property `0x32` is provisioned nonzero on retail.
+  `secure == 1` there - i.e. property `0x32` is provisioned nonzero on retail.
 - The only ways to reach `secure==0` seen so far:
   1. Clear persistent property `0x32` (need write access to the config store).
   2. Issue debug command `0x3C`/`0x3D` to the Nessus debug dispatcher
@@ -110,7 +110,7 @@ Property ids seen: `0x01` flags, `0x22` 32-byte blob, `0x32` = JVM secure,
    OSBL/PBL for writes to the same store, and for a "secure boot fused" flag.
 3. Determine reachability of Nessus debug command `0x3C`/`0x3D`: is
    `FUN_401593E4` dispatched from any USB/JVMDebug/backdoor path?
-4. Check the DeviceSwitch `BackdoorKeyListener` key sequence (session16) — it
+4. Check the DeviceSwitch `BackdoorKeyListener` key sequence (session16) - it
    may arm an engineering/debug state.
 5. Cross-check the live device: whether `secure` can be read/observed via the
    OS session (channel0 `GetVar` or a debug query).

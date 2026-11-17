@@ -1,4 +1,4 @@
-# Session 00 — Recon: device identity & connection
+# Session 00 - Recon: device identity & connection
 
 Date: 2026-10-02
 Host: Windows (win32), PowerShell 5.1
@@ -61,7 +61,7 @@ Windows sees two RIM USB disks, both **No Media / RAW / size 0**:
 |------|----------------------|------|------------------------------|--------|
 | 1    | RIM BlackBerry SD    | 0003 | `...AAF270`                  | No Media |
 | 2    | RIM BlackBerry         | 1003 | `...AAF271`                  | No Media |
-| —    | RIM BlackBerry (MSC) | —    | `...AAF275` (composite)      | — |
+| -    | RIM BlackBerry (MSC) | -    | `...AAF275` (composite)      | - |
 
 Implication: BBOS **mass-storage mode is not currently exposing the 8 GB
 internal store** (and/or no SD card is present). This does *not* affect
@@ -77,8 +77,8 @@ Installed (BB10-era stack):
 - BlackBerry Blend `1.2.0.50`
 
 On-disk RIM trees:
-- `C:\Program Files (x86)\Common Files\Research In Motion\AppLoader\` — `Loader.exe`, `Device.xml`, `LoaderClient.dll`, `CE.dll`, language resources
-- `...\USB Drivers\` — `RimUsb.sys`, `RimUsb_AMD64.sys`, `RimUsbNT.inf`
+- `C:\Program Files (x86)\Common Files\Research In Motion\AppLoader\` - `Loader.exe`, `Device.xml`, `LoaderClient.dll`, `CE.dll`, language resources
+- `...\USB Drivers\` - `RimUsb.sys`, `RimUsb_AMD64.sys`, `RimUsbNT.inf`
 - `...\RIMDeviceManager\`, `...\Tunnel Manager\`, `...\NCM Driver\`, `...\Modem Drivers\`
 - `C:\Program Files (x86)\Research In Motion\BlackBerry Link\`
 - `C:\Program Files (x86)\BlackBerry\BlackBerry Blend\`
@@ -87,11 +87,11 @@ Available host tools:
 - Python 3.11 (`python`), JDK 21 (`java`), `git`, 7-Zip, `curl`, `tar`, `winget`
 
 **Missing tooling (blocker for backup):**
-- `javaloader.exe` — not present anywhere under the RIM trees. This is the
+- `javaloader.exe` - not present anywhere under the RIM trees. This is the
   canonical BBOS module read/backup tool (`dir`, `deviceinfo`, `save -A`,
   `eventlog`, `wipe`). It ships with the classic BlackBerry JDE / Desktop
   Software, not with the BB10 Link stack.
-- `adb` — not present (irrelevant to BBOS, noted for completeness).
+- `adb` - not present (irrelevant to BBOS, noted for completeness).
 
 ## 5. Blockers & next steps
 

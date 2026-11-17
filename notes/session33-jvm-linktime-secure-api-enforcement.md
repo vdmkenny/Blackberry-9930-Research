@@ -1,9 +1,9 @@
-# Session 33 — JVM track: link-time "secure API" enforcement
+# Session 33 - JVM track: link-time "secure API" enforcement
 
 Goal (user-selected): use the Java VM / debugger to our advantage on the live 9930.
 We built unsigned probe CODs, installed them over `JavaLoader`, and read the device
-event log. Result: the signing wall has a **second, independent layer — link-time
-API-access control** — enforced by the VM the moment a module is loaded. Plus we now
+event log. Result: the signing wall has a **second, independent layer - link-time
+API-access control** - enforced by the VM the moment a module is loaded. Plus we now
 have a COD parser flag (`coddec --secure`) that dumps each class's `secureIndex`.
 
 ## 1. Toolchain fix: use `jde71_full\rapc.exe`
@@ -24,10 +24,10 @@ JDK 6 (Zulu) is still required. `.rapc` = JAD-like manifest. Install with
 
 ## 2. What the device does at `load` (event log)
 
-Installing a COD does **not** just store it — the VM **eagerly links the entry class**
+Installing a COD does **not** just store it - the VM **eagerly links the entry class**
 and emits `VM:LINK <module>`. Two probes:
 
-### JvmProbe v1 — references `CodeModuleManager` (and ControlledAccess/CodeSigningKey)
+### JvmProbe v1 - references `CodeModuleManager` (and ControlledAccess/CodeSigningKey)
 
 ```
 CMM: add JvmProbe(4916)
@@ -43,7 +43,7 @@ Linker error: 'VerifyError' for JvmProbe
 ("secure") API** from an unsigned module and raises a `VerifyError`. `0x33` = RIM
 master signer; `0x545252` = "RRT".
 
-### JvmProbe2 v2 — references only class-`secureIndex`==255 types
+### JvmProbe2 v2 - references only class-`secureIndex`==255 types
 (`EventLogger`, `ControlledAccess`, `CodeSigningKey`) and does all work in `<clinit>`:
 
 ```
@@ -57,7 +57,7 @@ CMM: JvmProbe2(4905) no sig from 0x545252
 does **not** run `<clinit>` (or `main`) at link time; load ∶= link only. Executing code
 still requires the module to be launched (or autostarted, which is RRT-gated).
 
-Still, JvmProbe2 logs `no sig from 0x33` — referencing `ControlledAccess` /
+Still, JvmProbe2 logs `no sig from 0x33` - referencing `ControlledAccess` /
 `CodeSigningKey` triggers a **method-level** RIM (0x33) requirement even though the
 class-level `secureIndex` is 255. So class flags are necessary-but-not-sufficient;
 individual methods can be protected.
@@ -67,7 +67,7 @@ individual methods can be protected.
 CMM: WSSBootTest(5004) no sig from 0x545252
 AppManager: module WSSBootTest missing RRT signature        (at boot only)
 ```
-No `0x33` check — so `EventLogger`/UI classes impose no RIM requirement.
+No `0x33` check - so `EventLogger`/UI classes impose no RIM requirement.
 
 ## 3. COD format: the per-class `secureIndex`
 
@@ -125,7 +125,7 @@ Full dump saved to `recon/device/cldc_secure.txt`.
   RRT / …). This is the same signer-id namespace used by the COD signature trailers
   (session31/32).
 - `ControlledAccess` / `CodeSigningKey` are (class-level) referenceable, so an unsigned
-  app *links*, but its protected methods still demand RIM signing (0x33 logged) — the
+  app *links*, but its protected methods still demand RIM signing (0x33 logged) - the
   checks are also enforced per-method.
 - No headless primitive: load-time work is limited to linking. Running unsigned code
   needs a launch, which the RRT gate denies for autostart.

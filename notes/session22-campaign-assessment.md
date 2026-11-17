@@ -1,7 +1,7 @@
-# Session 22 — Campaign assessment & recommended path
+# Session 22 - Campaign assessment & recommended path
 
 Date: 2026-10-04
-Consolidates sessions 00–21 into a state-of-the-project summary after the
+Consolidates sessions 00-21 into a state-of-the-project summary after the
 offline static-analysis breakthroughs.
 
 ---
@@ -51,17 +51,17 @@ the flag, then any unsigned COD loads.
 - JavaLoader socket handshake unsolved (no reply).
 
 ## 5. Exploit surfaces ranked
-1. **WebKit / JavaScriptCore browser** — *best*. Native ARM ELFs,
+1. **WebKit / JavaScriptCore browser** - *best*. Native ARM ELFs,
    remote/file reachable, WebKit-534.11+ lineage built Dec-2011, JSC JIT.
-   Large corpus of public 2011–2013 JSC/WebCore CVEs; a demonstrated RCE
+   Large corpus of public 2011-2013 JSC/WebCore CVEs; a demonstrated RCE
    against BlackBerry WebKit exists (CVE-2011-1290, Pwn2Own 2011).
    Deliver a PoC as `file:///SDCard/x.html` (SD is host-writable over USB).
-2. **libpng 1.2.44** (app component) — CVE-2011-3026 heap-overflow path is
+2. **libpng 1.2.44** (app component) - CVE-2011-3026 heap-overflow path is
    real but needs a ~4 GB zip-bomb expansion; CVE-2011-3048 needs a malloc
    failure. Weak.
-3. **Custom FASTJPEG / GIF / TIFF / EXIF** — parser audit so far shows
+3. **Custom FASTJPEG / GIF / TIFF / EXIF** - parser audit so far shows
    careful bounds; not exhausted (entropy/color paths remain).
-4. **NVS/loader write path** — would directly enable the signing bypass,
+4. **NVS/loader write path** - would directly enable the signing bypass,
    but protocol RE is unsolved.
 
 ## 6. Recommended plan
@@ -82,9 +82,9 @@ the flag, then any unsigned COD loads.
 ## 7. Honest scope
 Turning a 2011-era WebKit/JSC bug into a reliable BBOS 7 exploit on a
 stripped ARM build is a multi-week effort (revision ID, bug selection, heap
-grooming, ROP/JIT-spray, on-device iteration). The groundwork — readable
+grooming, ROP/JIT-spray, on-device iteration). The groundwork - readable
 native engine, component/load map, trigger mechanism, and the post-exploit
-signing bypass — is done and committed.
+signing bypass - is done and committed.
 
 ---
 

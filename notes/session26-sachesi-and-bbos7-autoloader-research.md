@@ -1,4 +1,4 @@
-# Session 26 — Sachesi & BBOS 7 autoloader research
+# Session 26 - Sachesi & BBOS 7 autoloader research
 
 Date: 2026-10-05
 Goal: understand the Sachesi "modify userland, still installs" technique and
@@ -6,7 +6,7 @@ whether an equivalent exists for BBOS 7.
 
 ---
 
-## 1. Sachesi (BB10 / Playbook) — what it actually does
+## 1. Sachesi (BB10 / Playbook) - what it actually does
 
 Source: github.com/xsacha/Sachesi (GPL3, released 2014, "Dingleberry" lineage).
 
@@ -14,7 +14,7 @@ Source: github.com/xsacha/Sachesi (GPL3, released 2014, "Dingleberry" lineage).
   container with a **cap** boot part, a separator, an 80-byte password
   placeholder, an **offset table**, then N images. Each image has a `pfcq`
   header and a type char:
-  - `5` = **PACKED_FILE_USER  (userland — UNSIGNED)**
+  - `5` = **PACKED_FILE_USER  (userland - UNSIGNED)**
   - `6` = PACKED_FILE_OS      (signed)
   - `12` = PACKED_FILE_RADIO  (signed)
   - `8` = PACKED_FILE_IFS
@@ -28,10 +28,10 @@ Source: github.com/xsacha/Sachesi (GPL3, released 2014, "Dingleberry" lineage).
   with a session key, `authorise()` sends a hashed password, keep-alive,
   challenge).
 - **The key property**: the device verifies the **signed** images (OS/Radio)
-  but **not** the **User/userland** image — so the userland can be modified and
+  but **not** the **User/userland** image - so the userland can be modified and
   flashed while the autoloader still installs.
 
-## 2. BBOS 7 autoloader — structure (we have one)
+## 2. BBOS 7 autoloader - structure (we have one)
 
 `~/Downloads/9930cmpttAMEA_PBr7.0.0_rel1739_PL5.0.0.552_A7.0.0.374.exe`
 (198 MB, PE32 self-extracting installer):
@@ -52,7 +52,7 @@ Source: github.com/xsacha/Sachesi (GPL3, released 2014, "Dingleberry" lineage).
 ## 3. Does the Sachesi trick map to BBOS 7?
 
 - The BB10 `User` image is a whole **userdata partition**; BBOS 7 has no such
-  flashed image — user data lives in NVS/FS partitions that the autoloader
+  flashed image - user data lives in NVS/FS partitions that the autoloader
   preserves (not carries).
 - The nearest BBOS 7 analogue of "userland" is the **third-party app CODs**
   (DocsToGo, Facebook, App World plugins, games) that ship alongside the OS
