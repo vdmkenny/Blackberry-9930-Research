@@ -1,0 +1,93 @@
+
+########## dlpath 0x400048f0 in fn 400048f0 ##########
+
+undefined4 FUN_400048f0(void)
+
+{
+  FUN_4001644a();
+  FUN_400150cc(DAT_400049fc,0xff000);
+  FUN_40007bc8(DAT_40004a04,DAT_40004a00 - DAT_40004a04);
+  FUN_40007bc8(DAT_40004a0c,DAT_40004a08 - DAT_40004a0c);
+  FUN_4000401c(LAB_40004a14,DAT_40004a10);
+  return 1;
+}
+
+
+
+########## dlpath 0x40004940 in fn 40004940 ##########
+
+void FUN_40004940(undefined4 param_1,undefined4 param_2,int param_3)
+
+{
+  int in_r12;
+  int iStack00000000;
+  undefined4 uStack00000008;
+  undefined4 uStack0000000c;
+  
+  iStack00000000 = param_3 << 3;
+  uStack00000008 = *(undefined4 *)(in_r12 + 0x18);
+  uStack0000000c = *(undefined4 *)(in_r12 + 0x1c);
+  FUN_4000a8dc();
+  return;
+}
+
+
+
+########## dlpath 0x4000492c in fn 400048f0 ##########
+
+undefined4 FUN_400048f0(void)
+
+{
+  FUN_4001644a();
+  FUN_400150cc(DAT_400049fc,0xff000);
+  FUN_40007bc8(DAT_40004a04,DAT_40004a00 - DAT_40004a04);
+  FUN_40007bc8(DAT_40004a0c,DAT_40004a08 - DAT_40004a0c);
+  FUN_4000401c(LAB_40004a14,DAT_40004a10);
+  return 1;
+}
+
+
+
+########## dlpath 0x40005ef4 in fn 40005ef4 ##########
+
+void FUN_40005ef4(byte param_1)
+
+{
+  undefined4 *puVar1;
+  uint *puVar2;
+  int iVar3;
+  uint uVar4;
+  undefined4 unaff_r5;
+  ushort uStack00000000;
+  uint in_stack_00000004;
+  
+  _uStack00000000 = CONCAT31(stack0x00000001,param_1);
+  puVar2 = (uint *)(in_stack_00000004 & 0xfffffffc);
+  iVar3 = FUN_40017278(puVar2);
+  puVar1 = DAT_400064d8;
+  if (iVar3 == 0) {
+    FUN_400062d8(0xb);
+    return;
+  }
+  *DAT_400064d8 = unaff_r5;
+  puVar1[1] = unaff_r5;
+  FUN_40005714(puVar1,0x13);
+  FUN_40005714(puVar1,in_stack_00000004 >> 0x18);
+  FUN_40005714(puVar1,(in_stack_00000004 & 0xfffffc) >> 0x10);
+  FUN_40005714(puVar1,(in_stack_00000004 & 0xfffc) >> 8);
+  FUN_40005714(puVar1,in_stack_00000004 & 0xfc);
+  FUN_40005714(puVar1,uStack00000000 >> 8);
+  FUN_40005714(puVar1,param_1 & 0xfc);
+  for (uVar4 = 0; uVar4 < (_uStack00000000 & 0xfffc); uVar4 = uVar4 + 4) {
+    FUN_40005714(DAT_400064d8,*puVar2 & 0xff);
+    FUN_40005714(DAT_400064d8,(*puVar2 & 0xffff) >> 8);
+    FUN_40005714(DAT_400064d8,(*puVar2 & 0xffffff) >> 0x10);
+    FUN_40005714(DAT_400064d8,*puVar2 >> 0x18);
+    puVar2 = puVar2 + 1;
+  }
+  FUN_40005794(DAT_400064d8);
+  FUN_40020874(puVar1 + 2,*puVar1);
+  return;
+}
+
+
