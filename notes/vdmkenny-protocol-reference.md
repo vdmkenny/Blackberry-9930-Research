@@ -1041,3 +1041,35 @@ with `_s1_frames.parse_s2` (stage-2 framing), falling back to the inner layout.
 Open now that the channel is live: the other stage-2 tags PROTOCOL.md lists as unmapped
 (`b4, b2, bd, bf, cb, d3, d8, d9, de, e1, e9, ee`) plus the RTAS commands
 (0xB1 flash id, 0x15 alive, 0xEF end). Each is one frame with a logged reply.
+
+### 2.23 The loader's full command dispatch (from the decompile, no device needed)
+
+FUN_00010bcc after the hello: the main loop reads the command at object+2 and dispatches.
+This maps **every** tag PROTOCOL.md listed as unknown (`b4, b2, bd, bf, cb, d3, d8, d9,
+de, e1, e9, ee`) and answers its open question 4.
+
+| command | handler |
+|---|---|
+| 0xB0 | hello, handled before the loop: reply tag 0xD0 + 4 bytes from RAM 0x4003002c |
+| 0xAF, 0xB3, 0xDA, 0xE0, 0xE8 | FUN_0000287c(cmd, obj, DAT_000110cc, &local_3c, len) |
+| 0xB1, 0xB2, 0xB4, 0xB5, 0xB7, 0xBD, 0xBF, 0xD1, 0xD2, 0xD3, 0xD8, 0xD9, 0xDB, 0xE1, 0xE7, 0xEA, 0xEC, 0xED | FUN_000021e8(cmd, obj, len) |
+| 0xC0, 0xDC, 0xEE, 0xF3, 0xFD | FUN_000132c4(cmd, obj, len, &local_28) |
+| 0xE4, 0xE5, 0xE6, 0xEB | FUN_00001ef4(cmd, obj, DAT_000110cc, len) |
+| 0xF1, 0xF2, 0xF4, 0xF5, 0xF6 | FUN_00003264(cmd, obj, len) |
+| 0xEF | END: replies cmd 0xC7 with no payload and sets the shutdown flag local_3c = 1 |
+| everything else | generic ack: reply cmd 0x15 with a 1-byte payload 4 |
+
+Handler notes (first pass):
+- FUN_00003264 case 0xF1 calls FUN_00000c7c then **FUN_0001db2c** — the image-descriptor
+  (TLV) parser from 2.19. So 0xF1 is the descriptor/upload setup path.
+- FUN_00001ef4 case 0xE4 writes a constant (DAT_000021cc) to the caller's buffer: a get.
+- FUN_0000287c case 0xDA stores a byte and calls FUN_000159a4; case 0xAF calls
+  FUN_000120d0 with a u32 from the message and replies cmd 0x29.
+- FUN_000132c4 case 0xEE bounds-checks a length from the message against 0x24 before use.
+- FUN_000021e8 is the large worker (0x1c8 bytes of stack); it backs the widest tag range.
+
+Also in the loop: FUN_000130f8 non-zero sends cmd 0x15 (alive), and if it returns 0xB it
+sends cmd 0xD4 (error) instead; the poll returning 3 also sends 0x15 with payload 0x11.
+
+Everything above is read from the decompile — no device traffic required. Live probing is
+now only needed to confirm a specific handler's behaviour, not to discover the mapping.
