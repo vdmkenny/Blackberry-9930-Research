@@ -1,8 +1,8 @@
-"""Writable-region tables and the loader's range validator (from decompile).
+"""Writable-region tables and the loader range validator.
 
-Bootrom masks: decoded from the 768-B info block (commit 864bfc9).
-Loader table: FUN_0001da14 loops DAT_0001df24 entries with unit DAT_0001df2c;
-status 3 = validation failure (live-measured on the length-lie probe).
+Bootrom masks: decoded from the 768-B info block. Loader validator:
+FUN_0001da14 over region table DAT_0001df24, unit DAT_0001df2c; rejection
+status 3.
 """
 from __future__ import annotations
 import struct
@@ -21,7 +21,7 @@ BOOTROM_WRITABLE = [
     (0x20000000, 0x2FFFFFFF),
     (0x40000000, 0x4FFFFFFF),
 ]
-BOOTROM_PROTECTED_NOTES = "mask ROM at 0xFFFE0000 outside every window; edge write (end==0x50000000) HARD-HANGS the session (measured)"
+BOOTROM_PROTECTED_NOTES = "mask ROM at 0xFFFE0000 outside every window; a write ending at 0x50000000 hangs the session"
 
 
 def parse_info_block(info: bytes) -> dict:
@@ -50,8 +50,7 @@ def loader_region_ok(regions, unit: int, addr: int, length: int) -> bool:
 
     regions: iterable of (start, pagecount) — DAT_0001df24 entries are
     {u32 base, s32 count}; bounds = base .. base + (count+1)*unit.
-    UNVERIFIED against live (the decompile math ported 1:1); the bootrom's
-    live behavior (status 3 on bad range/length) matches its shape."""
+    Port of FUN_0001da14; not yet verified on-device."""
     for base, count in regions:
         lo = base
         hi = base + (count + 1) * unit

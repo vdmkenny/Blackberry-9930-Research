@@ -1,15 +1,14 @@
 """Session state machines: bootrom (0x0001) and loader (0x8001).
 
-Encodes the proven sequences and their hard rules:
-- Bootrom: setmode -> pwd-info(0x0A mode 1) -> startSend(magic) -> info ->
-  0x0B -> 0x09 setup -> 0x0D -> blocks (3-byte announce + cmd-04, DOUBLE READ
-  per exchange — undrained count packets wedge the next write) -> verify(0x0A)
-  -> exec(0x05). Execute + SET_CONFIGURATION(0) = the jump; loader enumerates
-  as 0x8001.
-- Loader: control tier answers setmode/mode tables; small cmds reply cmd+1;
-  ENTIRE command table parked behind "USB Port not set!" (semaphore-family
-  gate; PageReadEx flash-read present but unreachable). Pipe budget ~1 select
-  + 2 queries per enumeration; then wedge; port-reset unwedges.
+Bootrom: setmode -> pwd-info -> startSend -> info -> 0x0B -> 0x09 -> 0x0D ->
+blocks -> verify -> exec. Each block exchange reads twice (data + count
+packet); an undrained count packet wedges the next write. exec requires a
+preceding verify. exec + SET_CONFIGURATION(0) re-enumerates the loader at
+0x8001.
+
+Loader: control tier serves setmode/mode tables and small queries (reply
+cmd = request + 1); all table commands reject ("USB Port not set!").
+Pipe budget per enumeration: ~3 exchanges. Port reset unwedges.
 """
 from __future__ import annotations
 import struct, time
@@ -32,8 +31,7 @@ class SessionError(RuntimeError):
 
 
 def reboot_to_bootrom(dev, log: Logged, settle: float = 10.0) -> usb.core.Device:
-    """0x8004 -> arm RAMLoader -> ctl(0x03) -> catch 0x0001. The software-only
-    bootrom entry (no battery pull)."""
+    """0x8004 -> arm RAMLoader -> ctl(0x03) -> catch 0x0001."""
     dev = find(PID_BOOTED_JVM)
     if dev is None:
         raise SessionError(f"device not at 0x8004 (pid={pid()})")
@@ -51,7 +49,7 @@ def reboot_to_bootrom(dev, log: Logged, settle: float = 10.0) -> usb.core.Device
 
 
 class BootromSession:
-    """The solved stage-1 data phase (88-block and 34,167-block proven)."""
+    """Bootrom stage-1 data phase."""
 
     def __init__(self, dev, log_path="traffic.log"):
         self.dev = dev
@@ -63,8 +61,7 @@ class BootromSession:
         return self.t.read(EP_IN, timeout=tmo)
 
     def _exchange(self, cmd, payload=b"", label=""):
-        """Send one stage-1 frame; DOUBLE-READ the reply (data + count packet).
-        Skipping the drain wedges the next write (measured twice)."""
+        """Send one stage-1 frame; read data + count packet replies."""
         self.t.write(EP_OUT, LENGTH_ANNOUNCE)
         self.t.write(EP_OUT, build_s1(self.seq, cmd, 0xF0, payload))
         r = self._rd(3000)
@@ -131,7 +128,13 @@ class BootromSession:
         return self._exchange(0x05, struct.pack("<I", base))
 
     def exec_and_reattach(self, base: int = 0x40000000, timeout: float = 30.0):
-        """exec + SET_CONFIGURATION(0) — THE jump. Returns the 0x8001 loader dev."""
+        """verify -> exec + SET_CONFIGURATION(0). Returns the 0x8001 loader dev.
+        exec without a preceding verify is refused (status 8)."""
+        self.verify()
+        time.sleep(0.3)
+        return self.exec_and_reattach_noverify(base, timeout)
+
+    def exec_and_reattach_noverify(self, base: int = 0x40000000, timeout: float = 30.0):
         self.exec(base)
         time.sleep(1)
         try:
@@ -145,17 +148,15 @@ class BootromSession:
 
 
 class LoaderSession:
-    """The loader state (0x8001). Facts, not hopes: the command table is
-    gated ("USB Port not set!" — semaphore family); the gate-setter is not
-    yet found; PageReadEx (flash read) exists behind it."""
+    """Loader state (0x8001): mode tables, small-query tier, pipe budget."""
 
-    MODE_TABLES = {  # setmode 0x07 replies, live-captured
+    MODE_TABLES = {  # setmode 0x07 replies
         "RIM-BootLoader": "00001a0009ff010052494d2d426f6f744c6f6164657200010200",
         "RIM-JavaLoader": "00001a0009ff010052494d2d4a6176614c6f6164657200010100",
         "RIM-RAMLoader":  ("000031000802010052494d2d52414d4c6f6164657200000100"
                            "00000001fc"),
     }
-    PIPE_BUDGET = 3  # ~1 select + 2 queries per enumeration, then wedge (measured)
+    PIPE_BUDGET = 3  # exchanges per enumeration before the pipe wedges
 
     def __init__(self, dev, log_path="traffic.log"):
         self.dev = dev

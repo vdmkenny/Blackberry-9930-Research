@@ -1,12 +1,9 @@
-"""USB device management: discovery, logging, claim discipline, unwedging.
+"""USB device management: discovery, traffic logging, claim discipline, unwedging.
 
-Encodes the operational lessons of session 1 (2026-11-16/17):
-- ONE process per device; leaked claims raise Errno 13 -> dispose_resources.
-- Spent loader pipes unwedge via USB port reset (d.reset()) — kills the
-  RAM loader and reboots the phone; no battery/cable pulls needed.
-- The device hangs at bootrom state when rebooting with USB attached and a
-  stale host session; clean boots need the bus attach after power-up.
-- usbterm: every byte both directions logged with timestamps.
+- One process per device. Stale claims raise USBError 13; dispose first.
+- A USB port reset (dev.reset()) unwedges spent pipes; the device reboots.
+- Reboots with USB attached may hang at the bootrom state.
+- All traffic is logged, both directions, with timestamps.
 """
 from __future__ import annotations
 import time, struct
@@ -93,7 +90,7 @@ class Logged:
 
 
 def claim(dev, iface=0, config=1):
-    """set_configuration + claim with the discipline that avoids Errno 13."""
+    """set_configuration + claim_interface."""
     try:
         dev.set_configuration(config)
     except Exception:
@@ -106,9 +103,7 @@ def claim(dev, iface=0, config=1):
 
 
 def port_reset(dev):
-    """Unwedge a spent loader/bootrom pipe: host port reset reboots the phone.
-
-    Proven: kills the RAM loader (device reboots through to 0x8004)."""
+    """Unwedge a spent pipe: host port reset; the device reboots."""
     try:
         usb.util.dispose_resources(dev)
     except Exception:
