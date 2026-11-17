@@ -1412,3 +1412,39 @@ From the same research, and more significant than the downgrade question itself:
    Leads to pursue: (a) find the writer(s) of 0x46634248 and the policy word; (b) determine
    whether the download-path authentication can be reached with policy 0; (c) confirm on the
    runtime Java/OS layer, which the SFI does not embed.
+
+### 2.33 The identical firmware is extracted and verified (A7.0.0.585)
+
+Full write-up: `research/585-extraction.md`. Extracted tree:
+`work/firmware/9900-585/extracted/` (274 MB, 1762 entries, `SHA256SUMS.txt` all verify).
+
+**This is the phone's own build, confirmed three ways:**
+
+1. The SFI verifies via our own tool as identity **9900 (Dakota, UMTS)** with build date
+   **"Nov 30 2011"** - the exact build date the phone reported for its OS (2.26). Not merely
+   the same apps version: the same build.
+2. **`net_rim_cldc.cod` is BYTE-IDENTICAL to the phone's own module** (72,492 B, sha256
+   `ae8aa211...`) - the copy in the installer equals the copy read off the device.
+3. `net_rim_os.cod` carries the same version 7.0.0.585 and shares the header and the first
+   22,440 bytes, but is 89,884 B against the phone's 87,844 B - a different intra-version
+   refresh. Flagged, not resolved; it does not affect the image.
+
+**Extracted:** `UMTS/rim0x07001204.sfi` (67,409,168 B, sha256
+`21c600d7670fd6ddc3668ed00cb953da718b32ff3d1584bb95241bb9e8021c9c`), 1,718 Java `.cod`
+modules (which the SFI does NOT contain - they travel beside it, confirming 2.26), and 43
+`.alx` manifests including `Platform.alx` (which names `UMTS/rim0x07001204.sfi`).
+
+**Verification output:** verdict OK, round-trip byte-identical, 5092 records, 18 signature
+records / 19 manifests.
+
+**CORRECTION to 2.28 and to the briefs:** span counts differ per image. 7.1.0.342 -> 15 spans,
+7.1.0.1033 -> 16, and **this A7.0.0.585 -> 16**. The "15 spans 0x46605190.." figure quoted in
+2.28 belongs to the OTHER 9900 image in `firmware/9900/`. Our 585 image is correct and
+unmodified.
+
+**Extraction method (simpler than the previous session's):** the `[0]` InstallShield stream is
+proprietary, but the bootstrapper's only job is to decompress it into a normal MSI and hand off
+to `msiexec`. Running the .exe under a dedicated Wine prefix with `/s /v"/qn"` drops
+`BlackBerry 9900.msi` (231,270,080 B) into Wine's Temp - the full OS, decompressed. Wine's
+msiexec then stalls in RIM's InstallScript custom actions (so it never writes Loader Files
+itself), but `msiextract` on that MSI yields the whole tree.
