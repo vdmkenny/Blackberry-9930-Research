@@ -1539,3 +1539,17 @@ So the region map CANNOT be read statically from the image, and the open questio
 something else (a device query, a flash probe at init). If the descriptor populates it, the TLV
 types/values are the bug and the 0xF1 reply's status 1 only meant "the frame parsed". Being
 settled statically (research/descriptor-format.md).
+
+### 2.36 Second full-sequence run, and the flash-ID read is not a flash ID
+
+The sequence ran again end to end (cycle -> exec_and_reattach -> gate -> hello -> descriptor ->
+read-only commands), confirming 2.34 is repeatable.
+
+**Negative result:** `rtas.RTASSession.get_flash_id()` (CMD_FLASH_ID, 0xF3) does NOT return a
+4-byte flash ID. It returns tag **0xC8** - which the message catalogue classifies as a READ REPLY
+- with a large, mostly-zero structure beginning `ff ff ff ff  00 00 01 00  8f b9 01 00` (last word
+= 0x0001b98f = 112,527). So either 0xF3 is not a flash-ID getter or its reply is a different
+shape than the library assumes. Do not use it as a chip-ID source without settling this.
+
+**Unchanged:** 0xDC and 0xE5 still return the 1-byte 0x03 (the validator's rejection status), as
+expected while the descriptor's TLV contents are unfixed.
