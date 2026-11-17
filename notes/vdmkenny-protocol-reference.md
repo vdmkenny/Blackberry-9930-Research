@@ -1317,6 +1317,29 @@ already recorded.
 This narrows two unknowns: the 0xF1 payload form is a TLV list terminated by 0xFF (an empty one is
 legal), and the 0xF2 payload is two u32s.
 
+### 7.5b MEASURED: our 0xF1 is acked but does NOT install the range table
+
+The caveat that "an accepted 0xF1 does not prove the region table filled" now has a mechanism and a
+measurement. A run that sent our 260-byte descriptor frame and then the erase:
+
+    22:32:03.059  << 0x13 02                                  the device's ready signal
+    22:32:03.059  >> 0xEE erase addr=0x181 len=0xF4700000
+    22:32:03.060  << 0xCE                                     RANGE-INVALID
+    22:32:03.061  >> 0xFD program ...                         (the device then left the bus)
+
+`0xF1` answered `0xF6` and the erase was still refused with `0xCE`, "the flash region specified is out
+of range". So the ack means the frame parsed, not that a table was installed: after our descriptor
+frame the range table still does not cover 0x181, which is the partition's own first unit.
+
+The host's payload form is the obvious thing to try next, and it is the opposite of ours. Per section
+7.5a the vendor sends ONE byte, 0xFF - the TLV terminator, an empty list, meaning "upgrade the MCT to
+resizable and use your own defaults". We send a full table. If the device's parser treats the leading
+bytes of our MCT-format block as a chunk rather than skipping them, our frame parses to something
+unusable and the table is never replaced, which is exactly what `0xCE` says.
+
+Not tried, and not to be tried without a deliberate decision: a `0xF1` carrying the single byte 0xFF
+from a bootrom-opened session, then the erase, then the programs.
+
 ### 7.6 Address mapping
 
 - **There is NO RAM→flash translation in the loader.** The program chain
@@ -2196,7 +2219,7 @@ Things not yet established. (Section references point at the consuming topic.)
 | 11 | Flash block size (turns MCT index 0x10 into a byte address); the pre-0x40030070 MCT read | §7.1 |
 | 12 | Partition names → addresses (needs a non-destructive device read) | §7.6 |
 | 13 | How the host delivers the descriptor into the descriptor flash block. Narrowed: the host's 0xF1 carries only 0xFF (an empty TLV list), so the vendor route never supplies a table - the table comes from the device. Our 260-byte 0xF1 is the host-route variant, and both are accepted | §7.2, §7.5a |
-| 14 | Which tag actually reaches FUN_0001db2c (descriptor install) | §5.4 |
+| 14 | Which tag actually reaches FUN_0001db2c (descriptor install). MEASURED: our 0xF1 is acked 0xF6 yet the following 0xEE erase is refused 0xCE, so our frame does not install the table. The host's form is a single 0xFF byte (an empty TLV list) - untried | §5.4, §7.5a, §7.5b |
 | 15 | The store-vs-flash span tension (record carries both a load and a flash address?) | §7.6, §9 |
 | 16 | ~~0xF2 payload form~~ CLOSED: 8 bytes, two u32s (base, size); reply byte 0x01 on success | §7.5a |
 | 17 | ~~The 0xF1/0xF2/0xF6 host cmd byte~~ CLOSED: 0xF1 UPGRADE_MCT_TO_RESIZABLE, 0xF2 RESIZE_MCT_PARTITION, 0xF6 DOWNGRADE_MCT_FROM_RESIZABLE (host literals) | §10.3 |
