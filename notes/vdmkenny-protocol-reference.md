@@ -78,12 +78,30 @@ SendPass ×2, each must reply 0x10. 0x0A → 0x0E challenge: challenge @payload+
 - OS version field 0x07001204 (build 7.0.0.1204); ID 0xf4f014f4; protocol 6; flags 0x80000000
 - The bootrom's agent persona uses the OSBL's ec_agent descriptor template (OSBL copy at VA 0x40000178: {version fields, u32 0x1cc, ptr 0x40000320, ptr 0x4000031c, checksum 0x49acf230, `ec_agent\0`, `Mar 10 2012`, `17:44:15`, `RIM BlackBerry Device`})
 
-### 2.4 Data phase — limits (all ✅)
+### 2.4 Data phase — SOLVED (stage-1 framing; source: BB10 capture analysis, seeschwein/bb10-autoloader-protocol, adapted) ✅
 
-- Exactly ONE bulk write accepted after info (2,048 B verified in). Any second write wedges the parser permanently; 0x0B then also times out.
-- Tested and failing identically: raw 2,048-B chunk loops; credit-wait pacing (8 s+ inbound waits — no credit ever arrives); back-to-back writes with zero interleaved reads; single-call full-image write; type-1 frames `{u16 type=1, u16 size, payload}` with payload-length and total-length conventions; 64-B packets; 0x800/0x1000 windows; F-frames bare and post-handshake; both endpoint pairs; bare-loader and full-MFI content.
-- Uniform result: ~2 KB consumed, session wedges, no signal.
-- The data-phase parser is mask-ROM code; no corpus binary implements it (Sachesi and bb-usbdl both stop at info; Loader.exe's F-frame path targets a different state; fledge emulates metrics only). Wire constants (`RIM-BootLoader` string, startSend magic) appear in no Windows corpus binary.
+startSend (type-1, len-0x10) is the stage-1 setup frame; the 768-B info is its framed reply. The data phase = stage-1 frames:
+
+```
+01 00 | total u16 | crc32 u32 | body_len u32 | seq u16 | cmd u8 | dir u8 | payload
+crc32    = zlib.crc32(frame[8:])
+body_len = total - 4
+dir      = 0xF0 host, 0xFF device
+```
+
+- Per block: 3-byte announcement `00 08 00`, then cmd-04 write-memory
+  `build_s1(seq, 0x04, 0xF0, <II addr, len> + data)` — 2,048-B frames =
+  24-B header + 2,024 B data; addr advances by 0x7E8 (2,024).
+- Device reply per block: 24-B stage-1 response (cmd echo, dir FF,
+  status field 0x15...) + 12-B type-13 counter
+  `00000c0013 01 00 <counter u32>` (counter = seq+1).
+- cmd 0x0A (verify, bare) → 24-B response. ✅
+- cmd 0x05 (execute): timed out with payload {BASE} (wedged the parser
+  after the exchange); bare form not yet tested on a complete stream.
+- Verified live: 8 blocks (16,192 B) exchanged with correct responses and
+  counters at BASE=0x40000000. The historic "one write then wedge" behavior
+  was unframed/incorrectly-framed data being consumed as malformed stage-1
+  input.
 
 ---
 
