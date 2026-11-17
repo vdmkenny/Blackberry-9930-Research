@@ -963,7 +963,14 @@ def main():
     p.add_argument("--block-size", type=lambda x: int(x, 0), default=flash.MCT_BLOCK_SIZE,
                    help="MCT/descriptor block size in bytes (default 0x1000)")
     p.add_argument("--commit", action="store_true")
-    p.add_argument("--confirm", metavar="INDEX:SIZE", help="must match exactly, e.g. 0x10:0x10000")
+    p.add_argument("--confirm", metavar="INDEX:SIZE", help="must match exactly, e.g. 0x10:0x1000")
+    p.add_argument("--loader-image", metavar="FILE",
+                   help="RAM-loader blob to stream (176,688 B for the 9900)")
+    p.add_argument("--settle", type=float, default=10.0, help="seconds to settle before cycling")
+    p.add_argument("--dir", type=lambda x: int(x, 0), default=DIR_HOST,
+                   help=f"stage-2 host-request direction byte (default {DIR_HOST:#04x})")
+    p.add_argument("--skip-cycle", action="store_true",
+                   help="use a loader already enumerated at 0x8001 (no reboot)")
 
     p = sub.add_parser("store", help="scan/describe a module-store dump (READ, format unvalidated)")
     p.add_argument("dump")

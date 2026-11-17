@@ -182,7 +182,11 @@ class BootromSession(Session):
         #   transitional = 00001a0008000000000000000000000000000000000000000000
         # SERVING is identified by the PERSONA BEING ECHOED at offset 8 - that is the signal. The
         # type byte varies with state (01, 08 and 09 are observed), so it must NOT be the test.
-        serving = (r and len(r) >= 8 + len(persona) and r[8:8 + len(persona)] == persona)
+        # Compare the NAME only. The persona frame carries a 4-byte counter after the NUL padding
+        # (RIM-RAMLoader\x00\x00\x00\x01) and the device echoes it INCREMENTED (...\x00\x00\x00\x02),
+        # so a byte-equal comparison of the whole persona can never match a serving reply.
+        name = persona.split(b"\x00")[0]
+        serving = bool(r) and len(r) >= 8 + len(name) and r[8:8 + len(name)] == name
         if not serving and r and len(r) >= 5 and r[4] == 0x08 and r[8:16] == b"\x00" * 8:
             raise SessionError(
                 "bootrom returned a TRANSITIONAL (non-serving) reply: type 0x08 with an empty "
