@@ -152,55 +152,37 @@ class BootromSession(Session):
         return r
 
     def handshake(self) -> bytes:
-        """setmode(BootLoader) -> pwd-info -> startSend(magic) -> info(768B)."""
-        for _ in range(8):
-            try:
-                self.t.write(EP_OUT, control_frame(0x07, PERSONA_BOOTLOADER), timeout=1500)
-            except Exception:
-                time.sleep(1.5); continue
-            r = self._rd(2000)
-            # A SERVING bootrom ECHOES the persona name at offset 8; a TRANSITIONAL window answers
-            # type 0x08 with an all-zero payload in place of the echo and fails the next step.
-            #   serving      = 00001a0009ff00 52494d2d426f6f744c6f61646572 00010200
-            #   transitional = 00001a0008000000000000000000000000000000000000000000
-            # SERVING is identified by the PERSONA BEING ECHOED at offset 8 - that is the signal.
-            # The type byte varies with state (01, 08 and 09 are observed), so it must NOT be the
-            # test. The TRANSITIONAL window is the one that returns ZEROS in place of the echo.
-            if (r and len(r) >= 8 + len(PERSONA_BOOTLOADER)
-                    and r[8:8 + len(PERSONA_BOOTLOADER)] == PERSONA_BOOTLOADER):
-                break
-            if r and len(r) >= 5 and r[4] == 0x08:
-                raise SessionError(
-                    "bootrom returned a TRANSITIONAL (non-serving) reply: type 0x08 with an empty "
-                    "payload. The control window is already spent - one control session is granted "
-                    "per USB enumeration, so re-enumerate (unplug/replug) and retry. Do not loop.")
-            time.sleep(1)
-        else:
-            raise SessionError("setmode dead")
+        """setmode(BootLoader) -> pwd-info -> startSend(magic) -> info(768B).
+
+        ONE attempt, no retry. Every frame consumes the enumeration's single control session, so a
+        retry cannot succeed - the first frame spends the window and the rest are answered with
+        nothing. A spent or dead window needs a re-enumeration (port_reset) before another attempt.
+        """
+        self.t.write(EP_OUT, control_frame(0x07, PERSONA_BOOTLOADER), timeout=1500)
+        r = self._rd(2000)
+        # A SERVING bootrom ECHOES the persona name at offset 8; a TRANSITIONAL window answers
+        # type 0x08 with an all-zero payload in place of the echo and fails the next step.
+        #   serving      = 00001a0009ff00 52494d2d426f6f744c6f61646572 00010200
+        #   transitional = 00001a0008000000000000000000000000000000000000000000
+        # SERVING is identified by the PERSONA BEING ECHOED at offset 8 - that is the signal. The
+        # type byte varies with state (01, 08 and 09 are observed), so it must NOT be the test.
+        if r and len(r) >= 5 and r[4] == 0x08:
+            raise SessionError(
+                "bootrom returned a TRANSITIONAL (non-serving) reply: type 0x08 with an empty "
+                "payload. The control window is SPENT - one control session is granted per USB "
+                "enumeration. Re-enumerate (port_reset or replug) before another attempt.")
+        if not (r and len(r) >= 8 + len(PERSONA_BOOTLOADER)
+                and r[8:8 + len(PERSONA_BOOTLOADER)] == PERSONA_BOOTLOADER):
+            raise SessionError(
+                f"setmode got no serving reply ({'timeout' if r is None else r[:12].hex()}). "
+                "One control session per USB enumeration: re-enumerate before another attempt. "
+                "Do not retry - the frame already spent the window.")
         self.t.write(EP_OUT, control_frame(0x0A, mode=1))
         if self._rd(2000) is None:
             raise SessionError(
-                "pwd-info silent - the bootrom answered the persona frame but not this one. That "
-                "means the control window is SPENT, not that anything is wrong with a password. "
-                "One control session is granted per USB enumeration: re-enumerate (unplug/replug) "
-                "and retry. Do not loop.")
-        t0 = time.time()
-        while time.time() - t0 < 8:
-            x = self._rd(1000)
-            if x and len(x) >= 5 and x[4] == 0x13:
-                break
-        self.t.write(EP_OUT, STARTSEND, timeout=3000)
-        info = b""
-        t0 = time.time()
-        while time.time() - t0 < 10:
-            x = self._rd(1500)
-            if x:
-                info += x
-            elif info:
-                break
-        if not info:
-            raise SessionError("no info block")
-        return info
+                "pwd-info silent - the bootrom answered the persona frame but not this one, so the "
+                "control window is SPENT. One control session is granted per USB enumeration: "
+                "re-enumerate (port_reset or replug) and retry. Do not loop.")
 
     def load(self, image: bytes, base: int = 0x40000000, block: int = UNIT_BOOTROM - 20):
         """Stream image via 0x0B/0x09/0x0D + cmd-04 blocks. Returns bytes sent."""
