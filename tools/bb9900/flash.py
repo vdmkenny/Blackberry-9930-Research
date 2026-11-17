@@ -570,7 +570,8 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
                        "image_size": len(img)}
 
 
-def run(session, plan: FlashPlan, image: bytes = b"", dry_run: bool = True, verbose: bool = True):
+def run(session, plan: FlashPlan, image: bytes = b"", dry_run: bool = True, verbose: bool = True,
+        drain_ms: int = 0):
     """Drive the plan over an open RTAS session.
 
     `session` = bb9900.rtas.RTASSession (unused when dry_run=True, so pass None).
@@ -586,7 +587,7 @@ def run(session, plan: FlashPlan, image: bytes = b"", dry_run: bool = True, verb
                 print(f"        {_hex_short(frame)}")
             results.append((t, None, note))
             continue
-        r = session.send(t, payload, direction=dirn)
+        r = session.send(t, payload, direction=dirn, drain_ms=drain_ms)
         if verbose:
             print(f"  [sent] tag={t:#04x} -> {reply_name(reply_tag(r))}")
         results.append((t, r, note))

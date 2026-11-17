@@ -213,11 +213,18 @@ class RTASSession(Session):
 
     def send(self, cmd: int, payload: bytes = b"", tmo=4000,
              ep_out: int = EP_OUT, ep_in: int = EP_IN, wire: bool = True,
-             direction: int | None = None):
+             direction: int | None = None, drain_ms: int = 500):
+        """Send one command and return the parsed reply.
+
+        `drain_ms` bounds the pre-send drain of stale replies. The drain reads until the pipe is
+        quiet, so it costs its full window when there is nothing to read; in a bulk loop that is
+        pure latency (0.5 s per frame). Pass 0 in a loop where every reply is consumed.
+        """
         if direction is None:
             direction = self.direction
         self.seq += 1
-        self._drain(500, ep=ep_in)
+        if drain_ms:
+            self._drain(drain_ms, ep=ep_in)
         frame = request_frame(cmd, payload, direction) if wire else cmd_frame(cmd, self.seq, payload)
         self.t.write(ep_out, frame)
         self.exchanges += 1
