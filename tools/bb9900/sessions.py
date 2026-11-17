@@ -96,12 +96,14 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
             bs = BootromSession(dev, log_path=log_path)
             bs.handshake()                                # setmode BootLoader + info block
         elif at_bootrom is not None:
-            # Already in a bootrom window. reboot_to_bootrom arms PERSONA_RAMLOADER before its
-            # 0x03 reboot, and that is the persona this window serves - BootLoader gets a
-            # transitional (non-serving) reply.
+            # Already in a bootrom window: the same handshake the 0x8004 path uses, i.e.
+            # PERSONA_BOOTLOADER. A window in this state answers setmode(BootLoader) with a 49-byte
+            # reply carrying capabilities, then answers 0x0A (pwd-info), 0x13 and the 768-B info
+            # block. setmode(PERSONA_RAMLOADER) on the same window returns a 26-byte reply and then
+            # goes silent at 0x0A.
             dev = at_bootrom
             bs = BootromSession(dev, log_path=log_path)
-            bs.handshake(persona=PERSONA_RAMLOADER)
+            bs.handshake()
         else:
             raise SessionError(
                 f"no 0x8004 to cycle and no 0x0001 bootrom window (pid={pid()})")
