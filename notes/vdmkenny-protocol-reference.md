@@ -505,3 +505,26 @@ vendor pairs PLUS **interface 1 = USB Mass Storage (class 08/06/50, EP
 until further boot). The composite 0x8004 (battery in) remains the prime
 DM/MSC candidate — QLIB's COM lived there — and carries the JL repair in
 the same session.
+
+### 12.1 Repair-channel verdict (live-proven, tonight)
+
+The 507 recovery JVM's JL put tier, fully mapped end-to-end:
+- Session: select(RIM_JavaLoader→sock) → open-socket → hello(0x65) →
+  SET_UNKNOWN1(0x64) — every step proven; USB d.reset() frees the slot
+  for a fresh select on the same boot (0x72 acks but does NOT reboot).
+- Put open: TWO-WRITE form (jlcmd(0x67,unk,4) then jldata(BE-u32 total));
+  unk=1 valid, unk=0 ignored, unk=2 valid ONLY without a prior record.
+- Chunks: TWO-WRITE form (jlcmd(0x68,0,len) then jldata(data)) — the
+  single-frame/concatenated forms stall or double-count.
+- **Window: exactly 4×2040=8,160B accepted; 5th chunk guards (0,4);
+  append-across-sessions REFUSED (unk=2 open dead with existing record);
+  stalls still count bytes (re-send double-counts → guard).**
+- A 1,420B single-chunk put completes to verdict 0x64 (install accepted).
+
+**Consequence: net_rim_cldc (72,492B) cannot be installed via JL at 507 —
+the recovery heap window is hard. The JL repair door is CLOSED with proof.**
+Remaining repair paths: (a) Windows host running RIM's own flash stack
+(Loader.exe/MML know the bootrom data-phase format); (b) any capture or
+source of the bootrom data-phase frame format (avenue 5, trace authors);
+(c) mask-ROM dump (needs its own route: DIAG at full-OS composite, OSBL
+download-mode window 0x100E — never observed sustained).
