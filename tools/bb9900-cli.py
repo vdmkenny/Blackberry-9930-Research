@@ -353,6 +353,15 @@ def cmd_repair_mct(args):
         _dry_banner(token, frames=len(steps))
         return EXIT_OK
     dev, ls, rs = _open_rtas(args)
+    # 0xF3 FIRST: it erases the MCT block via *0x40030070 with no address, so it bypasses the
+    # range validator. That matters because the resident descriptor does not cover block 0x10, so
+    # the ordinary 0xEE erase is refused with 0xCE - the very thing being repaired. flash.run only
+    # walks plan.steps(), so this step has to be sent explicitly.
+    r0 = rs.send(0xF3, b"", direction=args.dir)
+    print(f"  [sent] tag=0xf3 -> {flash.reply_name(reply_tag(r0))}")
+    if r0 is None:
+        print("  SILENT - the loader dropped the frame. Stopping; do not send further commands.")
+        return EXIT_VERIFY
     results = flash.run(rs, plan, dry_run=False)
     bad = [(t, r) for t, r, _ in results if r is not None and reply_tag(r) in
            (flash.R_RANGE_INVALID, flash.R_ERROR, flash.R_COMMIT_FAIL, flash.R_PROGRAM_OVERFLOW)]
