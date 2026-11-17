@@ -72,14 +72,24 @@ def main():
     check(placed + zeroed + skipped == len(records),
           f"placed {placed} + zeroed {zeroed} + skipped {skipped} == {len(records)}")
 
-    print("6. plan addresses are contiguous block indices inside the partition")
+    print("6. plan addresses: one frame ADDRESS per unit, frames appending into the staging buffer")
     plan, _rep, _st = flash.plan_from_mapped_image(SFI, OS_PARTITION, OS_END,
                                                    descriptor_table=table)
     progs = [s for s in plan.steps(img) if s[0] == 0xFD]
     addrs = [struct.unpack_from("<I", p, 0)[0] for _, p, _, _ in progs]
-    check(addrs == list(range(OS_PARTITION, OS_PARTITION + len(progs))),
-          f"{len(progs)} program steps {addrs[0]:#x}..{addrs[-1]:#x} contiguous")
-    check(addrs[-1] < OS_END, "last address inside the partition")
+    per = flash.DEVICE_UNIT // flash.DEVICE_CHUNK_LIMIT
+    check(addrs[0] == OS_PARTITION, f"first address {addrs[0]:#x}")
+    check(addrs[-1] == OS_PARTITION + (len(img) - 1) // flash.DEVICE_UNIT,
+          f"last address {addrs[-1]:#x} (the partition's last unit)")
+    check(addrs == sorted(addrs), "addresses non-decreasing")
+    check(len(progs) <= len(set(addrs)) * per, f"{len(progs)} frames over {len(set(addrs))} addresses")
+    check(sum(len(p) - 8 for _, p, _, _ in progs) == len(img),
+          f"programmed bytes {sum(len(p) - 8 for _, p, _, _ in progs):,} == image")
+    check(max(len(p) + 8 for _, p, _, _ in progs) <= 0xFFFF, "frames fit the u16 length")
+    er = [s for s in plan.steps(img) if s[0] == 0xEE][0]
+    ea, es = struct.unpack("<II", er[1])
+    check(ea == OS_PARTITION and es == (OS_END - OS_PARTITION) * flash.DEVICE_UNIT,
+          f"erase {ea:#x} size {es:#x}")
 
     print("7. descriptor frame carries the whole table plus the gate types")
     rt = mct.parse(flash.descriptor_frame_from_table(table))
