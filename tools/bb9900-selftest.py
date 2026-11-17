@@ -87,23 +87,30 @@ def main():
           f"programmed bytes {sum(len(p) - 8 for _, p, _, _ in progs):,} == image")
     check(max(len(p) + 8 for _, p, _, _ in progs) <= 0xFFFF, "frames fit the u16 length")
     er = [s for s in plan.steps(img) if s[0] == 0xEE][0]
-    ea, elen = struct.unpack("<II", er[1])
-    check(len(er[1]) == 8, f"erase payload is 8 B ({len(er[1])} B) - the device's SHORT branch")
-    body_len = 8 + len(er[1])
-    check(body_len < 0x24,
-          f"body length {body_len:#x} < 0x24, so FUN_000132c4 takes the short branch and uses "
-          f"payload+4 as the length directly")
-    check(ea == OS_PARTITION, f"erase start {ea:#x} (a block index)")
-    check(elen == OS_END - OS_PARTITION + 1,
-          f"erase length {elen} BLOCKS (not bytes) - {OS_END - OS_PARTITION + 1} expected")
-    check(ea + elen <= 0x1FFFF,
-          f"erase range [{ea:#x}, {ea + elen:#x}) is inside the descriptor table's range (<= 0x1ffff)")
+    check(len(er[1]) == 36, f"erase payload is the host's 36-byte long form ({len(er[1])} B)")
+    ea, ee, _, _, _, _, _, _, eblocks = struct.unpack("<IIIIIIIII", er[1])
+    check(ea == OS_PARTITION and ee == OS_END,
+          f"erase start {ea:#x} end {ee:#x} in BLOCK units (the table's own units)")
+    check(eblocks == OS_END - OS_PARTITION + 1, f"erase blocks {eblocks}")
+    # The device computes length = blocks * *0x40030054 and the validator adds param_3 to
+    # param_1 * unit, so both sides are in blocks x unit. The whole request must fit ONE entry.
+    req_end = ea * flash.DEVICE_UNIT + eblocks * flash.DEVICE_UNIT
+    ent = mct.derived_ranges(mct.parse(
+        flash.descriptor_frame_from_table(table, dynamic=(OS_PARTITION - 2, OS_END))))
+    check(any(a <= ea and req_end <= (b + 1) * flash.DEVICE_UNIT for _, a, b in ent),
+          f"with dynamic=(PART-2, END) the request fits ONE entry: {ent}")
 
     print("7. descriptor frame carries the whole table plus the gate types")
     rt = mct.parse(flash.descriptor_frame_from_table(table))
     types = [c["type"] for c in rt["chunks"]]
     check(rt["crc_ok"] and 0x19 in types and 0x1A in types and {0x1B, 0x24, 0x1C} <= set(types),
           f"crc_ok with chunks {[hex(t) for t in types]}")
+    # The default (no dynamic override) keeps the table's own 0x19 = PART, which splits the
+    # partition into three entries - that is the shape that produced the live 0xCE.
+    split = mct.derived_ranges(mct.parse(flash.descriptor_frame_from_table(table)))
+    check(not any(a <= OS_PARTITION and req_end <= (b + 1) * flash.DEVICE_UNIT
+                  for _, a, b in split),
+          f"the table's own 0x19=PART splits the partition so no erase fits: {split}")
 
     print("8. bootrom destinations are recognised")
     br = [r for r in records if r.dest >= 0xFFFE0000]

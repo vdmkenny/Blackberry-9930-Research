@@ -278,13 +278,20 @@ def descriptor_frame(ranges, tlv_type: int = 0x1C, gate_set: bool = False) -> by
     return frame
 
 
-def descriptor_frame_from_table(table: bytes, gate: bool = True) -> bytes:
+def descriptor_frame_from_table(table: bytes, gate: bool = True, dynamic=None) -> bytes:
     """Build a 0xF1 descriptor frame that CARRIES A WHOLE TABLE, not just a gate set.
 
     `table` is an MCT block (tools/bb9900/mct.py). Its chunks are re-emitted verbatim as TLVs in
     order, then - when `gate` - the three types the install gate requires (0x1b, 0x24, 0x1c) are
     appended over the table's own span. An accepted 0xF1 programs what this frame describes, so a frame carrying only the gate types
     replaces the table's region chunks with the minimal gate set.
+
+    `dynamic=(base, end)` OVERRIDES the two chunks the install actually consumes. The device derives
+    the installed fixed ranges from 0x19/0x1a (see mct.DERIVED_RANGE_SOURCES), giving
+    (base,base), (base+1,base+1), (base+2,end). Since the validator requires a request to fit inside
+    ONE entry, a span written at `PART` needs base = PART - 2 so the third entry starts at PART - so
+    install with dynamic=(PART - 2, PART_END). Without the override the table's own 0x19/0x1a decide,
+    and a table carrying 0x19=PART splits the partition into three entries that no single erase fits.
 
     Layout matches the host builder: {magic}{header 0x0001001A}{TLVs}{09 08 00 00 <crc>}{FF FF FF FF}.
     """
@@ -294,7 +301,13 @@ def descriptor_frame_from_table(table: bytes, gate: bool = True) -> bytes:
     for c in m["chunks"]:
         if c["type"] in (0x09,):          # CRC is rebuilt
             continue
+        if dynamic is not None and c["type"] in _mct.DERIVED_RANGE_SOURCES:
+            continue                      # replaced below
         body += tlv(c["type"], table[c["offset"] + 4:c["offset"] + c["len"]])
+    if dynamic is not None:
+        base, end = dynamic
+        body += b"".join(tlv(t, struct.pack("<I", v))
+                         for t, v in ((0x19, base), (0x1A, end)))
     if gate:
         pairs = _mct.ranges(m)
         if pairs:
@@ -327,40 +340,34 @@ def descriptor_frame_dynamic(base: int, end: int) -> bytes:
     return pre + tlv(TLV_CRC, struct.pack("<I", crc32_reflected(pre))) + b"\xff" * 4
 
 
-def erase_payload(addr: int, size: int) -> bytes:
-    """0xEE payload: {start u32, length u32}, 8 bytes. THIS is the form to use.
+def erase_payload(addr: int, length: int) -> bytes:
+    """0xEE SHORT form: {start u32, length u32}, 8 bytes, body_len 0x10 so the device uses it as given.
 
-    The device's erase handler (loader FUN_000132c4, ARM at 0x400134e0) branches on the BODY LENGTH,
-    the u16 at msg+0, where msg is the stage-2 body (frame+4):
+    `addr` is a BLOCK index and `length` is in the descriptor table's SCALED units, i.e. BLOCKS x unit
+    (unit = *0x40030054 = 0x80000), NOT a byte count and NOT a bare block count. Read from the
+    decompiled handler FUN_000132c4, where param_2 is a ushort* so param_2 + N sits at byte 2N:
 
-        ldrh r0, [r4]            r0 = *(u16*)(msg+0)      the body length
-        cmp  r0, #0x24
-        ldrlo ip, [r4, #8]       SHORT (body < 0x24):  length = *(u32*)(msg+8) = payload+4
-        ldrhs r0, [r4, #0x24]    LONG  (body >= 0x24): r0 = *(u32*)(msg+0x24) = payload+0x20
-        mulhs ip, r0, r1         LONG: length = r0 * *0x40030054, a POINTER to the unit register
-        ldr  r0, [r4, #4]        start = *(u32*)(msg+4) = payload+0
+        if (*param_2 < 0x24)  iVar5 = *(int *)(param_2 + 4);                    // byte +8  = payload+4
+        else                  iVar5 = *(int *)(param_2 + 0x12) * *DAT_0001370c; // byte +0x24 = payload+0x20
+        FUN_0001dacc(*(undefined4 *)(param_2 + 2), 0, iVar5, 0, mode, ...);     // byte +4  = payload+0
 
-    msg+4 is payload+0, so the payload is {start, length} and `size` is the LENGTH, in the same units as
-    the descriptor table. An 8-byte payload gives body_len 0x10, which is < 0x24, so the SHORT branch
-    runs and the length is used as given.
-
-    That is the whole point: the LONG branch multiplies a blocks field by the unit (0x80000) and so
-    produces a BYTE count, which cannot be validated against a table measured in block indices. Sending
-    a 36-byte payload selects the long branch and the erase is refused 0xCE. Sending 8 bytes with the
-    length in block units is what works. `size` is therefore a block count, not a byte count.
+    and DAT_0001370c resolves to 0x40030054, the unit register - so the long branch is exactly
+    blocks x unit, the same quantity the short branch takes literally. Use erase_payload_long for the
+    host's own form, which makes the device do that multiply.
     """
-    return struct.pack("<II", addr, size)
+    return struct.pack("<II", addr, length)
 
 
 def erase_payload_long(start: int, end: int, blocks: int = 0, mode: int = 0,
                        extra=(0, 0, 0, 0, 0)) -> bytes:
-    """0xEE LONG form: 36 bytes. This is the form the HOST sends, and the WRONG one for us.
+    """0xEE LONG form: 36 bytes, block count at +0x20. THIS is the form the host sends, and it is the
+    one to use: the device computes length = blocks * *0x40030054, the same scaled quantity the range
+    validator compares against (FUN_0001da14 adds param_3 to param_1 * unit). A 36-byte payload makes
+    body_len 0x2C, so the device takes the LONG branch.
 
-    Kept for reference and for driving a device whose descriptor table is in BYTE addresses, which is
-    the host's own situation (its table comes from the factory MCT, Flash Chip 0x01000000..0x017FFFFF).
-    A 36-byte payload makes body_len 0x2C, so the device takes the LONG branch and computes
-    length = blocks * *0x40030054, a byte count. That is in range for a byte-address table and out of
-    range for ours, whose entries are block indices. See erase_payload.
+    Whether the erase is ACCEPTED depends on the installed table, not on this payload: the whole
+    request [start, start + blocks*unit) must fit inside ONE table entry. A table whose entries split
+    the partition (e.g. 385/385, 386/386, 387/8207) cannot cover it, and the device replies 0xCE.
 
     Layout, read from that function's payload construction (device record offsets 0x24..0x44):
 
@@ -501,7 +508,7 @@ class FlashPlan:
         if self.descriptor_block:
             # The REAL delivery, and it comes FIRST: write the flash descriptor block, then 0xF1.
             daddr, dsize = self.descriptor_block
-            out.append((T_ERASE, erase_payload(daddr, dsize),
+            out.append((T_ERASE, erase_payload_long(daddr, daddr + dsize - 1, blocks=dsize),
                         "0xEE erase the FLASH descriptor block (BOOTSTRAP - the real delivery, FIRST)",
                         DIR_HOST))
             for off in range(0, len(self.descriptor_bytes), self.chunk):
@@ -528,9 +535,10 @@ class FlashPlan:
             # block count, so the range is [addr, addr + size - 1]; sending a byte count here is
             # what produced 0xCE (see erase_payload's warning). The host's own sender uses this
             # 36-byte long form (Loader-2012.exe FUN_005db960).
-            out.append((T_ERASE, erase_payload(addr, size),
-                        "0xEE erase: {start, length} in BLOCK units, 8 B so the body stays under "
-                        "0x24 and the device takes the short branch", DIR_HOST))
+            out.append((T_ERASE, erase_payload_long(addr, addr + size - 1, blocks=size),
+                        "0xEE erase: the host's own 36-byte form, block count at +0x20. The device "
+                        "computes length = blocks x *0x40030054, the unit the validator also uses",
+                        DIR_HOST))
             for off in range(0, len(image), self.chunk):
                 blk = image[off:off + self.chunk]
                 out.append((T_PROGRAM, program_payload(addr + off // self.unit, blk),

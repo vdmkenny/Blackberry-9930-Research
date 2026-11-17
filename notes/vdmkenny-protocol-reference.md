@@ -1347,46 +1347,48 @@ Consequences worth holding on to:
 - **Gate on the 0xDC reply, NOT on 0xF6**: 0xF6's status 1 comes from a branch that SKIPS FUN_0001db2c, so
   it does not prove the table was filled.
 
-### 7.4a The erase payload: 8 bytes, and the BODY LENGTH picks the branch
+### 7.4a The erase payload and the range validator, read from the decompile
 
-The erase handler is loader FUN_000132c4, and its 0xEE branch starts at 0x400134E0. `r4` is the message
-pointer, and it is the stage-2 BODY (frame+4, i.e. after the 2-byte prefix and the u16 total length), so
-`msg+4` is payload+0. Read from the instructions:
+`FUN_000132c4(param_1, param_2, param_3, param_4)` is the 0xEE/0xFD/0xDC handler. **`param_2` is a
+`ushort *`**, so `param_2 + N` sits at byte offset 2N - which is what resolves every field below.
 
-    ldrh r0, [r4]             r0 = *(u16*)(msg+0)     the BODY LENGTH
-    cmp  r0, #0x24
-    ldrlo ip, [r4, #8]        SHORT (body < 0x24):  length = *(u32*)(msg+8) = payload+4
-    ldrhs r0, [r4, #0x24]     LONG  (body >= 0x24): r0 = *(u32*)(msg+0x24) = payload+0x20
-    ldrhs r1, [pc, #0x214]    LONG: r1 = &0x40030054
-    ldrhs r1, [r1]            LONG: r1 = *(u32*)0x40030054, the frame-ADDRESS unit (0x80000)
-    mulhs ip, r0, r1          LONG: length = r0 * unit, a BYTE count
-    ldrb  r1, [r4, #3]        the mode byte
-    ldr   r0, [r4, #4]        start = *(u32*)(msg+4) = payload+0
-    bl    0x4001dacc          the range validator: (start, 0, length, 0, mode)
+    if (param_1 == 0xee) {
+        if (*param_2 < 0x24)  iVar5 = *(int *)(param_2 + 4);                    // byte +8  = payload+4
+        else                  iVar5 = *(int *)(param_2 + 0x12) * *DAT_0001370c; // byte +0x24 = payload+0x20
+        FUN_0001dacc(*(undefined4 *)(param_2 + 2), 0, iVar5, 0, mode, &local_28, 2);  // byte +4 = payload+0
+    }
+    else if (param_1 == 0xdc) {
+        iVar5  = *(int *)(param_2 + 2);                                        // payload+0 = start
+        iVar12 = *(int *)(param_2 + 4);                                        // payload+4 = length
+        FUN_0001da14(iVar5, 0, iVar12, 0, mode, &local_28);
+    }
 
-Two things follow, and the first is the one that matters.
+So the payload is `{start u32, length u32}`, the body length at byte 0 picks the branch, and
+`DAT_0001370c` resolves to `0x40030054` - the unit register. The long branch is therefore exactly
+`blocks x unit`, the same quantity the short branch takes literally. **0xDC takes `{start, length}` in
+the same units**, so it is a usable read-only check of any range before a write.
 
-1. **The body length selects the branch, and only the short branch is usable here.** A 36-byte payload
-   makes body_len 0x2C, so the device takes the LONG branch and computes `blocks * unit` - with the unit
-   being 0x80000, a byte count in the billions. Our installed table is in block indices (its entries top
-   out near 0x1FFFF), so that range is out of bounds and the erase is refused `0xCE`. The host can use
-   the long form because ITS table is in byte addresses (section 7.1e, Flash Chip
-   0x01000000..0x017FFFFF); ours is not.
-2. The payload itself is `{start u32, length u32}`, start at payload+0 and the length at payload+4. An
-   8-byte payload gives body_len 0x10, under 0x24, so the short branch runs and the length is used as
-   given.
+### 7.4b The units, and why 0xCE happens
 
-So the payload is 8 bytes and `length` is in the descriptor table's units - a BLOCK COUNT, not a byte
-count. For the OS partition that is start 0x181, length 7823 blocks, giving the range [0x181, 0x2010),
-which is the partition and is inside the table whether the device reads the second field as a length or
-as an end.
+`FUN_0001da14(param_1, param_2, param_3, ...)` is the validator:
 
-`erase_payload_long` is kept and marked as the form NOT to use, because a byte-address table is the one
-case where the long branch is right and the host is that case.
+    uVar4 = *DAT_0001df2c;                                   // the unit, = *0x40030054 = 0x80000
+    lVar1 = uVar4 * (entry_end + 1);                         // the entry's scaled end
+    uVar2 = param_1 * uVar4;  iVar3 = uVar2 + param_3;       // the request's scaled end
+    ... accepted iff the request's scaled range fits inside the entry's
 
-This supersedes an earlier revision of this section which read the 36-byte host payload as the form to
-copy and the 8-byte form as merely device-tolerated. The structure was never the problem: the 8-byte
-payload was always right, and the original fault was that its second field was a byte count.
+`param_1` is a BLOCK index (multiplied by the unit) and `param_3` is added to it **unscaled**, so
+`param_3` is in BLOCKS x unit. That is the whole reason a bare block count is wrong and the host's
+long form (`blocks x *0x40030054`) is right.
+
+**The request must fit inside ONE entry, not merely inside the union of the entries.** The table
+installed by a plain 0xF1 - the device derives 0xF1's ranges from 0x19/0x1a, see 7.6c - comes out as
+`(385,385) (386,386) (387,8207)` when 0x19 = 385. The partition is 385..8207, so no single erase fits
+and the device replies `0xCE`. Installing with `0x19 = PART - 2` gives `(383,383) (384,384)
+(385,8207)`, which does fit, and the erase is accepted.
+
+Accepted at 0x13 and applied: the erase payload is the host's 36-byte form with the block count at
++0x20, and the install must override the dynamic span to `(PART - 2, PART_END)`.
 
 ### 7.5a The 0xF1 and 0xF2 payload forms, host vs ours
 
