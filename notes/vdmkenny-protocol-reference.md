@@ -73,6 +73,7 @@ SendPass ×2, each must reply 0x10. 0x0A → 0x0E challenge: challenge @payload+
 - u16 LE header: `{1, 756, 5364, 62704, 752, 0, 0, 0xff01}` — semantics undetermined
 - strings: `RIM BlackBerry Device`, `ec_agent`, `Jul  7 2011`, `14:26:50`
 - region/entry table
+- command/parameter registry at 0x0c8: header {cmd, size} pairs (01→0x13, 02→0xa6, 03→0x02, 04→0x06, 07→0x01, 0x0b→0x01, 0x3b→0x02, 0x41→0x01, 0x43→0x06, 0x49→0x05, 0x51→0x01); 12 parameter records id 0x0c1d–0x0c26; three 0x0c23 records with access masks 0x0fffffff / 0xffffff20 / 0xffffff40 over the 0x4000xxxx window; checksum 0x92be564a @0x0f4. No 0xFFFE0000 entry — the bootrom does not register its own image in the handshake.
 - trailing 12 B = appended 0x13 control frame
 - OS version field 0x07001204 (build 7.0.0.1204); ID 0xf4f014f4; protocol 6; flags 0x80000000
 - The bootrom's agent persona uses the OSBL's ec_agent descriptor template (OSBL copy at VA 0x40000178: {version fields, u32 0x1cc, ptr 0x40000320, ptr 0x4000031c, checksum 0x49acf230, `ec_agent\0`, `Mar 10 2012`, `17:44:15`, `RIM BlackBerry Device`})
