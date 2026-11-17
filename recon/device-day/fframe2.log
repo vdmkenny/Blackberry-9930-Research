@@ -1,0 +1,19 @@
+image: 176,688 B @ 0x40000000
+waiting for FRESH 0x0001 ...
+0x0001 at t+13.9s
+SetMode: 000031000801010052494d2d426f6f744c6f6164
+0x0A: 0000080010010200
+Traceback (most recent call last):
+  File "/Users/vdmkenny/.hermes/cache/scratch/bb9900-day/fframe_upload.py", line 69, in <module>
+    send(brm_f009_setup(0, BASE, len(img)), "F009")
+  File "/Users/vdmkenny/.hermes/cache/scratch/bb9900-day/fframe_upload.py", line 47, in send
+    dev.write(0x02, b, timeout=8000)
+  File "/Users/vdmkenny/Library/Python/3.9/lib/python/site-packages/usb/core.py", line 1003, in write
+    return fn(
+  File "/Users/vdmkenny/Library/Python/3.9/lib/python/site-packages/usb/backend/libusb1.py", line 841, in bulk_write
+    return self.__write(self.lib.libusb_bulk_transfer,
+  File "/Users/vdmkenny/Library/Python/3.9/lib/python/site-packages/usb/backend/libusb1.py", line 942, in __write
+    _check(retval)
+  File "/Users/vdmkenny/Library/Python/3.9/lib/python/site-packages/usb/backend/libusb1.py", line 602, in _check
+    raise USBTimeoutError(_strerror(ret), ret, _libusb_errno[ret])
+usb.core.USBTimeoutError: [Errno 60] Operation timed out

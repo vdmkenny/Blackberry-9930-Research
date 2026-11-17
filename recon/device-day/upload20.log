@@ -1,0 +1,29 @@
+image: 53,668,808 B
+bus clear — waiting for FRESH 0x0001 (plug in) ...
+in-place retry (phase-0 skipped)
+bus clear — waiting for FRESH 0x0001 (plug in) ...
+0x0001 at t+57.9s
+SetMode: 000031000801010052494d2d426f6f744c6f6164
+mode now 0x01
+pwd-info: 0000080010010200
+READY (no password required) — skipping password math
+waiting 0x13 ...
+  rx cmd=0x13 00000c001301000000000000
+startSend raw written
+info: 768B head=0100f402f414f0f4f0020000000001ff0600000000000080
+stall @0x800 (1): USBTimeoutError
+stall @0x800 (2): USBTimeoutError
+stall @0x800 (3): USBTimeoutError
+STREAM: 2,048B (1 frames) in 34.8s
+Traceback (most recent call last):
+  File "/Users/vdmkenny/.hermes/cache/scratch/bb9900-day/capture_and_upload.py", line 142, in <module>
+    dev.write(0x02, frame(0x0B), timeout=4000)
+  File "/Users/vdmkenny/Library/Python/3.9/lib/python/site-packages/usb/core.py", line 1003, in write
+    return fn(
+  File "/Users/vdmkenny/Library/Python/3.9/lib/python/site-packages/usb/backend/libusb1.py", line 841, in bulk_write
+    return self.__write(self.lib.libusb_bulk_transfer,
+  File "/Users/vdmkenny/Library/Python/3.9/lib/python/site-packages/usb/backend/libusb1.py", line 942, in __write
+    _check(retval)
+  File "/Users/vdmkenny/Library/Python/3.9/lib/python/site-packages/usb/backend/libusb1.py", line 602, in _check
+    raise USBTimeoutError(_strerror(ret), ret, _libusb_errno[ret])
+usb.core.USBTimeoutError: [Errno 60] Operation timed out

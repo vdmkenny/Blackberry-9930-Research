@@ -1,0 +1,8 @@
+image: 176,688 B @ 0x40000000
+waiting for FRESH 0x0001 ...
+0x0001 at t+4.8s
+F009: reply noreply
+stall @0x0 (1): USBError
+stall @0x0 (2): USBError
+stall @0x0 (3): USBError
+F004 stream: 0B (0 chunks) in 8.1s
