@@ -72,26 +72,43 @@ DATA_MAGIC = 0x92BE564A
 
 
 # ---------------------------------------------------------------- frame builders
+DESCRIPTOR_HEADER = 0x0001001A
+
+
 def tlv(t: int, payload: bytes) -> bytes:
-    """{type u8}{len u8}{payload} — the loader's data-tier TLV (walker: start byte 8,
-    advance by len, stop on 0xFF or len 0)."""
-    if len(payload) > 0xFF:
-        raise ValueError("TLV payload too long for a single length byte")
-    return bytes([t & 0xFF, len(payload)]) + payload
+    """A TLV as the loader's walker reads it: {type u8}{len u8}{2 ignored bytes}{value}.
+
+    ARM-verified against FUN_0001db2c's walker: the loader reads the VALUE at +4 and ignores
+    bytes +2/+3, and the length byte counts the WHOLE TLV including its 4-byte header. So a
+    4-byte value yields an 8-byte TLV, and a range pair yields 12 bytes.
+    """
+    if len(payload) > 0xFB:
+        raise ValueError("TLV value too long for a single length byte")
+    return bytes([t & 0xFF, len(payload) + 4]) + b"\x00\x00" + payload
 
 
 def descriptor_frame(ranges, tlv_type: int = 0x1C) -> bytes:
-    """Data-tier frame carrying the host (address,size) table the flasher must declare.
+    """Data-tier frame carrying the host (address,limit) table the flasher must declare.
 
     `ranges` = iterable of (address, size). The loader parses these into a 50-entry table
-    (FUN_0001db2c) and every later range check validates against it — so this is the frame
-    that decides which addresses the erase/verify/program steps may touch.
+    (FUN_0001db2c, the SOLE writer of the region table) and every later range check validates
+    against it - so this frame decides which addresses erase/verify/program may touch.
 
-    Layout: {u32 magic}{u32 header}{TLV...}{TLV 0x09 = crc32 over all preceding}.
+    Two things the loader requires, both ARM-verified, and both previously wrong here:
+
+    1. **The header word must be DESCRIPTOR_HEADER (0x0001001A).** FUN_000117fc rejects any
+       frame whose `frame[4] >> 16 > 1`. Carrying the range count there (our old
+       `len(ranges) << 16` = 0x00020000) gets the frame dropped BEFORE any TLV is read, which
+       leaves the region table empty and makes every range command answer 0xCE with 0x03.
+    2. **The validator has NO base term.** Its bound is `(field2 + 1) * unit`, so field2 must be
+       an address-like LIMIT - `address + size` - and not a byte size.
+
+    Layout: {u32 magic}{u32 header}{12-byte range TLV...}{8-byte CRC TLV}. Verified byte-for-byte
+    against a live 2-range case.
     """
     ranges = list(ranges)
-    body = b"".join(tlv(tlv_type, struct.pack("<II", a, s)) for a, s in ranges)
-    head = struct.pack("<II", DATA_MAGIC, len(ranges) << 16)
+    body = b"".join(tlv(tlv_type, struct.pack("<II", a, a + s)) for a, s in ranges)
+    head = struct.pack("<II", DATA_MAGIC, DESCRIPTOR_HEADER)
     pre = head + body
     return pre + tlv(TLV_CRC, struct.pack("<I", crc32_reflected(pre)))
 

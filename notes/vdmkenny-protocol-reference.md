@@ -1603,3 +1603,37 @@ not fully reversed; it does not affect the protocol, ordering or tag verdicts.
 
 Reusable artifact: `research/armdis.py` (annotated ARM/Thumb disassembler + desync-immune BL-site
 scanner).
+
+### 2.38 Address mapping: no translation exists (independent confirmation)
+
+Full evidence: `research/flash-address-mapping.md` (372 lines, ARM + host decompile).
+
+- **`FUN_00025da4` is `memcmp` - INDEPENDENTLY CONFIRMED.** A second analysis reached the same
+  conclusion by a different route (it switches to Thumb via `add ip,pc,#1; bx ip`). The "flush"
+  FUN_0001323c reads flash block `*(0x40030078)` into 0x41100000 via FUN_000126bc ("BlockReadEx")
+  and memcmps it against staging 0x40071e00. It is a READ-BACK VERIFY. 2.37 stands.
+- **There is NO RAM->flash translation in the loader.** The program chain
+  FUN_000130f8 -> FUN_00012a64 -> FUN_00012574 -> FUN_00014a18 -> ... programs staging
+  0x40071e00+cursor to flash at `*(0x40030078)` = the host's 0xFD address (frame offset 8). So
+  **the declared address IS the flash address**. RIM's own host agrees: its flash commands pass
+  `RIM_CFP::MemoryRegion.base` straight to FlashProgram (FUN_100313c0) and ERASE_SECTOR
+  (FUN_1002ea60). The open question in 2.24 is CLOSED.
+- **0x41100000 is a RAM scratch buffer, not an MMIO window.** It is the DESTINATION of flash
+  reads, inside the bootrom's writable mask 0x40000000-0x4FFFFFFF; 0x41100000..0x45100000 is the
+  read buffer whose pointers FUN_0001daf8 range-checks.
+- **F009/F004/F005 = BBCFPCOM's "UploadRamImage"** and carry RAM addresses (base 0x40000000,
+  guard "non-DWORD aligned base address"). Those are the RAM-upload path. The FLASH commands are
+  the RTAS tags 0xEE/0xFD/0xDC.
+- **NEW LEAD on our 0xCE/0x03:** the loader also has a fixed, device-resident **4-entry region
+  table at 0x40101e00, built by the flash probe FUN_00013dc0**. That is a DIFFERENT structure from
+  the 0x4010ad8c table in 2.37's descriptor work. If the probe has not run, those regions are
+  empty and every range is rejected. Under investigation (research/descriptor-followup.md).
+- **The partition names -> addresses are NOT statically recoverable.** The loader has zero name
+  hits, the corpus copy of PROTOCOL.md is names-only, and RIM's host reads the MCT FROM THE
+  DEVICE. So the MCT needs a non-destructive device read. The OS image's own 16 coalesced spans
+  (0x467071f1..0xFFFE6100) are concrete and are what the host programs.
+
+**UNRESOLVED TENSION, recorded rather than papered over:** the store research (2.31) found the
+image's record destinations are RAM load addresses; this report says the same spans are what the
+host programs to flash. Both may be right if a record carries BOTH a load address and a flash
+address in different fields. Not settled.
