@@ -867,3 +867,29 @@ responses (`0000310008020100...` = case 7, and type 09 = case 7's
 state 1 correctly — we simply never sent the cmd-0x0A mode-2 frame.
 
 Library: `bb9900/sessions.py` `LoaderSession.open_rtas_port(persona, mode=2)`.
+
+### 2.17 THE FRAME CLASS (why the gate worked and the hello was ignored)
+
+The port poll FUN_00018ecc reads the received packet's byte 0 as a CLASS:
+
+    if (*(u16 *)(buf + 2) == received_len) {          // length field must match
+        if (buf[0] == 0) FUN_00018c00();               // CONTROL class -> engine
+        else if (buf[0] == 2 && port_state == 5) return 1;   // MESSAGE class -> server
+    }
+
+- Class 0 (control): routed to the descriptor engine, which switches on byte 4.
+  The gate frames (`{00 00}{len}{cmd}{mode}{00 00}{data}`) are this class — which
+  is exactly why cmd 7 / cmd 0x0A worked live (both replies matched the ARM).
+- Class 2 (message): routed to the RTAS server loop, which reads cmd at
+  object+2 where object = buf+2 = `{total u16}{cmd}{seq}{payload}{crc}` — the same
+  layout the reply builder FUN_00018fcc writes. Hence **an RTAS command must be
+  sent as `{02 00}{total u16}{cmd}{seq}{payload}{crc32}`** with `total` = the
+  whole packet length (the poll compares buf[2..3] against the received length).
+
+Our hello carried byte 0 = 0x00, so every hello we ever sent was delivered to the
+descriptor engine (which has no case for it) and silently discarded — the
+long-standing "silence at the loader" is fully explained by this one byte.
+
+Library: `bb9900/rtas.py` `message_frame(cmd, seq, payload)` (wire form) and
+`cmd_frame` (inner/object form); `RTASSession.send(..., wire=True)` sends the wire
+form by default. Hello on the wire = `02 00 0a 00 b0 01 00 00 00 00`.

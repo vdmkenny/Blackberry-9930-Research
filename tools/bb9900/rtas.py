@@ -41,13 +41,42 @@ CMD_FLASH_ID = 0xB1
 CMD_END = 0xEF
 CMD_ERROR = 0xD4
 
+# Frame class = byte 0 of the packet. The loader's port poll (FUN_00018ecc) reads:
+#   if (*(u16*)(buf+2) == received_len) {
+#       if (buf[0] == 0) FUN_00018c00();            // control/descriptor -> engine
+#       else if (buf[0] == 2 && port_state == 5) return 1;   // MESSAGE -> server
+#   }
+# So control-tier frames (the gate: cmd 7 / cmd 0x0A) start with 0x00, and RTAS
+# command frames must start with 0x02. The server then reads cmd at object+2,
+# where object = frame+2 = {total u16}{cmd}{seq}{payload}{crc} — i.e. the same
+# layout as the reply builder FUN_00018fcc produces.
+MSG_CLASS_CONTROL = 0x00
+MSG_CLASS_MESSAGE = 0x02
+
 
 # ---------- command frames (compact) ----------
 
 def cmd_frame(cmd: int, seq: int, payload: bytes = b"") -> bytes:
-    """{total u16}{cmd u8}{seq u8}{payload}{crc32-over-payload}."""
+    """{total u16}{cmd u8}{seq u8}{payload}{crc32-over-payload}.
+
+    NOTE: this is the *inner* (object) layout. On the wire an RTAS command must be
+    prefixed with the message class — use message_frame() for live sends.
+    """
     total = len(payload) + 8
     return struct.pack("<HBB", total, cmd, seq) + payload + struct.pack("<I", crc32_reflected(payload))
+
+
+def message_frame(cmd: int, seq: int, payload: bytes = b"", cls: int = MSG_CLASS_MESSAGE,
+                  sub: int = 0x00) -> bytes:
+    """Wire frame for an RTAS command: {class u8}{sub u8}{total u16}{cmd}{seq}{payload}{crc32}.
+
+    total = the whole packet length (the port poll compares buf[2..3] against the
+    received length). class 0x02 routes the packet to the server, class 0x00 to
+    the descriptor engine.
+    """
+    total = 10 + len(payload)
+    return (bytes([cls, sub]) + struct.pack("<HBB", total, cmd, seq) + payload
+            + struct.pack("<I", crc32_reflected(payload)))
 
 
 def parse_cmd_frame(frame: bytes):
@@ -129,10 +158,11 @@ class RTASSession(Session):
         return self.t.read(ep, timeout=tmo)
 
     def send(self, cmd: int, payload: bytes = b"", tmo=4000,
-             ep_out: int = EP_OUT, ep_in: int = EP_IN):
+             ep_out: int = EP_OUT, ep_in: int = EP_IN, wire: bool = True):
         self.seq += 1
         self._drain(500, ep=ep_in)
-        self.t.write(ep_out, cmd_frame(cmd, self.seq, payload))
+        frame = message_frame(cmd, self.seq, payload) if wire else cmd_frame(cmd, self.seq, payload)
+        self.t.write(ep_out, frame)
         self.exchanges += 1
         r = self.t.read(ep_in, timeout=tmo)
         return parse_cmd_frame(r) if r else None
