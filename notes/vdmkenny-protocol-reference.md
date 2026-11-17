@@ -526,6 +526,90 @@ Wire trace (EP02 out / EP82 in):
 
 ---
 
+### 4.8 The loader function map
+
+The loader blob is 176,688 B, loads at 0x40000000, and carries 777 functions with no symbols and no
+string literals, so the map is built from structure. Two things make it tractable:
+
+1. The decompiler renders a loader RAM global as `DAT_<offset>`, where the offset is from the load
+   base, so `DAT_000132a4` is RAM `0x400132a4`.
+2. Those globals are mostly POINTERS, and their values are in the blob's initialised data at the same
+   offset. Reading the u32 at that file offset resolves them:
+
+| global | value | is |
+|---|---|---|
+| DAT_000132c0 | 0x41100000 | the flash window |
+| DAT_000132b4 | 0x40071e00 | the staging buffer |
+| DAT_000132a4 | 0x40030078 | the program record |
+| DAT_000136fc | 0x40030078 | the program target (same record) |
+| DAT_00012f4c | 0x40030058 | the address shift |
+| DAT_000129c4 | 0x40030050 | the chunk limit |
+| DAT_00012008 | 0x40030070 | the MCT block index |
+| DAT_000132bc | 0x40030034 | - |
+| DAT_000110a8 | 0x40030024 | - |
+| DAT_000110a4 | 0xb800010c | a hardware register, not RAM |
+
+Resolving these classifies every function by the globals it dereferences.
+
+**Functions that reach the flash window (10).** The write path:
+
+| function | lines | callers | globals |
+|---|---|---|---|
+| FUN_000132c4 | 208 | 1 | chunk limit, program record, staging, unit |
+| FUN_0001323c | 29 | 1 | program record, staging - the flush |
+| FUN_000131a8 | 38 | 1 | program record, staging |
+| FUN_000130f8 | 44 | 2 | max address, program record, shift, staging, unit |
+| FUN_000110d0 | 89 | 2 | unit |
+| FUN_000112ec | 79 | 2 | - |
+| FUN_00011874 | 64 | 15 | unit |
+| FUN_00011c60 | 61 | 1 | unit |
+| FUN_00011428 | 56 | 1 | - |
+| FUN_0001daf8 | 24 | 7 | - |
+
+FUN_0001323c is the flush, and it is three lines of substance:
+
+    puVar2 = *(u32*)0x400132a4 = 0x40030078        the program record
+    FUN_000126bc(*(u32*)0x40030078, 0x41100000)    gate on the recorded address
+    FUN_00025da4(0x40071e00, 0x41100000, rec[2])   copy staging -> flash window, length rec[2]
+
+which is the reference's claim confirmed at the instruction level: the destination is the fixed
+window base 0x41100000 and the length comes from the third dword of the record at 0x40030078.
+
+**Functions that touch the geometry registers.** The two largest functions in the whole blob are here,
+and both read chunk limit, max address, shift and unit:
+
+| function | lines | callers | role |
+|---|---|---|---|
+| FUN_00022ff0 | 613 | 1 | the largest function; full geometry handling |
+| FUN_00021930 | 562 | 4 | geometry handling |
+| FUN_00013dc0 | 217 | 1 | the MCT parser (MCT block, resident table, shift, unit) |
+| FUN_0001db2c | 185 | 2 | the descriptor/range-table parser (table base, table count) |
+| FUN_000228f8 | 184 | 3 | geometry |
+| FUN_00002af8 | 181 | 1 | chunk limit only |
+| FUN_00024994 | 322 | 4 | max address, unit |
+| FUN_00014418 | 145 | 4 | unit |
+| FUN_00012a64 | 49 | 4 | the program guard |
+| FUN_00013b74 | 48 | 2 | the MCT block to LBA shift |
+| FUN_0001da14 | 36 | 3 | the range validator |
+| FUN_00011b74 | 16 | 1 | ERASE_ALL_MCT (takes no arguments) |
+| FUN_00012f18 | 13 | 11 | the MCT block accessor, the most-called geometry reader |
+| FUN_00013c9c | 13 | 2 | the shift accessor |
+| FUN_00012ea4 | 10 | 2 | the unit accessor |
+
+**Functions that touch the descriptor buffer 0x400304C0:**
+
+| function | lines | callers | role |
+|---|---|---|---|
+| FUN_000007f4 | 58 | 4 | the install gate |
+| FUN_00000060 | 30 | 8 | descriptor access |
+| FUN_00000354 | 24 | 7 | the lazy descriptor read |
+| FUN_00000fe8 | 45 | 1 | descriptor access |
+| FUN_000005bc | 38 | 3 | descriptor access |
+| FUN_000007fc | 34 | 1 | descriptor access |
+
+The busiest hubs, for orientation: FUN_000261f4 (58 callers), FUN_0001d9b4 (45), FUN_00025f20 (41),
+FUN_0002610c (38). FUN_00010bcc, the server main loop, has 8 callers and 304 lines.
+
 ## 5. RTAS protocol
 
 One logical CFP command set, two wire encodings (stage-2 over the loader's bulk endpoints; F-frame over

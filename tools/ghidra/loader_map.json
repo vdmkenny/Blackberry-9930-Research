@@ -1,0 +1,8026 @@
+[
+ {
+  "addr": "00000000",
+  "name": "Reset",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00000004",
+  "name": "UndefinedInstruction",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00000008",
+  "name": "SupervisorCall",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "0000000c",
+  "name": "PrefetchAbort",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00000010",
+  "name": "DataAbort",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00000014",
+  "name": "NotUsed",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00000018",
+  "name": "IRQ",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "0000001c",
+  "name": "FIQ",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00000060",
+  "name": "FUN_00000060",
+  "lines": 30,
+  "globals": [
+   "descriptor buffer"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 8
+ },
+ {
+  "addr": "000000c4",
+  "name": "FUN_000000c4",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000000f8",
+  "name": "thunk_FUN_00010bb8",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "000000fc",
+  "name": "thunk_FUN_00010bb8",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "0000010c",
+  "name": "FUN_0000010c",
+  "lines": 48,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 18
+ },
+ {
+  "addr": "000001cc",
+  "name": "FUN_000001cc",
+  "lines": 15,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 5
+ },
+ {
+  "addr": "000001e8",
+  "name": "FUN_000001e8",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0000020c",
+  "name": "FUN_0000020c",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00000230",
+  "name": "FUN_00000230",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "000002d0",
+  "name": "FUN_000002d0",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00000318",
+  "name": "FUN_00000318",
+  "lines": 85,
+  "globals": [
+   "MCT block index"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 3
+ },
+ {
+  "addr": "00000354",
+  "name": "FUN_00000354",
+  "lines": 24,
+  "globals": [
+   "descriptor buffer"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 7
+ },
+ {
+  "addr": "000003a8",
+  "name": "FUN_000003a8",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00000408",
+  "name": "FUN_00000408",
+  "lines": 34,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "000004e8",
+  "name": "FUN_000004e8",
+  "lines": 43,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 18
+ },
+ {
+  "addr": "00000528",
+  "name": "FUN_00000528",
+  "lines": 45,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "00000588",
+  "name": "FUN_00000588",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000005bc",
+  "name": "FUN_000005bc",
+  "lines": 38,
+  "globals": [
+   "descriptor buffer"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 3
+ },
+ {
+  "addr": "000006a0",
+  "name": "FUN_000006a0",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000007f4",
+  "name": "FUN_000007f4",
+  "lines": 58,
+  "globals": [
+   "descriptor buffer"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 4
+ },
+ {
+  "addr": "000007fc",
+  "name": "FUN_000007fc",
+  "lines": 34,
+  "globals": [
+   "descriptor buffer"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00000804",
+  "name": "FUN_00000804",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "00000870",
+  "name": "FUN_00000870",
+  "lines": 235,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00000c7c",
+  "name": "FUN_00000c7c",
+  "lines": 101,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00000e7c",
+  "name": "FUN_00000e7c",
+  "lines": 79,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00000fe8",
+  "name": "FUN_00000fe8",
+  "lines": 45,
+  "globals": [
+   "descriptor buffer"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000010ac",
+  "name": "FUN_000010ac",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000010f0",
+  "name": "FUN_000010f0",
+  "lines": 26,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00001128",
+  "name": "FUN_00001128",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 12
+ },
+ {
+  "addr": "00001130",
+  "name": "FUN_00001130",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00001148",
+  "name": "FUN_00001148",
+  "lines": 60,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 13
+ },
+ {
+  "addr": "0000125c",
+  "name": "FUN_0000125c",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 12
+ },
+ {
+  "addr": "00001264",
+  "name": "FUN_00001264",
+  "lines": 63,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00001358",
+  "name": "FUN_00001358",
+  "lines": 92,
+  "globals": [],
+  "targets": [],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "00001618",
+  "name": "FUN_00001618",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 5,
+  "callers": 2
+ },
+ {
+  "addr": "00001650",
+  "name": "FUN_00001650",
+  "lines": 37,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00001714",
+  "name": "FUN_00001714",
+  "lines": 34,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "000017f8",
+  "name": "FUN_000017f8",
+  "lines": 24,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0000185c",
+  "name": "FUN_0000185c",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "000018b4",
+  "name": "FUN_000018b4",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "000018dc",
+  "name": "FUN_000018dc",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00001920",
+  "name": "FUN_00001920",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000019bc",
+  "name": "FUN_000019bc",
+  "lines": 35,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000019c4",
+  "name": "FUN_000019c4",
+  "lines": 28,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00001a84",
+  "name": "FUN_00001a84",
+  "lines": 35,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00001bf8",
+  "name": "FUN_00001bf8",
+  "lines": 77,
+  "globals": [
+   "max address",
+   "shift"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 2
+ },
+ {
+  "addr": "00001c18",
+  "name": "FUN_00001c18",
+  "lines": 36,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00001c90",
+  "name": "FUN_00001c90",
+  "lines": 22,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00001ce0",
+  "name": "FUN_00001ce0",
+  "lines": 36,
+  "globals": [
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "00001db0",
+  "name": "FUN_00001db0",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00001df0",
+  "name": "FUN_00001df0",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00001ef4",
+  "name": "FUN_00001ef4",
+  "lines": 131,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "000021e8",
+  "name": "FUN_000021e8",
+  "lines": 328,
+  "globals": [
+   "chunk limit",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 12,
+  "callers": 1
+ },
+ {
+  "addr": "0000287c",
+  "name": "FUN_0000287c",
+  "lines": 68,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000029b8",
+  "name": "FUN_000029b8",
+  "lines": 17,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000029e4",
+  "name": "FUN_000029e4",
+  "lines": 44,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 1
+ },
+ {
+  "addr": "00002af8",
+  "name": "FUN_00002af8",
+  "lines": 181,
+  "globals": [
+   "chunk limit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 9,
+  "callers": 1
+ },
+ {
+  "addr": "00002eb4",
+  "name": "FUN_00002eb4",
+  "lines": 20,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00002ed8",
+  "name": "FUN_00002ed8",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00002ee4",
+  "name": "FUN_00002ee4",
+  "lines": 26,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00002f68",
+  "name": "FUN_00002f68",
+  "lines": 33,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "000030d8",
+  "name": "FUN_000030d8",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000030fc",
+  "name": "FUN_000030fc",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00003140",
+  "name": "FUN_00003140",
+  "lines": 24,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00003190",
+  "name": "FUN_00003190",
+  "lines": 28,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000031f0",
+  "name": "FUN_000031f0",
+  "lines": 39,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00003264",
+  "name": "FUN_00003264",
+  "lines": 129,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0000344c",
+  "name": "FUN_0000344c",
+  "lines": 59,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00003798",
+  "name": "FUN_00003798",
+  "lines": 89,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000037ac",
+  "name": "FUN_000037ac",
+  "lines": 44,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000039d0",
+  "name": "FUN_000039d0",
+  "lines": 73,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000039e0",
+  "name": "FUN_000039e0",
+  "lines": 46,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "000039f0",
+  "name": "FUN_000039f0",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00003b7c",
+  "name": "FUN_00003b7c",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00003c14",
+  "name": "FUN_00003c14",
+  "lines": 34,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00003cb4",
+  "name": "FUN_00003cb4",
+  "lines": 35,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00003d40",
+  "name": "FUN_00003d40",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 2
+ },
+ {
+  "addr": "00003dc8",
+  "name": "FUN_00003dc8",
+  "lines": 73,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "00003fc4",
+  "name": "FUN_00003fc4",
+  "lines": 35,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 1
+ },
+ {
+  "addr": "00004060",
+  "name": "FUN_00004060",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "000040cc",
+  "name": "FUN_000040cc",
+  "lines": 49,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 3
+ },
+ {
+  "addr": "0000410c",
+  "name": "FUN_0000410c",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00004124",
+  "name": "FUN_00004124",
+  "lines": 39,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "0000428c",
+  "name": "FUN_0000428c",
+  "lines": 17,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00004320",
+  "name": "FUN_00004320",
+  "lines": 54,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00004420",
+  "name": "FUN_00004420",
+  "lines": 38,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 17
+ },
+ {
+  "addr": "0000445c",
+  "name": "FUN_0000445c",
+  "lines": 51,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 6
+ },
+ {
+  "addr": "00004540",
+  "name": "FUN_00004540",
+  "lines": 36,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 5
+ },
+ {
+  "addr": "000045a0",
+  "name": "FUN_000045a0",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 8
+ },
+ {
+  "addr": "000045cc",
+  "name": "FUN_000045cc",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000045f0",
+  "name": "FUN_000045f0",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00004638",
+  "name": "FUN_00004638",
+  "lines": 28,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "000046b4",
+  "name": "FUN_000046b4",
+  "lines": 37,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00004740",
+  "name": "FUN_00004740",
+  "lines": 37,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "000047cc",
+  "name": "FUN_000047cc",
+  "lines": 25,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00004820",
+  "name": "FUN_00004820",
+  "lines": 27,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00004884",
+  "name": "FUN_00004884",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "000048e8",
+  "name": "FUN_000048e8",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00004954",
+  "name": "FUN_00004954",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "000049ac",
+  "name": "FUN_000049ac",
+  "lines": 26,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000049f4",
+  "name": "FUN_000049f4",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00004ab4",
+  "name": "FUN_00004ab4",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00004b6c",
+  "name": "FUN_00004b6c",
+  "lines": 30,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00004c10",
+  "name": "FUN_00004c10",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00004c98",
+  "name": "FUN_00004c98",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00004d00",
+  "name": "FUN_00004d00",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00004d44",
+  "name": "FUN_00004d44",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00004d98",
+  "name": "FUN_00004d98",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00004de8",
+  "name": "FUN_00004de8",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00004e38",
+  "name": "FUN_00004e38",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00004edc",
+  "name": "FUN_00004edc",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00004f24",
+  "name": "FUN_00004f24",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00004f80",
+  "name": "FUN_00004f80",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00004fdc",
+  "name": "FUN_00004fdc",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00005034",
+  "name": "FUN_00005034",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00005090",
+  "name": "FUN_00005090",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "000050e4",
+  "name": "FUN_000050e4",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00005134",
+  "name": "FUN_00005134",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00005188",
+  "name": "FUN_00005188",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "000051dc",
+  "name": "FUN_000051dc",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00005238",
+  "name": "FUN_00005238",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00005324",
+  "name": "FUN_00005324",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "0000537c",
+  "name": "FUN_0000537c",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00005438",
+  "name": "FUN_00005438",
+  "lines": 33,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00005490",
+  "name": "FUN_00005490",
+  "lines": 72,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000055bc",
+  "name": "FUN_000055bc",
+  "lines": 72,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000056e8",
+  "name": "FUN_000056e8",
+  "lines": 43,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00005798",
+  "name": "FUN_00005798",
+  "lines": 95,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000597c",
+  "name": "FUN_0000597c",
+  "lines": 111,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00005cdc",
+  "name": "FUN_00005cdc",
+  "lines": 33,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00005d50",
+  "name": "FUN_00005d50",
+  "lines": 94,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00005f94",
+  "name": "FUN_00005f94",
+  "lines": 75,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0000609c",
+  "name": "FUN_0000609c",
+  "lines": 31,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00006178",
+  "name": "FUN_00006178",
+  "lines": 38,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00006240",
+  "name": "FUN_00006240",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00006248",
+  "name": "FUN_00006248",
+  "lines": 65,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00006338",
+  "name": "FUN_00006338",
+  "lines": 84,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000064bc",
+  "name": "FUN_000064bc",
+  "lines": 83,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000066a0",
+  "name": "FUN_000066a0",
+  "lines": 35,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0000674c",
+  "name": "FUN_0000674c",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "0000677c",
+  "name": "FUN_0000677c",
+  "lines": 50,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0000684c",
+  "name": "FUN_0000684c",
+  "lines": 53,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00006940",
+  "name": "FUN_00006940",
+  "lines": 26,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000069ac",
+  "name": "FUN_000069ac",
+  "lines": 41,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00006a88",
+  "name": "FUN_00006a88",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00006af4",
+  "name": "FUN_00006af4",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "00006b64",
+  "name": "thunk_FUN_0002538c",
+  "lines": 16,
+  "globals": [
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 0
+ },
+ {
+  "addr": "00006b68",
+  "name": "FUN_00006b68",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00006bec",
+  "name": "FUN_00006bec",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00006c34",
+  "name": "FUN_00006c34",
+  "lines": 22,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00006c74",
+  "name": "thunk_FUN_00006c34",
+  "lines": 22,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00006c78",
+  "name": "FUN_00006c78",
+  "lines": 22,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 5
+ },
+ {
+  "addr": "00006d0c",
+  "name": "thunk_FUN_00006c78",
+  "lines": 22,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00006d10",
+  "name": "FUN_00006d10",
+  "lines": 51,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00006db0",
+  "name": "FUN_00006db0",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 22
+ },
+ {
+  "addr": "00006df4",
+  "name": "FUN_00006df4",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 8
+ },
+ {
+  "addr": "00006e40",
+  "name": "FUN_00006e40",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 6
+ },
+ {
+  "addr": "00006e68",
+  "name": "FUN_00006e68",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00006ecc",
+  "name": "FUN_00006ecc",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00006edc",
+  "name": "FUN_00006edc",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00006ee8",
+  "name": "FUN_00006ee8",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 14
+ },
+ {
+  "addr": "00006eec",
+  "name": "FUN_00006eec",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 15
+ },
+ {
+  "addr": "00006ef0",
+  "name": "FUN_00006ef0",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 8
+ },
+ {
+  "addr": "00006ef4",
+  "name": "FUN_00006ef4",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00006ef8",
+  "name": "FUN_00006ef8",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00006efc",
+  "name": "FUN_00006efc",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00006f04",
+  "name": "FUN_00006f04",
+  "lines": 45,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00006fc8",
+  "name": "FUN_00006fc8",
+  "lines": 44,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0000705c",
+  "name": "FUN_0000705c",
+  "lines": 100,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 2
+ },
+ {
+  "addr": "00007364",
+  "name": "FUN_00007364",
+  "lines": 27,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00007408",
+  "name": "FUN_00007408",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0000746c",
+  "name": "FUN_0000746c",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000074d0",
+  "name": "FUN_000074d0",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00007530",
+  "name": "FUN_00007530",
+  "lines": 45,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "000075cc",
+  "name": "FUN_000075cc",
+  "lines": 32,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000763c",
+  "name": "FUN_0000763c",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00007668",
+  "name": "FUN_00007668",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000076a0",
+  "name": "FUN_000076a0",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000076cc",
+  "name": "FUN_000076cc",
+  "lines": 46,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00007724",
+  "name": "FUN_00007724",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000077b4",
+  "name": "FUN_000077b4",
+  "lines": 47,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00007890",
+  "name": "FUN_00007890",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000078fc",
+  "name": "FUN_000078fc",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00007964",
+  "name": "FUN_00007964",
+  "lines": 37,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00007a0c",
+  "name": "FUN_00007a0c",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00007a40",
+  "name": "FUN_00007a40",
+  "lines": 37,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00007ae0",
+  "name": "FUN_00007ae0",
+  "lines": 39,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00007bc8",
+  "name": "FUN_00007bc8",
+  "lines": 27,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "00007c44",
+  "name": "FUN_00007c44",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 8
+ },
+ {
+  "addr": "00007c78",
+  "name": "FUN_00007c78",
+  "lines": 45,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 18
+ },
+ {
+  "addr": "00007db4",
+  "name": "FUN_00007db4",
+  "lines": 55,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 6
+ },
+ {
+  "addr": "00007ecc",
+  "name": "FUN_00007ecc",
+  "lines": 69,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 5
+ },
+ {
+  "addr": "00008064",
+  "name": "FUN_00008064",
+  "lines": 26,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "000080e8",
+  "name": "FUN_000080e8",
+  "lines": 43,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "000081ac",
+  "name": "FUN_000081ac",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 14
+ },
+ {
+  "addr": "000081b8",
+  "name": "FUN_000081b8",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 20
+ },
+ {
+  "addr": "00008200",
+  "name": "FUN_00008200",
+  "lines": 47,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 18
+ },
+ {
+  "addr": "00008278",
+  "name": "FUN_00008278",
+  "lines": 43,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00008320",
+  "name": "FUN_00008320",
+  "lines": 92,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000084ac",
+  "name": "FUN_000084ac",
+  "lines": 47,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000085a4",
+  "name": "FUN_000085a4",
+  "lines": 280,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 0
+ },
+ {
+  "addr": "00008ab4",
+  "name": "FUN_00008ab4",
+  "lines": 42,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00008ba8",
+  "name": "FUN_00008ba8",
+  "lines": 58,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00008df8",
+  "name": "FUN_00008df8",
+  "lines": 30,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00008e64",
+  "name": "FUN_00008e64",
+  "lines": 39,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 3
+ },
+ {
+  "addr": "00008f3c",
+  "name": "FUN_00008f3c",
+  "lines": 24,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 7
+ },
+ {
+  "addr": "00008fb0",
+  "name": "FUN_00008fb0",
+  "lines": 78,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "0000919c",
+  "name": "FUN_0000919c",
+  "lines": 47,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000092a4",
+  "name": "FUN_000092a4",
+  "lines": 105,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "000094f0",
+  "name": "FUN_000094f0",
+  "lines": 38,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000095d4",
+  "name": "FUN_000095d4",
+  "lines": 234,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 5
+ },
+ {
+  "addr": "00009b3c",
+  "name": "FUN_00009b3c",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00009b90",
+  "name": "FUN_00009b90",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 6
+ },
+ {
+  "addr": "00009bc4",
+  "name": "FUN_00009bc4",
+  "lines": 25,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00009c60",
+  "name": "FUN_00009c60",
+  "lines": 27,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00009cbc",
+  "name": "FUN_00009cbc",
+  "lines": 53,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00009d38",
+  "name": "FUN_00009d38",
+  "lines": 47,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00009dd8",
+  "name": "FUN_00009dd8",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00009de8",
+  "name": "FUN_00009de8",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00009e30",
+  "name": "FUN_00009e30",
+  "lines": 15,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 10
+ },
+ {
+  "addr": "00009e68",
+  "name": "FUN_00009e68",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 5
+ },
+ {
+  "addr": "00009e98",
+  "name": "FUN_00009e98",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 8
+ },
+ {
+  "addr": "00009f2c",
+  "name": "FUN_00009f2c",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00009f8c",
+  "name": "FUN_00009f8c",
+  "lines": 142,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0000a3c4",
+  "name": "FUN_0000a3c4",
+  "lines": 93,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "0000a5c8",
+  "name": "FUN_0000a5c8",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0000a61c",
+  "name": "FUN_0000a61c",
+  "lines": 36,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 6
+ },
+ {
+  "addr": "0000a6a8",
+  "name": "FUN_0000a6a8",
+  "lines": 74,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "0000a7ec",
+  "name": "FUN_0000a7ec",
+  "lines": 219,
+  "globals": [],
+  "targets": [],
+  "ntok": 6,
+  "callers": 1
+ },
+ {
+  "addr": "0000acbc",
+  "name": "FUN_0000acbc",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0000acec",
+  "name": "FUN_0000acec",
+  "lines": 30,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0000ad30",
+  "name": "FUN_0000ad30",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0000ad68",
+  "name": "FUN_0000ad68",
+  "lines": 27,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0000ada8",
+  "name": "FUN_0000ada8",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0000add4",
+  "name": "FUN_0000add4",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0000ae00",
+  "name": "FUN_0000ae00",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0000ae28",
+  "name": "FUN_0000ae28",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0000ae54",
+  "name": "FUN_0000ae54",
+  "lines": 45,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0000aeb0",
+  "name": "FUN_0000aeb0",
+  "lines": 33,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0000af9c",
+  "name": "FUN_0000af9c",
+  "lines": 38,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000b010",
+  "name": "FUN_0000b010",
+  "lines": 56,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "0000b0d8",
+  "name": "FUN_0000b0d8",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "0000b12c",
+  "name": "FUN_0000b12c",
+  "lines": 49,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0000b1f4",
+  "name": "FUN_0000b1f4",
+  "lines": 48,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0000b350",
+  "name": "FUN_0000b350",
+  "lines": 30,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000b3d8",
+  "name": "FUN_0000b3d8",
+  "lines": 15,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0000b40c",
+  "name": "FUN_0000b40c",
+  "lines": 37,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000b4a0",
+  "name": "FUN_0000b4a0",
+  "lines": 45,
+  "globals": [
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0000b594",
+  "name": "FUN_0000b594",
+  "lines": 52,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0000b680",
+  "name": "FUN_0000b680",
+  "lines": 35,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "0000b70c",
+  "name": "FUN_0000b70c",
+  "lines": 43,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0000b7b8",
+  "name": "FUN_0000b7b8",
+  "lines": 94,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "0000ba00",
+  "name": "FUN_0000ba00",
+  "lines": 89,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0000bbe4",
+  "name": "FUN_0000bbe4",
+  "lines": 59,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000bce0",
+  "name": "FUN_0000bce0",
+  "lines": 34,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000bd44",
+  "name": "FUN_0000bd44",
+  "lines": 50,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000be6c",
+  "name": "FUN_0000be6c",
+  "lines": 103,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0000c130",
+  "name": "FUN_0000c130",
+  "lines": 51,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000c220",
+  "name": "FUN_0000c220",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 3
+ },
+ {
+  "addr": "0000c270",
+  "name": "FUN_0000c270",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 8,
+  "callers": 2
+ },
+ {
+  "addr": "0000c2f8",
+  "name": "FUN_0000c2f8",
+  "lines": 43,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 13,
+  "callers": 2
+ },
+ {
+  "addr": "0000c410",
+  "name": "FUN_0000c410",
+  "lines": 378,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 12,
+  "callers": 3
+ },
+ {
+  "addr": "0000cdbc",
+  "name": "FUN_0000cdbc",
+  "lines": 60,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "0000ce9c",
+  "name": "FUN_0000ce9c",
+  "lines": 267,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 21,
+  "callers": 2
+ },
+ {
+  "addr": "0000d61c",
+  "name": "FUN_0000d61c",
+  "lines": 86,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 2
+ },
+ {
+  "addr": "0000d800",
+  "name": "FUN_0000d800",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000d810",
+  "name": "FUN_0000d810",
+  "lines": 70,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 2
+ },
+ {
+  "addr": "0000d990",
+  "name": "FUN_0000d990",
+  "lines": 496,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 20,
+  "callers": 1
+ },
+ {
+  "addr": "0000e610",
+  "name": "FUN_0000e610",
+  "lines": 36,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 0
+ },
+ {
+  "addr": "0000e680",
+  "name": "FUN_0000e680",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0000eb34",
+  "name": "FUN_0000eb34",
+  "lines": 179,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 12,
+  "callers": 3
+ },
+ {
+  "addr": "0000eba0",
+  "name": "FUN_0000eba0",
+  "lines": 179,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 12,
+  "callers": 2
+ },
+ {
+  "addr": "0000ec10",
+  "name": "FUN_0000ec10",
+  "lines": 68,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "0000ed74",
+  "name": "FUN_0000ed74",
+  "lines": 83,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 3
+ },
+ {
+  "addr": "0000eed8",
+  "name": "FUN_0000eed8",
+  "lines": 152,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 9,
+  "callers": 1
+ },
+ {
+  "addr": "0000f284",
+  "name": "FUN_0000f284",
+  "lines": 16,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0000f2ac",
+  "name": "FUN_0000f2ac",
+  "lines": 52,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 10,
+  "callers": 0
+ },
+ {
+  "addr": "0000f498",
+  "name": "FUN_0000f498",
+  "lines": 51,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "0000f57c",
+  "name": "FUN_0000f57c",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000f59c",
+  "name": "FUN_0000f59c",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0000f5a4",
+  "name": "FUN_0000f5a4",
+  "lines": 67,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 1
+ },
+ {
+  "addr": "0000f714",
+  "name": "FUN_0000f714",
+  "lines": 70,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "0000f8a4",
+  "name": "FUN_0000f8a4",
+  "lines": 70,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 9,
+  "callers": 1
+ },
+ {
+  "addr": "0000f9dc",
+  "name": "FUN_0000f9dc",
+  "lines": 179,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 10,
+  "callers": 1
+ },
+ {
+  "addr": "0000fd74",
+  "name": "FUN_0000fd74",
+  "lines": 121,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 14,
+  "callers": 2
+ },
+ {
+  "addr": "0000feac",
+  "name": "FUN_0000feac",
+  "lines": 30,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 5
+ },
+ {
+  "addr": "0000ff04",
+  "name": "FUN_0000ff04",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0000ff20",
+  "name": "FUN_0000ff20",
+  "lines": 38,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 10,
+  "callers": 1
+ },
+ {
+  "addr": "0001008c",
+  "name": "FUN_0001008c",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 13
+ },
+ {
+  "addr": "000100bc",
+  "name": "FUN_000100bc",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "000100c0",
+  "name": "FUN_000100c0",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "000100c8",
+  "name": "FUN_000100c8",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "000100d0",
+  "name": "FUN_000100d0",
+  "lines": 30,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 5
+ },
+ {
+  "addr": "0001013c",
+  "name": "FUN_0001013c",
+  "lines": 56,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "000101e4",
+  "name": "FUN_000101e4",
+  "lines": 92,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 9
+ },
+ {
+  "addr": "00010424",
+  "name": "FUN_00010424",
+  "lines": 63,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 5
+ },
+ {
+  "addr": "00010518",
+  "name": "FUN_00010518",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00010548",
+  "name": "FUN_00010548",
+  "lines": 36,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "000105d8",
+  "name": "FUN_000105d8",
+  "lines": 36,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "00010668",
+  "name": "FUN_00010668",
+  "lines": 36,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "000106f8",
+  "name": "FUN_000106f8",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000106fc",
+  "name": "FUN_000106fc",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "0001072c",
+  "name": "FUN_0001072c",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 5,
+  "callers": 2
+ },
+ {
+  "addr": "0001075c",
+  "name": "FUN_0001075c",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "000107b4",
+  "name": "FUN_000107b4",
+  "lines": 64,
+  "globals": [],
+  "targets": [],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "000108d4",
+  "name": "FUN_000108d4",
+  "lines": 26,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00010910",
+  "name": "FUN_00010910",
+  "lines": 56,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00010a10",
+  "name": "FUN_00010a10",
+  "lines": 17,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00010a38",
+  "name": "FUN_00010a38",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "00010ab8",
+  "name": "FUN_00010ab8",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00010af8",
+  "name": "FUN_00010af8",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00010b38",
+  "name": "FUN_00010b38",
+  "lines": 15,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "00010b58",
+  "name": "FUN_00010b58",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00010b9c",
+  "name": "FUN_00010b9c",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 8
+ },
+ {
+  "addr": "00010bb8",
+  "name": "FUN_00010bb8",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00010bcc",
+  "name": "FUN_00010bcc",
+  "lines": 304,
+  "globals": [
+   "?",
+   "program record"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 11,
+  "callers": 8
+ },
+ {
+  "addr": "000110d0",
+  "name": "FUN_000110d0",
+  "lines": 89,
+  "globals": [
+   "unit"
+  ],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 2
+ },
+ {
+  "addr": "0001122c",
+  "name": "FUN_0001122c",
+  "lines": 43,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "000112ec",
+  "name": "FUN_000112ec",
+  "lines": 79,
+  "globals": [],
+  "targets": [
+   "FLASH"
+  ],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "00011428",
+  "name": "FUN_00011428",
+  "lines": 56,
+  "globals": [
+   "?"
+  ],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "00011568",
+  "name": "FUN_00011568",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00011580",
+  "name": "FUN_00011580",
+  "lines": 77,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000116cc",
+  "name": "FUN_000116cc",
+  "lines": 44,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00011774",
+  "name": "FUN_00011774",
+  "lines": 25,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000117fc",
+  "name": "FUN_000117fc",
+  "lines": 32,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00011874",
+  "name": "FUN_00011874",
+  "lines": 64,
+  "globals": [
+   "?",
+   "unit"
+  ],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 8,
+  "callers": 15
+ },
+ {
+  "addr": "00011a04",
+  "name": "FUN_00011a04",
+  "lines": 20,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00011a28",
+  "name": "FUN_00011a28",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00011a68",
+  "name": "FUN_00011a68",
+  "lines": 31,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00011ac4",
+  "name": "FUN_00011ac4",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00011b1c",
+  "name": "FUN_00011b1c",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00011b74",
+  "name": "FUN_00011b74",
+  "lines": 16,
+  "globals": [
+   "MCT block index"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00011ba4",
+  "name": "FUN_00011ba4",
+  "lines": 40,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "00011c60",
+  "name": "FUN_00011c60",
+  "lines": 61,
+  "globals": [
+   "?",
+   "unit"
+  ],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 1
+ },
+ {
+  "addr": "00011de0",
+  "name": "FUN_00011de0",
+  "lines": 77,
+  "globals": [
+   "?",
+   "chunk limit",
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "00012030",
+  "name": "FUN_00012030",
+  "lines": 23,
+  "globals": [
+   "?"
+  ],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 5
+ },
+ {
+  "addr": "00012054",
+  "name": "FUN_00012054",
+  "lines": 19,
+  "globals": [
+   "?"
+  ],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 4
+ },
+ {
+  "addr": "0001208c",
+  "name": "FUN_0001208c",
+  "lines": 19,
+  "globals": [
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "000120d0",
+  "name": "FUN_000120d0",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000120ec",
+  "name": "FUN_000120ec",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000120f4",
+  "name": "FUN_000120f4",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0001210c",
+  "name": "thunk_FUN_000120f4",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00012118",
+  "name": "FUN_00012118",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "0001212c",
+  "name": "FUN_0001212c",
+  "lines": 185,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00012428",
+  "name": "FUN_00012428",
+  "lines": 60,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00012574",
+  "name": "FUN_00012574",
+  "lines": 24,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "000125c0",
+  "name": "FUN_000125c0",
+  "lines": 29,
+  "globals": [
+   "chunk limit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "00012610",
+  "name": "FUN_00012610",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00012620",
+  "name": "FUN_00012620",
+  "lines": 33,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00012680",
+  "name": "FUN_00012680",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "000126bc",
+  "name": "FUN_000126bc",
+  "lines": 46,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 5
+ },
+ {
+  "addr": "00012760",
+  "name": "FUN_00012760",
+  "lines": 44,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 3
+ },
+ {
+  "addr": "00012818",
+  "name": "FUN_00012818",
+  "lines": 46,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000128d8",
+  "name": "FUN_000128d8",
+  "lines": 61,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 4
+ },
+ {
+  "addr": "00012a64",
+  "name": "FUN_00012a64",
+  "lines": 49,
+  "globals": [
+   "MCT block index",
+   "chunk limit",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 4
+ },
+ {
+  "addr": "00012b6c",
+  "name": "FUN_00012b6c",
+  "lines": 34,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00012bf0",
+  "name": "FUN_00012bf0",
+  "lines": 34,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00012c64",
+  "name": "FUN_00012c64",
+  "lines": 34,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00012cd8",
+  "name": "FUN_00012cd8",
+  "lines": 43,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 5
+ },
+ {
+  "addr": "00012d74",
+  "name": "FUN_00012d74",
+  "lines": 46,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00012e88",
+  "name": "FUN_00012e88",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00012ea4",
+  "name": "FUN_00012ea4",
+  "lines": 10,
+  "globals": [
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00012ee0",
+  "name": "FUN_00012ee0",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00012ef8",
+  "name": "FUN_00012ef8",
+  "lines": 26,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "00012f18",
+  "name": "FUN_00012f18",
+  "lines": 13,
+  "globals": [
+   "MCT block index"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 11
+ },
+ {
+  "addr": "00012f60",
+  "name": "FUN_00012f60",
+  "lines": 90,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "000130f8",
+  "name": "FUN_000130f8",
+  "lines": 44,
+  "globals": [
+   "max address",
+   "program record",
+   "shift",
+   "staging buffer",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 2
+ },
+ {
+  "addr": "000131a8",
+  "name": "FUN_000131a8",
+  "lines": 38,
+  "globals": [
+   "program record",
+   "staging buffer"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0001323c",
+  "name": "FUN_0001323c",
+  "lines": 29,
+  "globals": [
+   "?",
+   "program record",
+   "staging buffer"
+  ],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "000132c4",
+  "name": "FUN_000132c4",
+  "lines": 208,
+  "globals": [
+   "?",
+   "chunk limit",
+   "program record",
+   "staging buffer",
+   "unit"
+  ],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 13,
+  "callers": 1
+ },
+ {
+  "addr": "0001371c",
+  "name": "FUN_0001371c",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00013734",
+  "name": "FUN_00013734",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00013744",
+  "name": "FUN_00013744",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00013788",
+  "name": "FUN_00013788",
+  "lines": 77,
+  "globals": [
+   "resident table"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00013878",
+  "name": "FUN_00013878",
+  "lines": 31,
+  "globals": [
+   "resident table"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 4
+ },
+ {
+  "addr": "000138f0",
+  "name": "FUN_000138f0",
+  "lines": 52,
+  "globals": [
+   "resident table"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000139f0",
+  "name": "FUN_000139f0",
+  "lines": 41,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 4
+ },
+ {
+  "addr": "00013af0",
+  "name": "FUN_00013af0",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00013b1c",
+  "name": "FUN_00013b1c",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00013b44",
+  "name": "FUN_00013b44",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00013b74",
+  "name": "FUN_00013b74",
+  "lines": 48,
+  "globals": [
+   "MCT block index"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "00013c50",
+  "name": "FUN_00013c50",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00013c9c",
+  "name": "FUN_00013c9c",
+  "lines": 13,
+  "globals": [
+   "shift"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "00013cc8",
+  "name": "FUN_00013cc8",
+  "lines": 56,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00013dc0",
+  "name": "FUN_00013dc0",
+  "lines": 217,
+  "globals": [
+   "MCT block index",
+   "chunk limit",
+   "max address",
+   "resident table",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 15,
+  "callers": 1
+ },
+ {
+  "addr": "0001424c",
+  "name": "FUN_0001424c",
+  "lines": 27,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000142f0",
+  "name": "FUN_000142f0",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00014418",
+  "name": "FUN_00014418",
+  "lines": 145,
+  "globals": [
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 4
+ },
+ {
+  "addr": "000149f0",
+  "name": "FUN_000149f0",
+  "lines": 66,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 2
+ },
+ {
+  "addr": "000149fc",
+  "name": "FUN_000149fc",
+  "lines": 66,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00014a04",
+  "name": "FUN_00014a04",
+  "lines": 65,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 2
+ },
+ {
+  "addr": "00014a10",
+  "name": "FUN_00014a10",
+  "lines": 66,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00014a18",
+  "name": "FUN_00014a18",
+  "lines": 34,
+  "globals": [
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00014abc",
+  "name": "FUN_00014abc",
+  "lines": 67,
+  "globals": [
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "00014c20",
+  "name": "FUN_00014c20",
+  "lines": 76,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "resident table",
+   "shift"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "00014dd0",
+  "name": "FUN_00014dd0",
+  "lines": 43,
+  "globals": [
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "00014eb4",
+  "name": "FUN_00014eb4",
+  "lines": 39,
+  "globals": [
+   "chunk limit",
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 0
+ },
+ {
+  "addr": "00014f88",
+  "name": "FUN_00014f88",
+  "lines": 64,
+  "globals": [
+   "chunk limit",
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 0
+ },
+ {
+  "addr": "00015134",
+  "name": "FUN_00015134",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001516c",
+  "name": "FUN_0001516c",
+  "lines": 56,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00015258",
+  "name": "FUN_00015258",
+  "lines": 24,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "000152b0",
+  "name": "FUN_000152b0",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000152d8",
+  "name": "FUN_000152d8",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00015304",
+  "name": "FUN_00015304",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00015330",
+  "name": "FUN_00015330",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001535c",
+  "name": "FUN_0001535c",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00015368",
+  "name": "FUN_00015368",
+  "lines": 17,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00015398",
+  "name": "FUN_00015398",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000153bc",
+  "name": "FUN_000153bc",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00015400",
+  "name": "FUN_00015400",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00015414",
+  "name": "FUN_00015414",
+  "lines": 17,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 13
+ },
+ {
+  "addr": "00015450",
+  "name": "FUN_00015450",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "0001547c",
+  "name": "FUN_0001547c",
+  "lines": 37,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00015528",
+  "name": "FUN_00015528",
+  "lines": 51,
+  "globals": [
+   "chunk limit",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "00015604",
+  "name": "FUN_00015604",
+  "lines": 41,
+  "globals": [
+   "MCT block index",
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "000156c8",
+  "name": "FUN_000156c8",
+  "lines": 49,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000157a0",
+  "name": "FUN_000157a0",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "000157c4",
+  "name": "FUN_000157c4",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000157e8",
+  "name": "FUN_000157e8",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00015858",
+  "name": "FUN_00015858",
+  "lines": 32,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00015908",
+  "name": "FUN_00015908",
+  "lines": 30,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "000159a4",
+  "name": "FUN_000159a4",
+  "lines": 30,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000159f8",
+  "name": "FUN_000159f8",
+  "lines": 33,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00015ab4",
+  "name": "FUN_00015ab4",
+  "lines": 26,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00015b2c",
+  "name": "FUN_00015b2c",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00015b58",
+  "name": "FUN_00015b58",
+  "lines": 47,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00015c4c",
+  "name": "FUN_00015c4c",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00015e00",
+  "name": "FUN_00015e00",
+  "lines": 112,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "000160b0",
+  "name": "FUN_000160b0",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 5
+ },
+ {
+  "addr": "00016114",
+  "name": "FUN_00016114",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00016140",
+  "name": "FUN_00016140",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001616c",
+  "name": "FUN_0001616c",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 9
+ },
+ {
+  "addr": "00016194",
+  "name": "FUN_00016194",
+  "lines": 80,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0001631c",
+  "name": "FUN_0001631c",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "00016344",
+  "name": "FUN_00016344",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00016388",
+  "name": "FUN_00016388",
+  "lines": 41,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 10,
+  "callers": 1
+ },
+ {
+  "addr": "000163f0",
+  "name": "FUN_000163f0",
+  "lines": 21,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 1
+ },
+ {
+  "addr": "0001643c",
+  "name": "FUN_0001643c",
+  "lines": 66,
+  "globals": [],
+  "targets": [],
+  "ntok": 14,
+  "callers": 1
+ },
+ {
+  "addr": "000165a4",
+  "name": "FUN_000165a4",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 7
+ },
+ {
+  "addr": "000165e0",
+  "name": "FUN_000165e0",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 4
+ },
+ {
+  "addr": "00016628",
+  "name": "FUN_00016628",
+  "lines": 26,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00016688",
+  "name": "FUN_00016688",
+  "lines": 34,
+  "globals": [],
+  "targets": [],
+  "ntok": 7,
+  "callers": 9
+ },
+ {
+  "addr": "00016758",
+  "name": "FUN_00016758",
+  "lines": 27,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000167f8",
+  "name": "FUN_000167f8",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 6
+ },
+ {
+  "addr": "00016898",
+  "name": "FUN_00016898",
+  "lines": 48,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 5
+ },
+ {
+  "addr": "0001691c",
+  "name": "FUN_0001691c",
+  "lines": 55,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 5
+ },
+ {
+  "addr": "000169a8",
+  "name": "FUN_000169a8",
+  "lines": 89,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 2
+ },
+ {
+  "addr": "00016adc",
+  "name": "FUN_00016adc",
+  "lines": 55,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00016b94",
+  "name": "FUN_00016b94",
+  "lines": 28,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 3
+ },
+ {
+  "addr": "00016bf0",
+  "name": "FUN_00016bf0",
+  "lines": 32,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "00016c60",
+  "name": "FUN_00016c60",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 5
+ },
+ {
+  "addr": "00016c78",
+  "name": "FUN_00016c78",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00016ca0",
+  "name": "FUN_00016ca0",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 6
+ },
+ {
+  "addr": "00016ce4",
+  "name": "FUN_00016ce4",
+  "lines": 97,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 3
+ },
+ {
+  "addr": "00016e24",
+  "name": "FUN_00016e24",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00016e40",
+  "name": "FUN_00016e40",
+  "lines": 27,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00016e88",
+  "name": "FUN_00016e88",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00016ec8",
+  "name": "FUN_00016ec8",
+  "lines": 110,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 5
+ },
+ {
+  "addr": "00017070",
+  "name": "FUN_00017070",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 8
+ },
+ {
+  "addr": "000170dc",
+  "name": "FUN_000170dc",
+  "lines": 35,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00017174",
+  "name": "FUN_00017174",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "0001718c",
+  "name": "FUN_0001718c",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "000171a4",
+  "name": "FUN_000171a4",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "000171c8",
+  "name": "FUN_000171c8",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000171ec",
+  "name": "FUN_000171ec",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000171fc",
+  "name": "FUN_000171fc",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001721c",
+  "name": "FUN_0001721c",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00017248",
+  "name": "FUN_00017248",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "00017280",
+  "name": "thunk_FUN_00026890",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00017284",
+  "name": "FUN_00017284",
+  "lines": 14,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "000172bc",
+  "name": "thunk_FUN_00026878",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000172c0",
+  "name": "FUN_000172c0",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "000172d8",
+  "name": "FUN_000172d8",
+  "lines": 34,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0001735c",
+  "name": "FUN_0001735c",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00017394",
+  "name": "FUN_00017394",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00017398",
+  "name": "thunk_FUN_000171a4",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001739c",
+  "name": "thunk_FUN_000171fc",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000173a0",
+  "name": "FUN_000173a0",
+  "lines": 24,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "000174ac",
+  "name": "FUN_000174ac",
+  "lines": 35,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "000174bc",
+  "name": "FUN_000174bc",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "0001758c",
+  "name": "FUN_0001758c",
+  "lines": 24,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001803c",
+  "name": "thunk_FUN_00018130",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00018048",
+  "name": "FUN_00018048",
+  "lines": 32,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00018130",
+  "name": "FUN_00018130",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "000181f0",
+  "name": "FUN_000181f0",
+  "lines": 66,
+  "globals": [],
+  "targets": [],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "000182b8",
+  "name": "FUN_000182b8",
+  "lines": 35,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001834c",
+  "name": "FUN_0001834c",
+  "lines": 32,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 5
+ },
+ {
+  "addr": "000183bc",
+  "name": "FUN_000183bc",
+  "lines": 32,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 5
+ },
+ {
+  "addr": "0001841c",
+  "name": "FUN_0001841c",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00018460",
+  "name": "FUN_00018460",
+  "lines": 36,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000184bc",
+  "name": "FUN_000184bc",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000184e4",
+  "name": "FUN_000184e4",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001850c",
+  "name": "FUN_0001850c",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00018540",
+  "name": "FUN_00018540",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00018598",
+  "name": "FUN_00018598",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "0001864c",
+  "name": "FUN_0001864c",
+  "lines": 43,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 0
+ },
+ {
+  "addr": "0001882c",
+  "name": "FUN_0001882c",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "0001888c",
+  "name": "FUN_0001888c",
+  "lines": 22,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "000188ac",
+  "name": "FUN_000188ac",
+  "lines": 16,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000188c4",
+  "name": "FUN_000188c4",
+  "lines": 16,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000189f0",
+  "name": "FUN_000189f0",
+  "lines": 17,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00018a10",
+  "name": "FUN_00018a10",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00018a14",
+  "name": "FUN_00018a14",
+  "lines": 54,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 2
+ },
+ {
+  "addr": "00018a48",
+  "name": "FUN_00018a48",
+  "lines": 47,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 4
+ },
+ {
+  "addr": "00018ae4",
+  "name": "FUN_00018ae4",
+  "lines": 25,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00018b3c",
+  "name": "FUN_00018b3c",
+  "lines": 46,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "00018b60",
+  "name": "FUN_00018b60",
+  "lines": 30,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00018bc0",
+  "name": "FUN_00018bc0",
+  "lines": 25,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "00018c00",
+  "name": "FUN_00018c00",
+  "lines": 167,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "00018ecc",
+  "name": "FUN_00018ecc",
+  "lines": 55,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "00018fcc",
+  "name": "FUN_00018fcc",
+  "lines": 47,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 7
+ },
+ {
+  "addr": "000190c0",
+  "name": "FUN_000190c0",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00019138",
+  "name": "FUN_00019138",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00019154",
+  "name": "FUN_00019154",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00019184",
+  "name": "FUN_00019184",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "000191bc",
+  "name": "FUN_000191bc",
+  "lines": 30,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0001923c",
+  "name": "FUN_0001923c",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00019244",
+  "name": "FUN_00019244",
+  "lines": 28,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 13
+ },
+ {
+  "addr": "00019294",
+  "name": "FUN_00019294",
+  "lines": 121,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 6
+ },
+ {
+  "addr": "00019414",
+  "name": "FUN_00019414",
+  "lines": 81,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "00019560",
+  "name": "FUN_00019560",
+  "lines": 32,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000195f4",
+  "name": "FUN_000195f4",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001960c",
+  "name": "FUN_0001960c",
+  "lines": 61,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000196d0",
+  "name": "FUN_000196d0",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000196f8",
+  "name": "FUN_000196f8",
+  "lines": 111,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00019880",
+  "name": "FUN_00019880",
+  "lines": 97,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "00019a04",
+  "name": "FUN_00019a04",
+  "lines": 26,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00019a70",
+  "name": "FUN_00019a70",
+  "lines": 17,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00019ab4",
+  "name": "FUN_00019ab4",
+  "lines": 69,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "00019be8",
+  "name": "FUN_00019be8",
+  "lines": 55,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "00019d44",
+  "name": "FUN_00019d44",
+  "lines": 170,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 1
+ },
+ {
+  "addr": "0001a0e8",
+  "name": "FUN_0001a0e8",
+  "lines": 61,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0001a218",
+  "name": "FUN_0001a218",
+  "lines": 29,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001a2cc",
+  "name": "FUN_0001a2cc",
+  "lines": 30,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001a2d4",
+  "name": "FUN_0001a2d4",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "0001a2e0",
+  "name": "FUN_0001a2e0",
+  "lines": 55,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001a43c",
+  "name": "FUN_0001a43c",
+  "lines": 25,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0001a480",
+  "name": "FUN_0001a480",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0001a490",
+  "name": "FUN_0001a490",
+  "lines": 60,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 2
+ },
+ {
+  "addr": "0001a5ac",
+  "name": "FUN_0001a5ac",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0001a5d8",
+  "name": "FUN_0001a5d8",
+  "lines": 24,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001a6e0",
+  "name": "FUN_0001a6e0",
+  "lines": 81,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0001a8b4",
+  "name": "FUN_0001a8b4",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0001a8d8",
+  "name": "FUN_0001a8d8",
+  "lines": 97,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "0001aac0",
+  "name": "FUN_0001aac0",
+  "lines": 84,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "0001ad54",
+  "name": "FUN_0001ad54",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001ad70",
+  "name": "FUN_0001ad70",
+  "lines": 51,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "0001ae64",
+  "name": "FUN_0001ae64",
+  "lines": 42,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0001af28",
+  "name": "FUN_0001af28",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001afc4",
+  "name": "FUN_0001afc4",
+  "lines": 31,
+  "globals": [],
+  "targets": [],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "0001b004",
+  "name": "FUN_0001b004",
+  "lines": 24,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "0001b03c",
+  "name": "FUN_0001b03c",
+  "lines": 55,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 2
+ },
+ {
+  "addr": "0001b168",
+  "name": "FUN_0001b168",
+  "lines": 39,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 3
+ },
+ {
+  "addr": "0001b1d8",
+  "name": "FUN_0001b1d8",
+  "lines": 64,
+  "globals": [],
+  "targets": [],
+  "ntok": 5,
+  "callers": 0
+ },
+ {
+  "addr": "0001b2d4",
+  "name": "FUN_0001b2d4",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001b4dc",
+  "name": "FUN_0001b4dc",
+  "lines": 54,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "0001b598",
+  "name": "FUN_0001b598",
+  "lines": 42,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0001b648",
+  "name": "FUN_0001b648",
+  "lines": 51,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 3
+ },
+ {
+  "addr": "0001b714",
+  "name": "FUN_0001b714",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001b760",
+  "name": "FUN_0001b760",
+  "lines": 35,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001b7a8",
+  "name": "FUN_0001b7a8",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001b820",
+  "name": "FUN_0001b820",
+  "lines": 39,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001b868",
+  "name": "FUN_0001b868",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001b8bc",
+  "name": "FUN_0001b8bc",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001b8d0",
+  "name": "FUN_0001b8d0",
+  "lines": 25,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 3
+ },
+ {
+  "addr": "0001b91c",
+  "name": "FUN_0001b91c",
+  "lines": 53,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 3
+ },
+ {
+  "addr": "0001ba18",
+  "name": "FUN_0001ba18",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001baa8",
+  "name": "FUN_0001baa8",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "0001bb04",
+  "name": "FUN_0001bb04",
+  "lines": 66,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "0001bc98",
+  "name": "FUN_0001bc98",
+  "lines": 54,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "0001bcf0",
+  "name": "FUN_0001bcf0",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0001bda4",
+  "name": "FUN_0001bda4",
+  "lines": 46,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001be0c",
+  "name": "FUN_0001be0c",
+  "lines": 65,
+  "globals": [],
+  "targets": [],
+  "ntok": 3,
+  "callers": 2
+ },
+ {
+  "addr": "0001bf14",
+  "name": "FUN_0001bf14",
+  "lines": 43,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "0001bf54",
+  "name": "FUN_0001bf54",
+  "lines": 127,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "0001c170",
+  "name": "FUN_0001c170",
+  "lines": 51,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "0001c2ac",
+  "name": "FUN_0001c2ac",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "0001c408",
+  "name": "FUN_0001c408",
+  "lines": 27,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "0001c484",
+  "name": "FUN_0001c484",
+  "lines": 109,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 0
+ },
+ {
+  "addr": "0001c7d4",
+  "name": "FUN_0001c7d4",
+  "lines": 39,
+  "globals": [],
+  "targets": [],
+  "ntok": 3,
+  "callers": 0
+ },
+ {
+  "addr": "0001c8bc",
+  "name": "FUN_0001c8bc",
+  "lines": 95,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 6,
+  "callers": 3
+ },
+ {
+  "addr": "0001ca8c",
+  "name": "FUN_0001ca8c",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 8
+ },
+ {
+  "addr": "0001ca94",
+  "name": "FUN_0001ca94",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 8
+ },
+ {
+  "addr": "0001cb70",
+  "name": "FUN_0001cb70",
+  "lines": 36,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0001cbe4",
+  "name": "FUN_0001cbe4",
+  "lines": 52,
+  "globals": [],
+  "targets": [],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "0001cd34",
+  "name": "FUN_0001cd34",
+  "lines": 25,
+  "globals": [],
+  "targets": [],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "0001cd6c",
+  "name": "FUN_0001cd6c",
+  "lines": 138,
+  "globals": [],
+  "targets": [],
+  "ntok": 34,
+  "callers": 1
+ },
+ {
+  "addr": "0001d16c",
+  "name": "FUN_0001d16c",
+  "lines": 140,
+  "globals": [],
+  "targets": [],
+  "ntok": 33,
+  "callers": 0
+ },
+ {
+  "addr": "0001d728",
+  "name": "thunk_FUN_00016688",
+  "lines": 34,
+  "globals": [],
+  "targets": [],
+  "ntok": 7,
+  "callers": 0
+ },
+ {
+  "addr": "0001d72c",
+  "name": "FUN_0001d72c",
+  "lines": 28,
+  "globals": [],
+  "targets": [],
+  "ntok": 5,
+  "callers": 0
+ },
+ {
+  "addr": "0001d8d4",
+  "name": "FUN_0001d8d4",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 8,
+  "callers": 1
+ },
+ {
+  "addr": "0001d944",
+  "name": "FUN_0001d944",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001d9b4",
+  "name": "FUN_0001d9b4",
+  "lines": 18,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 45
+ },
+ {
+  "addr": "0001d9ec",
+  "name": "FUN_0001d9ec",
+  "lines": 12,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 5
+ },
+ {
+  "addr": "0001da14",
+  "name": "FUN_0001da14",
+  "lines": 36,
+  "globals": [
+   "table base",
+   "table count",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 3
+ },
+ {
+  "addr": "0001dacc",
+  "name": "FUN_0001dacc",
+  "lines": 12,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001daf8",
+  "name": "FUN_0001daf8",
+  "lines": 24,
+  "globals": [],
+  "targets": [
+   "FLASH",
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 7
+ },
+ {
+  "addr": "0001db2c",
+  "name": "FUN_0001db2c",
+  "lines": 185,
+  "globals": [
+   "MCT block index",
+   "table base",
+   "table count"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "0001de40",
+  "name": "FUN_0001de40",
+  "lines": 48,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 1
+ },
+ {
+  "addr": "0001df50",
+  "name": "FUN_0001df50",
+  "lines": 35,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "0001dfd0",
+  "name": "FUN_0001dfd0",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001dfec",
+  "name": "FUN_0001dfec",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001e008",
+  "name": "FUN_0001e008",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001e024",
+  "name": "FUN_0001e024",
+  "lines": 74,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "0001e070",
+  "name": "FUN_0001e070",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001e0c0",
+  "name": "FUN_0001e0c0",
+  "lines": 74,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "0001e280",
+  "name": "FUN_0001e280",
+  "lines": 42,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001e458",
+  "name": "FUN_0001e458",
+  "lines": 15,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0001e4a4",
+  "name": "FUN_0001e4a4",
+  "lines": 59,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001e4dc",
+  "name": "FUN_0001e4dc",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001e520",
+  "name": "FUN_0001e520",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001e54c",
+  "name": "FUN_0001e54c",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001e58c",
+  "name": "FUN_0001e58c",
+  "lines": 32,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "0001e634",
+  "name": "FUN_0001e634",
+  "lines": 29,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "0001e69c",
+  "name": "FUN_0001e69c",
+  "lines": 42,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0001e764",
+  "name": "FUN_0001e764",
+  "lines": 37,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001e81c",
+  "name": "FUN_0001e81c",
+  "lines": 32,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001e8a0",
+  "name": "FUN_0001e8a0",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001e8c4",
+  "name": "FUN_0001e8c4",
+  "lines": 26,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001e928",
+  "name": "FUN_0001e928",
+  "lines": 53,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001ea10",
+  "name": "FUN_0001ea10",
+  "lines": 28,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001ea48",
+  "name": "FUN_0001ea48",
+  "lines": 70,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 1
+ },
+ {
+  "addr": "0001ebb8",
+  "name": "FUN_0001ebb8",
+  "lines": 56,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001eca8",
+  "name": "FUN_0001eca8",
+  "lines": 93,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "0001ef08",
+  "name": "FUN_0001ef08",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001ef2c",
+  "name": "FUN_0001ef2c",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001ef6c",
+  "name": "FUN_0001ef6c",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001ef98",
+  "name": "FUN_0001ef98",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001efa0",
+  "name": "FUN_0001efa0",
+  "lines": 39,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001efac",
+  "name": "FUN_0001efac",
+  "lines": 78,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 3
+ },
+ {
+  "addr": "0001f1a8",
+  "name": "FUN_0001f1a8",
+  "lines": 38,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001f270",
+  "name": "FUN_0001f270",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001f2b4",
+  "name": "FUN_0001f2b4",
+  "lines": 45,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001f380",
+  "name": "FUN_0001f380",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001f398",
+  "name": "thunk_FUN_0001f2b4",
+  "lines": 45,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001f3f4",
+  "name": "FUN_0001f3f4",
+  "lines": 23,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "0001f424",
+  "name": "FUN_0001f424",
+  "lines": 44,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 3
+ },
+ {
+  "addr": "0001f58c",
+  "name": "FUN_0001f58c",
+  "lines": 38,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0001f62c",
+  "name": "FUN_0001f62c",
+  "lines": 40,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001f750",
+  "name": "FUN_0001f750",
+  "lines": 19,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001f7e4",
+  "name": "FUN_0001f7e4",
+  "lines": 30,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001f874",
+  "name": "FUN_0001f874",
+  "lines": 61,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001f9f0",
+  "name": "FUN_0001f9f0",
+  "lines": 58,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "0001fadc",
+  "name": "FUN_0001fadc",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "0001fb30",
+  "name": "FUN_0001fb30",
+  "lines": 23,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001fba0",
+  "name": "FUN_0001fba0",
+  "lines": 47,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001fc4c",
+  "name": "FUN_0001fc4c",
+  "lines": 18,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001fc8c",
+  "name": "FUN_0001fc8c",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0001fcb8",
+  "name": "FUN_0001fcb8",
+  "lines": 27,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001fd0c",
+  "name": "FUN_0001fd0c",
+  "lines": 26,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001fd58",
+  "name": "FUN_0001fd58",
+  "lines": 25,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0001fdd8",
+  "name": "FUN_0001fdd8",
+  "lines": 48,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "0001fed4",
+  "name": "FUN_0001fed4",
+  "lines": 28,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001ff1c",
+  "name": "FUN_0001ff1c",
+  "lines": 25,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0001ff70",
+  "name": "FUN_0001ff70",
+  "lines": 42,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00020028",
+  "name": "FUN_00020028",
+  "lines": 47,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000200d8",
+  "name": "FUN_000200d8",
+  "lines": 17,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00020110",
+  "name": "FUN_00020110",
+  "lines": 50,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00020240",
+  "name": "FUN_00020240",
+  "lines": 51,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "0002031c",
+  "name": "FUN_0002031c",
+  "lines": 20,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00020340",
+  "name": "FUN_00020340",
+  "lines": 109,
+  "globals": [],
+  "targets": [],
+  "ntok": 4,
+  "callers": 4
+ },
+ {
+  "addr": "000205f0",
+  "name": "FUN_000205f0",
+  "lines": 39,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "000206d0",
+  "name": "FUN_000206d0",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00020714",
+  "name": "FUN_00020714",
+  "lines": 42,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00020800",
+  "name": "FUN_00020800",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00020814",
+  "name": "thunk_FUN_000205f0",
+  "lines": 39,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00020874",
+  "name": "FUN_00020874",
+  "lines": 24,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00020914",
+  "name": "FUN_00020914",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00020954",
+  "name": "FUN_00020954",
+  "lines": 87,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00020b18",
+  "name": "FUN_00020b18",
+  "lines": 39,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00020bf8",
+  "name": "FUN_00020bf8",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00020c3c",
+  "name": "FUN_00020c3c",
+  "lines": 45,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00020d34",
+  "name": "FUN_00020d34",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00020d6c",
+  "name": "FUN_00020d6c",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00020dc8",
+  "name": "FUN_00020dc8",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "00020de8",
+  "name": "FUN_00020de8",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "00020df4",
+  "name": "FUN_00020df4",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00020e00",
+  "name": "FUN_00020e00",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00020e5c",
+  "name": "FUN_00020e5c",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 5
+ },
+ {
+  "addr": "00020ea4",
+  "name": "FUN_00020ea4",
+  "lines": 11,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00020eb4",
+  "name": "FUN_00020eb4",
+  "lines": 37,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 2
+ },
+ {
+  "addr": "00020f70",
+  "name": "FUN_00020f70",
+  "lines": 98,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 9,
+  "callers": 2
+ },
+ {
+  "addr": "00021208",
+  "name": "FUN_00021208",
+  "lines": 36,
+  "globals": [
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 5,
+  "callers": 1
+ },
+ {
+  "addr": "000212cc",
+  "name": "FUN_000212cc",
+  "lines": 68,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 9,
+  "callers": 1
+ },
+ {
+  "addr": "00021420",
+  "name": "FUN_00021420",
+  "lines": 141,
+  "globals": [
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 8,
+  "callers": 2
+ },
+ {
+  "addr": "00021780",
+  "name": "FUN_00021780",
+  "lines": 37,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "00021818",
+  "name": "FUN_00021818",
+  "lines": 40,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 2
+ },
+ {
+  "addr": "0002189c",
+  "name": "FUN_0002189c",
+  "lines": 36,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 6
+ },
+ {
+  "addr": "00021930",
+  "name": "FUN_00021930",
+  "lines": 562,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 37,
+  "callers": 4
+ },
+ {
+  "addr": "000228f8",
+  "name": "FUN_000228f8",
+  "lines": 184,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 15,
+  "callers": 3
+ },
+ {
+  "addr": "00022df4",
+  "name": "FUN_00022df4",
+  "lines": 56,
+  "globals": [
+   "max address"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "00022edc",
+  "name": "FUN_00022edc",
+  "lines": 59,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 2
+ },
+ {
+  "addr": "00022ff0",
+  "name": "FUN_00022ff0",
+  "lines": 613,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 55,
+  "callers": 1
+ },
+ {
+  "addr": "000240cc",
+  "name": "FUN_000240cc",
+  "lines": 135,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 17,
+  "callers": 1
+ },
+ {
+  "addr": "000243c8",
+  "name": "FUN_000243c8",
+  "lines": 147,
+  "globals": [
+   "chunk limit",
+   "max address",
+   "shift"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 17,
+  "callers": 1
+ },
+ {
+  "addr": "000247e0",
+  "name": "FUN_000247e0",
+  "lines": 31,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 7
+ },
+ {
+  "addr": "00024840",
+  "name": "FUN_00024840",
+  "lines": 68,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 2
+ },
+ {
+  "addr": "00024994",
+  "name": "FUN_00024994",
+  "lines": 322,
+  "globals": [
+   "max address",
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 32,
+  "callers": 4
+ },
+ {
+  "addr": "0002517c",
+  "name": "FUN_0002517c",
+  "lines": 32,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 0
+ },
+ {
+  "addr": "000251d4",
+  "name": "FUN_000251d4",
+  "lines": 15,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00025208",
+  "name": "FUN_00025208",
+  "lines": 15,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "0002523c",
+  "name": "FUN_0002523c",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00025290",
+  "name": "FUN_00025290",
+  "lines": 21,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "000252f0",
+  "name": "FUN_000252f0",
+  "lines": 42,
+  "globals": [
+   "chunk limit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 4,
+  "callers": 1
+ },
+ {
+  "addr": "0002538c",
+  "name": "FUN_0002538c",
+  "lines": 16,
+  "globals": [
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 2
+ },
+ {
+  "addr": "000253d4",
+  "name": "FUN_000253d4",
+  "lines": 14,
+  "globals": [
+   "unit"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 3,
+  "callers": 0
+ },
+ {
+  "addr": "0002540c",
+  "name": "FUN_0002540c",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00025420",
+  "name": "FUN_00025420",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00025458",
+  "name": "FUN_00025458",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00025484",
+  "name": "FUN_00025484",
+  "lines": 24,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 3
+ },
+ {
+  "addr": "000254d4",
+  "name": "FUN_000254d4",
+  "lines": 45,
+  "globals": [
+   "max address",
+   "shift"
+  ],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 2
+ },
+ {
+  "addr": "00025500",
+  "name": "FUN_00025500",
+  "lines": 60,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 7,
+  "callers": 1
+ },
+ {
+  "addr": "00025730",
+  "name": "FUN_00025730",
+  "lines": 31,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "000257fc",
+  "name": "FUN_000257fc",
+  "lines": 45,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000259dc",
+  "name": "FUN_000259dc",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 11
+ },
+ {
+  "addr": "00025a04",
+  "name": "FUN_00025a04",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "00025a2c",
+  "name": "FUN_00025a2c",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00025a54",
+  "name": "FUN_00025a54",
+  "lines": 150,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00025d24",
+  "name": "FUN_00025d24",
+  "lines": 47,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00025da4",
+  "name": "FUN_00025da4",
+  "lines": 59,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 4
+ },
+ {
+  "addr": "00025e24",
+  "name": "FUN_00025e24",
+  "lines": 52,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "00025ec4",
+  "name": "FUN_00025ec4",
+  "lines": 37,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00025f10",
+  "name": "FUN_00025f10",
+  "lines": 97,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 16
+ },
+ {
+  "addr": "00025f20",
+  "name": "FUN_00025f20",
+  "lines": 214,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 41
+ },
+ {
+  "addr": "00025ff4",
+  "name": "FUN_00025ff4",
+  "lines": 359,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 6
+ },
+ {
+  "addr": "000260c8",
+  "name": "FUN_000260c8",
+  "lines": 93,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 17
+ },
+ {
+  "addr": "0002610c",
+  "name": "FUN_0002610c",
+  "lines": 97,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 38
+ },
+ {
+  "addr": "00026170",
+  "name": "FUN_00026170",
+  "lines": 173,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "000261f0",
+  "name": "thunk_FUN_000261f4",
+  "lines": 63,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000261f4",
+  "name": "FUN_000261f4",
+  "lines": 63,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 58
+ },
+ {
+  "addr": "00026248",
+  "name": "FUN_00026248",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00026268",
+  "name": "FUN_00026268",
+  "lines": 149,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "000263e8",
+  "name": "thunk_FUN_000263ec",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "000263ec",
+  "name": "FUN_000263ec",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ },
+ {
+  "addr": "00026404",
+  "name": "thunk_FUN_000264c8",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00026408",
+  "name": "thunk_FUN_000264c8",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "0002640c",
+  "name": "thunk_FUN_00026410",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00026410",
+  "name": "FUN_00026410",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 3
+ },
+ {
+  "addr": "00026420",
+  "name": "FUN_00026420",
+  "lines": 71,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "000264c8",
+  "name": "FUN_000264c8",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 5
+ },
+ {
+  "addr": "000264dc",
+  "name": "thunk_FUN_000264e0",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "000264e0",
+  "name": "FUN_000264e0",
+  "lines": 10,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 4
+ },
+ {
+  "addr": "000264f0",
+  "name": "FUN_000264f0",
+  "lines": 22,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00026514",
+  "name": "FUN_00026514",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "0002652c",
+  "name": "FUN_0002652c",
+  "lines": 77,
+  "globals": [],
+  "targets": [],
+  "ntok": 1,
+  "callers": 2
+ },
+ {
+  "addr": "000265cc",
+  "name": "FUN_000265cc",
+  "lines": 123,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 22
+ },
+ {
+  "addr": "000265e8",
+  "name": "FUN_000265e8",
+  "lines": 20,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 23
+ },
+ {
+  "addr": "00026618",
+  "name": "FUN_00026618",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00026620",
+  "name": "FUN_00026620",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00026628",
+  "name": "FUN_00026628",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00026860",
+  "name": "FUN_00026860",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00026868",
+  "name": "FUN_00026868",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 6
+ },
+ {
+  "addr": "00026878",
+  "name": "FUN_00026878",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00026880",
+  "name": "FUN_00026880",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00026890",
+  "name": "FUN_00026890",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00026908",
+  "name": "FUN_00026908",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00026910",
+  "name": "FUN_00026910",
+  "lines": 15,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 2,
+  "callers": 9
+ },
+ {
+  "addr": "00026940",
+  "name": "FUN_00026940",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00026950",
+  "name": "FUN_00026950",
+  "lines": 14,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 9
+ },
+ {
+  "addr": "00026960",
+  "name": "FUN_00026960",
+  "lines": 13,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 1
+ },
+ {
+  "addr": "00026bf4",
+  "name": "FUN_00026bf4",
+  "lines": 112,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 1
+ },
+ {
+  "addr": "00026e4c",
+  "name": "FUN_00026e4c",
+  "lines": 46,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 3
+ },
+ {
+  "addr": "00026e7c",
+  "name": "thunk_EXT_FUN_40017d8c",
+  "lines": 13,
+  "globals": [],
+  "targets": [
+   "RAM"
+  ],
+  "ntok": 1,
+  "callers": 0
+ },
+ {
+  "addr": "00026ed0",
+  "name": "thunk_FUN_00000230",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00026ed4",
+  "name": "thunk_FUN_00000230",
+  "lines": 11,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00026edc",
+  "name": "thunk_FUN_00026ee0",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 0
+ },
+ {
+  "addr": "00026ee0",
+  "name": "FUN_00026ee0",
+  "lines": 16,
+  "globals": [],
+  "targets": [],
+  "ntok": 2,
+  "callers": 2
+ },
+ {
+  "addr": "00026f30",
+  "name": "thunk_FUN_00026f34",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 0
+ },
+ {
+  "addr": "00026f34",
+  "name": "FUN_00026f34",
+  "lines": 10,
+  "globals": [],
+  "targets": [],
+  "ntok": 0,
+  "callers": 2
+ }
+]
