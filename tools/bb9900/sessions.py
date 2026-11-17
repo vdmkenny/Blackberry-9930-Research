@@ -147,7 +147,11 @@ class BootromSession(Session):
             # next step as "pwd-info silent" - an error that names the wrong thing. Live evidence
             # 2026-11-17: serving = 00001a0009ff00 52494d2d426f6f744c6f61646572 00010200;
             # transitional = 00001a0008000000000000000000000000000000000000000000.
-            if (r and len(r) >= 8 + len(PERSONA_BOOTLOADER) and r[4] == 0x09
+            # SERVING is identified by the PERSONA BEING ECHOED at offset 8 - that is the signal.
+            # The type byte varies with state (01, 08 and 09 have all been observed live), so it
+            # must NOT be the test: requiring 0x09 rejected a perfectly good serving reply. The
+            # TRANSITIONAL window is the one that returns ZEROS in place of the echo.
+            if (r and len(r) >= 8 + len(PERSONA_BOOTLOADER)
                     and r[8:8 + len(PERSONA_BOOTLOADER)] == PERSONA_BOOTLOADER):
                 break
             if r and len(r) >= 5 and r[4] == 0x08:

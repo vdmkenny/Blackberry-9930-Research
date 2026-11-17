@@ -2024,3 +2024,11 @@ not a hard brick.
 **Next work is STATIC ONLY:** extract RIM's exact descriptor frame from Loader-2012.exe and
 BBCFPCOM.dll (in flight), settle the required TLV set and the descriptor block's flash address, and
 derive the repair from those - not from a reconstruction sent at the device.
+
+### 2.49a USER DIRECTIVE: NO MORE LIVE EXPERIMENTS
+
+Explicit instruction from the project owner, recorded verbatim so no future session mistakes it:
+**"NO MORE LIVE EXPERIMENTS"**. No device access of any kind - no frames, no sessions, no cycles,
+no "harmless" reads - until the static picture is complete and a repair is derived from RIM's own
+bytes rather than from a reconstruction. This supersedes any earlier note implying that RAM-only or
+read-only device operations are acceptable to run while analysis is incomplete.
