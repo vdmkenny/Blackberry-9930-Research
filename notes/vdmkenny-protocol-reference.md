@@ -1793,6 +1793,47 @@ This confirms the reference's model independently: magic, 8-byte header, body fr
 which is the CRC chunk's own offset. FUN_0059f760 is the find-chunk-by-type helper, called with 0x1b,
 0x1c, 0x1d, 0x15, 0x26, 0x39, 0x35, 0x24, 0x16, 0x0b and 0x1a.
 
+### 10.6 The host's frame send and receive
+
+The send buffer is `device+0x20`; the receive buffer is `device+0x401C`. The signature is
+`FUN_005f93b0(cmd, mode, buf, payload_len)`; call sites read
+`FUN_005f93b0(0xee, 0, dev+0x20, 0x24)` and `FUN_005f93b0(0xef, 0x80, dev+0x20, 0)`.
+
+Send (FUN_005f93b0):
+
+    *(u16*)(buf + 0) = payload_len + 8      total length
+    *(u8*)(buf + 2)  = cmd
+    *(u8*)(buf + 3)  = mode
+    crc32(buf, len - 4)                     over everything before the trailer
+    *(u32*)(buf + len - 4) = 0              the REQUEST trailer is zero
+    transport_write(buf, len)               vtable +0x14
+
+Receive (FUN_005f9450):
+
+    recv(buf, &len, 0x3ffc, timeout)        vtable +0x18, 0x3FFC cap
+    len == -1                  -> status 0x1F   (timeout sentinel, synthesized by the host)
+    len != *(u16*)buf          -> status 0x2F   (length mismatch, synthesized by the host)
+    ~crc32(buf, len - 4) != *(u32*)(buf + len - 4) -> status 0x0F   (CRC mismatch)
+    status = buf[2]                         the reply's own command byte IS the status
+    *(u16*)buf = len - 8                    the payload length, left for the caller
+
+So the reply trailer must equal the **bitwise complement** of the CRC, while the request trailer is
+zero. 0x1F, 0x2F and 0x0F are host-synthesized statuses and never appear on the wire. The 0x3FFC
+receive cap is the same bound the loader's own read path advertises (0x3FE8 usable), and the 0x3FF8
+echo length recorded in the loader tier sits inside it.
+
+`FUN_005f9370` (called before each exchange) invokes transport vtable +0x20 with `(0, -1, -1)`, a
+flush/reset of the transport queues.
+
+**Header order is not fully settled.** The host's function writes the length at buf+0, the command at
+buf+2 and the mode at buf+3, then treats buf+8 as the payload start, so its header is 8 bytes. Our
+captured wire frames, which the device accepts and answers, are
+`[u16 0][u16 len][u8 cmd][u8 mode][u16 pktid][payload]` - the same 8 bytes with the first two words in
+the opposite order. Both cannot be true of the same buffer. What is established: the total length is
+8 + payload and the payload begins at offset 8 in both views. What is not: whether the buffer the
+host hands to FUN_005f93b0 is the transmitted frame or a view two bytes into it. Settling it needs a
+disassembly read of the call site plus the transport entry (vtable +0x14) rather than the decompile.
+
 ## 11. Tooling
 
 Library `tools/bb9900/` and the `bb9900-cli` front end. Extend, never duplicate.
@@ -1942,7 +1983,7 @@ Things not yet established. (Section references point at the consuming topic.)
 | 3 | BootROM verify scope of the uploaded loader | mask ROM |
 | 4 | DM/DIAG channel availability (needs full-OS boot) | §2 |
 | 5 | E8 persistent-write frame layout | OSBL 0x40005ef4 loop |
-| 6 | Loader cmd-tail payload semantics (EE/DC/E4/EB/DA/AF/B3/E0) | §5.7 |
+| 6 | Loader cmd-tail payload semantics (E4, EB only; EE/DC/DA/AF/B3/E0 now named from the host) | §5.7, §10.3 |
 | 7 | Secure-flavor metrics producer | part-11 trace |
 | 8 | BootROM 0x11/0x12 semantics | 0x11 answers `00000c000000010011010300` |
 | 9 | JL unhandled dispatcher arms | §6.1 |
@@ -1953,13 +1994,15 @@ Things not yet established. (Section references point at the consuming topic.)
 | 14 | Which tag actually reaches FUN_0001db2c (descriptor install) | §5.4 |
 | 15 | The store-vs-flash span tension (record carries both a load and a flash address?) | §7.6, §9 |
 | 16 | 0xF2 payload form (source doc ambiguous) | §5.4 |
-| 17 | The 0xF1/0xF2/0xF6 host cmd byte (inferred; device tag proven) | §7.7 |
+| 17 | ~~The 0xF1/0xF2/0xF6 host cmd byte~~ CLOSED: 0xF1 UPGRADE_MCT_TO_RESIZABLE, 0xF2 RESIZE_MCT_PARTITION, 0xF6 DOWNGRADE_MCT_FROM_RESIZABLE (host literals) | §10.3 |
 | 18 | BbDevMgr channel trailer contents, byte +1 semantics, name-vs-type relation | §10.2 |
-| 19 | How the persona handshake is issued below BbDevMgr (RimUsb.sys has no control-transfer IOCTL) | §10.1, §10.3 |
-| 20 | `BBCFPCOM -> BbDevMgr::Advise() -> RimUsb.sys` IOCTL to the wire form | §10.1 |
+| 19 | How the persona handshake is issued below BbDevMgr. Narrowed: the handshake is an ordinary bulk frame (`FUN_005f93b0(cmd, mode, dev+0x20, len)` -> transport vtable +0x14), not a control transfer, which is why no control-transfer IOCTL is needed | §10.1, §10.6 |
+| 20 | `BBCFPCOM -> BbDevMgr::Advise() -> RimUsb.sys` IOCTL to the wire form. Narrowed: the wire form is the 8-byte-header frame of §10.6; the remaining gap is the vtable +0x14/+0x18 transport entry and the buffer's relation to the transmitted bytes | §10.1, §10.6 |
 | 21 | seq replay (stage-1 / loader) | not reached |
 | 22 | store.py output (never run against real flash - no dump exists) | §9 |
 | 23 | `regions.parse_info_block` checksum offset (reports the descriptor magic) | §11.2 |
+| 24 | The frame header's first two words: the host's send order vs the captured wire order (§10.6) | §2.1, §10.6 |
+| 25 | Whether the host's request trailer being zero (vs the reply's ~CRC) is enforced by the device | §10.6 |
 
 Boot-chain note: the forced-download-mode counter is threshold N = 0x400 = 1024 failed boots (flash
 @0x46613748); the hook table is runtime-installed (placeholder 0x2 @0x46613758); thunk 0x4005bf38
