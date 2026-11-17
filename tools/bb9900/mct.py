@@ -238,6 +238,24 @@ SELF_BLOCK_SOURCES = ((0x32, 4, 0), (0x29, 8, 1), (0x18, 8, 1))  # (chunk type, 
 RANGE_CHUNK_TYPES = (0x1B, 0x1C, 0x24, 0x22, 0x1F, 0x20, 0x21)
 GATE_REQUIRED_TYPES = (0x1B, 0x24, 0x1C)
 
+# The 0xF1 install does not read 0x1b/0x24/0x1c off the wire. It DERIVES them from the two DYNAMIC
+# chunks, and the gate only checks that the fixed forms are already present. Device-side, in
+# FUN_00000c7c, reached from the 0xF1 handler FUN_00003264:
+#
+#     c19 = chunk(0x19)                      OS Dynamic (blocks)
+#     c1a = chunk(0x1a)                      FS Dynamic (blocks)
+#     base = *(u32*)(c19 + 4)
+#     entry 0x1b = (base, base)              OS Fixed
+#     entry 0x24 = (base+1, base+1)          UMP Fixed
+#     entry 0x1c = (base+2, *(u32*)(c1a+4))  FS Fixed
+#
+# so the installed range is ONE contiguous span base..end and end must be >= base+2. A frame that
+# carries 0x1b/0x24/0x1c but not 0x19/0x1a passes the gate and installs nothing, because the derivation
+# has no source. Confirmed live: the factory MCT has 0x19=[385] 0x1a=[8207], and the post-write readback
+# has 0x1b=[385,385] 0x24=[386,386] 0x1c=[387,8207] with 0x19/0x1a gone.
+DERIVED_RANGE_SOURCES = (0x19, 0x1A)
+DERIVED_RANGE_TYPES = (0x1B, 0x24, 0x1C)
+
 # The host distinguishes where the table comes from; the second is the repair route.
 MCT_SOURCES = ("device flash block", "external (host-supplied)")
 
@@ -302,6 +320,21 @@ def ranges(mct: dict) -> list:
     """The (value0, value1) pairs the loader's range parser would append, in chunk order."""
     return [(c["values"][0], c["values"][1]) for c in mct["chunks"]
             if c["type"] in RANGE_CHUNK_TYPES and len(c["values"]) >= 2]
+
+
+def derived_ranges(mct: dict) -> list:
+    """The three fixed ranges the device derives from the dynamic chunks, as [(type, start, end)].
+
+    Mirrors FUN_00000c7c. Empty if either dynamic chunk is missing, which is the case that makes a
+    gate-passing 0xF1 install nothing.
+    """
+    dyn = {c["type"]: c["values"] for c in mct["chunks"]}
+    if 0x19 not in dyn or 0x1A not in dyn or not dyn[0x19] or not dyn[0x1A]:
+        return []
+    base, end = dyn[0x19][0], dyn[0x1A][0]
+    if end < base + 2:
+        return []
+    return [(0x1B, base, base), (0x24, base + 1, base + 1), (0x1C, base + 2, end)]
 
 
 def block_index(mct: dict) -> tuple:

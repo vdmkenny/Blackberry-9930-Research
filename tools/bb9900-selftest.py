@@ -110,6 +110,24 @@ def main():
     check(br and all(layout.is_bootrom_dest(r.dest) for r in br),
           f"{len(br)} bootrom-dest records recognised")
 
+    print("9. the install derivation, against the live readback")
+    rb = mct.parse(open(os.path.join(REPO, "recon", "device-day", "mct-readback.bin"), "rb").read())
+    fac = mct.parse(table)
+    check(0x19 in {c["type"] for c in fac["chunks"]} and 0x1A in {c["type"] for c in fac["chunks"]},
+          "the factory MCT carries the two dynamic chunks the derivation consumes (0x19, 0x1a)")
+    check(0x19 not in {c["type"] for c in rb["chunks"]} and 0x1A not in {c["type"] for c in rb["chunks"]},
+          "the readback has LOST 0x19/0x1a - the device converted them")
+    live = {c["type"]: tuple(c["values"][:2]) for c in rb["chunks"] if c["type"] in (0x1B, 0x24, 0x1C)}
+    check(live == {0x1B: (385, 385), 0x24: (386, 386), 0x1C: (387, 8207)},
+          f"the readback's fixed ranges are the live ground truth ({live})")
+    der = {t: (a, b) for t, a, b in mct.derived_ranges(fac)}
+    check(der == live,
+          f"our derivation from the factory's 0x19/0x1a reproduces the readback exactly: {der}")
+    dyn = [c["values"][0] for c in fac["chunks"] if c["type"] in (0x19, 0x1A)]
+    check({t: (a, b) for t, a, b in
+           mct.derived_ranges(mct.parse(flash.descriptor_frame_dynamic(*dyn)))} == live,
+          "descriptor_frame_dynamic reproduces the same installed table")
+
     print()
     if FAILURES:
         print(f"{len(FAILURES)} FAILED")

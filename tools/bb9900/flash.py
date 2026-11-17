@@ -306,6 +306,27 @@ def descriptor_frame_from_table(table: bytes, gate: bool = True) -> bytes:
     return pre + tlv(TLV_CRC, struct.pack("<I", crc32_reflected(pre))) + b"\xff" * 4
 
 
+def descriptor_frame_dynamic(base: int, end: int) -> bytes:
+    """A 0xF1 frame that makes the device install the span base..end, deliberately.
+
+    The install does NOT read 0x1b/0x24/0x1c off the wire - it DERIVES them from the two dynamic
+    chunks (mct.DERIVED_RANGE_SOURCES, and see the note there). So the range that ends up installed is
+    decided by 0x19 (base) and 0x1a (end), with end >= base + 2; the gate types only have to be
+    present to satisfy FUN_00000804, and the device overwrites their values.
+
+    This is therefore the deliberate form of the install, as opposed to descriptor_frame_from_table,
+    which re-emits a whole table and lets its own 0x19/0x1a decide. Passing a base/end pair that spans
+    the flash window is what grants erase and program across it.
+    """
+    if end < base + 2:
+        raise ValueError(f"end {end:#x} must be >= base+2 ({base + 2:#x}) for the derivation")
+    body = b"".join(tlv(t, struct.pack("<I", v)) for t, v in ((0x19, base), (0x1A, end)))
+    body += b"".join(tlv(t, struct.pack("<II", a, b))
+                     for t, a, b in ((0x1B, base, base), (0x24, base + 1, base + 1), (0x1C, base + 2, end)))
+    pre = struct.pack("<II", DATA_MAGIC, DESCRIPTOR_HEADER) + body
+    return pre + tlv(TLV_CRC, struct.pack("<I", crc32_reflected(pre))) + b"\xff" * 4
+
+
 def erase_payload(addr: int, size: int) -> bytes:
     """0xEE payload: {start u32, length u32}, 8 bytes. THIS is the form to use.
 
