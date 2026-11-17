@@ -512,10 +512,21 @@ def sfi_records(path: str):
 # 0xFD program payload is 8 bytes of header plus the chunk, so the chunk must leave 16 bytes of room.
 MAX_FRAME_CHUNK = 0xFF00
 
+# A chunk must also DIVIDE the flash block size. Program addresses advance by off // unit, so a chunk
+# that is not a divisor leaves consecutive chunks pointing at the same block address, each
+# overwriting the last. The largest divisor under the frame limit is 0x8000.
+def _check_chunk(chunk: int, unit: int) -> None:
+    if chunk > MAX_FRAME_CHUNK:
+        raise ValueError(f"chunk {chunk:#x} exceeds MAX_FRAME_CHUNK {MAX_FRAME_CHUNK:#x}: a stage-2 "
+                         f"frame length is a u16")
+    if chunk % unit and unit % chunk:
+        raise ValueError(f"chunk {chunk:#x} neither divides nor is a multiple of the block size "
+                         f"{unit:#x}: consecutive chunks would share a block address")
+
 
 def plan_from_mapped_image(path: str, partition_block: int, partition_end_block: int,
                            descriptor_table: bytes | None = None, unit: int = 0x10000,
-                           chunk: int = 0x1000, expect_hwid: int | None = None):
+                           chunk: int = 0x8000, expect_hwid: int | None = None):
     """Plan a full partition write: verify the image, map it, and lay out the frames.
 
     The SFI's records are mapped into the partition with layout.image_to_flash, the partition's
@@ -529,9 +540,7 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
     """
     from . import layout as _layout
     from . import sfi as _sfi
-    if chunk > MAX_FRAME_CHUNK:
-        raise ValueError(f"chunk {chunk:#x} exceeds MAX_FRAME_CHUNK {MAX_FRAME_CHUNK:#x}: a stage-2 "
-                         f"frame length is a u16")
+    _check_chunk(chunk, unit)
     rep = _sfi.verify(path, expect_hwid=expect_hwid)
     if rep["verdict"] == "fail":
         raise ValueError("SFI failed verification: " + "; ".join(rep["errors"]))
