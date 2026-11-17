@@ -2328,6 +2328,83 @@ What is still unproven is the run itself: the plan is coherent and every constan
 either the host's own code or a live measurement, but no complete write has been executed against a
 device since the erase form was corrected. The next live attempt is the first real test of it.
 
+## 11a. The full path, traced end to end
+
+Every frame our tooling emits, against the loader's own handler for it and the host's own equivalent.
+Sources are named per row: `blob` is the loader image (loads at 0x40000000), `host` is
+Loader-2012.exe, `ours` is this repo's tooling.
+
+### Phase A - bootrom tier (PID 0x0001), stage-1 control frames
+
+| # | frame (ours, hex) | loader / host | reply |
+|---|---|---|---|
+| A1 | `0000180007ff000052494d2d426f6f744c6f616465720001` setmode(BootLoader) | blob FUN_0000xxxx dispatch on the stage-1 cmd byte; host FUN_005b6610 selects the persona | 49-byte type 0x09, name echoed |
+| A2 | `0000190007ff000052494d2d52414d4c6f6164657200000001` setmode(RAMLoader) | same; the 0x0001 window answers this with a 26-byte reply and then goes silent at 0x0A | type 0x09, name echoed, counter incremented |
+| A3 | `000008000aff0000` 0x0A pwd-info | the bootrom's password-info command | `0000080010010200` (READY, no password) |
+| A4 | (device sends) `00000c001302000000000000` 0x13 ready | unprompted; the pipe desyncs if it is not read | - |
+| A5 | `010010007b092b960c000000000001f0` STARTSEND magic | opens the stage-1 data phase | - |
+| A6 | `01001800ee5e519f14000000010004f0...` cmd 04 write-memory | stage-1 data write; the host's equivalent is the ramimage upload at host 0x5d9b80 | - |
+| A7 | `010010007a29cdc60c00000002000bf0` cmd 0x0B load-commit | commits and runs what was streamed | 0x0C, then re-enumerate to 0x8001 |
+
+Then the loader is uploaded, verified and executed, and the device re-enumerates as 0x8001.
+
+### Phase B - loader control tier (PID 0x8001)
+
+| # | frame (ours) | loader / host | reply |
+|---|---|---|---|
+| B1 | `0000190007ff...52414d4c6f6164657200000001` setmode(RAMLoader) | the loader's per-persona mode tables | `000031000802010052494d2d52414d4c6f6164657200000100` + capability suffix |
+| B2 | `000009000aff000002` 0x0A mode 2 | the port-state gate | the port state advances |
+
+### Phase C - RTAS tier, stage-2. Frame layout `{02 00}{total u16}{body u16}{tag u16}{payload}{crc u32}`
+
+The loader's `r4` (its message pointer) is the BODY, i.e. frame+4, so **`msg+4` is payload+0**. That one
+fact resolves every field offset below.
+
+| # | tag | payload (ours) | loader handler | host equivalent | reply |
+|---|---|---|---|---|---|
+| C1 | 0xB0 | 0 bytes | blob server main loop FUN_00010bcc, case 0xB0 | host FUN_005e1400 `FUN_005db810(0xb0,0xd0,0,...)` | 0xD0 + 4 bytes |
+| C2 | 0xF1 | 260 B, the whole table + gate types | dispatch case 0xF1 -> FUN_00003264, whose `switch` covers 0xF1-0xF6 and calls **FUN_0001db2c**, the range-table installer | host FUN_005e09d0 `FUN_005db810(0xf1,0xf6,0,_,1,_)` - a single 0xFF byte | 0xF6, first payload byte 0x01 |
+| C3 | 0xEE | 8 B: `{start u32, length u32}` = `{0x181, 0x1E8F}` | dispatch case 0xEE -> **FUN_000132c4**, ARM at 0x400134E0 | host FUN_005db960 `FUN_005db810(0xee,0xde,0,_,0x24,_)` - 36 B | 0xDE + `01 00 00 00` |
+| C4 | 0xFD | 4104 B: `{addr u32, pad u32, data}` | dispatch case 0xFD -> FUN_000132c4, ARM at 0x4001335C | host FUN_005dcdb0, sent via FUN_005f93b0 | 0xDF |
+| C5 | 0xC0 | 0 bytes | dispatch case 0xC0 -> ARM at 0x4001366C, tests `msg+3 & 0x40` | host FUN_005de580 `FUN_005db810(0xc0,6,0x40,_,0,_)` | 0x06 |
+| C6 | 0xDC | 8 B: `{addr u32, size u32}` | dispatch case 0xDC -> FUN_000132c4, ARM at 0x40013308, `ldmib r4,{r0,r5}` | host FUN_005dcc30 `FUN_005db810(0xdc,0xcc,0,_,0x24,_)` | 0xCC + u32 CRC |
+| C7 | 0xEF | 0 bytes | dispatch case 0xEF -> ARM at 0x40010FEC, `mov r0,#0xc7` | host FUN_005db630 "Requesting BootImage Exit" | 0xC7 |
+
+### What the trace changed
+
+**The erase (C3) was wrong twice, in opposite directions, and the second error was mine.** The handler
+branches on the BODY LENGTH at `msg+0`:
+
+- body < 0x24 -> length is taken from `msg+8` = payload+4, used as given (the SHORT branch)
+- body >= 0x24 -> length is `*(u32*)(msg+0x24)` = payload+0x20, multiplied by `*(u32*)0x40030054`,
+  the frame-ADDRESS unit 0x80000 - a BYTE count (the LONG branch)
+
+Our original payload was 8 bytes with a byte count, so the branch was right and the value wrong. I then
+"fixed" it to the host's 36-byte form, which selects the LONG branch and therefore multiplies again -
+the structure was right all along and the 36-byte form is actively wrong for a table in block indices.
+The host can use it because its table is in byte addresses (7.1e).
+
+The plan now sends 8 bytes, `{0x181, 7823}`, body_len 0x10, SHORT branch, range `[0x181, 0x2010)` -
+the partition, inside the table.
+
+**The program (C4) is correct and always was.** The handler's count is `*(u16*)(msg+0) - 0x10`, i.e. the
+BODY LENGTH minus the 16-byte frame overhead, not a payload field. Our body_len for a 4104-byte payload
+is 0x1010, so the count is 0x1000 = 4096 = exactly the data length. The address is `*(u32*)(msg+4)` =
+payload+0, which is where we put it.
+
+**The complete (C5) mode is right.** The handler tests `msg+3 & 0x40` and `msg+3` is the tag's high byte,
+so our DIR_HOST 0xF0 sets bit 6 and passes. The host's own value is 0x40 (7.4b).
+
+**Verified against the loader:** 0xEE and 0xEF route exactly where the jump table says, 0xF1 reaches the
+installer through FUN_00003264, and the installer's type list (0x1c, 0x22, 0x1b, 0x1f, 0x24, 0x20, 0x21)
+and its 50-entry cap match `mct.py`'s RANGE_CHUNK_TYPES exactly.
+
+### Still not traced
+
+The bootrom stage-1 data phase (A6/A7) is the least verified part: the frames are capture-derived, the
+bootrom is mask ROM, and the reference has no disassembly of it. Everything from B1 onward is checked
+against the loader's own code.
+
 ## 12. Exploit surface
 
 Consolidated catalogue of every lead (current and closed/negative): **`notes/exploit-leads.md`** (the
