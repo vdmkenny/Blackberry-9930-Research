@@ -565,3 +565,48 @@ machines), `rtas.py` (`cmd_frame`/`parse_cmd_frame` commands,
 decode over `parse_s1`), `regions.py` (info block + validator tables). CLI:
 `bb9900-cli {status,load,loader,rtas}`. Host tools import these; no module
 hand-rolls frames or CRC. (The scratch `usbtee.py` is a shim over `usbdev`.)
+
+### 2.9 THE PORT-STATE GATE (why the RTAS server never answers) — decompile-derived
+
+The RTAS server loop FUN_00010bcc polls with FUN_00018ecc and only treats a
+packet as a message when the port object (DAT_00018f84) is in state 5:
+
+    uVar5 = FUN_0001a8b4(2,1);                 // USB controller status
+    if ((uVar5 & DAT_00018f9c) != 0) {         // a packet arrived
+        uVar5 = FUN_0001a8b4(2);               // received length
+        *(uint*)(port + 0xc) = uVar5;
+        if (desc[2] == uVar5) {                // descriptor len check
+            if (*desc == 0) FUN_00018c00();    // run the descriptor engine
+            else if (*desc == 2 && *port == 5) return 1;   // -> EVENT 1 (message)
+        }
+        FUN_00018b60();
+    }
+    return 0;
+
+State 5 is written in exactly ONE place in the whole image: FUN_00018c00
+(the descriptor engine), which the poll calls for every arriving packet.
+That engine switches on **byte 1 of the received packet**:
+
+- case 7: compares bytes 2..17 of the packet with "RIM-BootLoader"
+  (0x40018fa4) or "RIM-RAMLoader" (0x40018fb4); on a match, port state
+  0 -> 1 and it copies 0x19 (25) bytes of the packet.
+- case 10: if packet byte 5 == 2 and port state == 1 -> port state = 5,
+  i.e. READY.
+
+Consequences (all static, no device needed):
+1. The RTAS server cannot receive ANYTHING until the host performs the
+   persona handshake followed by the case-10 step. Every frame we have sent,
+   in either format, was dropped for this reason alone.
+2. The packet must carry the request code at byte 1 and the persona at
+   byte 2. Our control-tier frame ({00 00}{len}{cmd}{mode}{00 00}{persona})
+   has cmd at byte 4, so the engine reads byte 1 = 0 -> case 0 -> no-op.
+   That is why the bulk arm answers (control tier) yet changes nothing.
+3. RIM's host does this with control transfers on EP0 (bRequest 7 for the
+   persona). The persona strings in the AppLoader Loader.exe (13,467,896 B,
+   strings only in corpus: recon/loader_exe_strings.txt lines 52184-52185)
+   confirm the host side knows these names; that binary is not on disk.
+
+Live status: one derived test of `set_persona_ctrl` (vendor control transfer,
+bRequest 7, persona data) on an already-spent 0x8001 enumeration timed out
+(EP0 unresponsive after heavy traffic on that pipe) — inconclusive, needs a
+fresh enumeration. Library: tools/bb9900/rtas.py `set_persona_ctrl`.

@@ -98,9 +98,28 @@ def parse_data_frame(frame: bytes) -> dict:
     return out
 
 
+PERSONA_BOOTLOADER = b"RIM-BootLoader\x00\x00"
+PERSONA_RAMLOADER = b"RIM-RAMLoader\x00\x00\x00"
+
+
+def set_persona_ctrl(dev, persona: bytes = PERSONA_RAMLOADER, bm: int = 0x40,
+                     req: int = 0x07, w_value: int = 0, w_index: int = 0, timeout: int = 3000):
+    """Vendor control transfer carrying the persona string.
+
+    The loader's descriptor engine (FUN_00018c00, reached from the port poll
+    FUN_00018ecc) switches on byte 1 of the received packet and compares bytes
+    2..17 with "RIM-BootLoader" / "RIM-RAMLoader" in its case 7 (request code
+    7). It is fed by whatever packet arrives, so the persona must be delivered
+    with the request code at byte 1 and the string at byte 2 -- i.e. as a
+    control transfer, not the bulk control frame (whose command sits at byte 4).
+    Passing this step moves the port state 0 -> 1; a second request moves it
+    1 -> 5, the only state in which the RTAS server loop polls for messages.
+    """
+    return dev.ctrl_transfer(bm, req, w_value, w_index, persona, timeout=timeout)
+
+
 class RTASSession(Session):
     """One RTAS session attempt against a fresh 0x8001 enumeration."""
-
     def __init__(self, dev, log_path="traffic.log"):
         super().__init__(dev, log_path=log_path, config=1)
         self.seq = 0
