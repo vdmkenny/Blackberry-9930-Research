@@ -205,6 +205,25 @@ class BootromSession(Session):
                 "pwd-info silent - the bootrom answered the persona frame but not this one, so the "
                 "control window is SPENT. One control session is granted per USB enumeration: "
                 "re-enumerate (port_reset or replug) and retry. Do not loop.")
+        # The device then sends a 12-byte 0x13 READY frame UNPROMPTED. It must be read before
+        # startSend, or the pipe desyncs and the info-block read times out.
+        t0 = time.time()
+        while time.time() - t0 < 8:
+            x = self._rd(1000)
+            if x and len(x) >= 5 and x[4] == 0x13:
+                break
+        self.t.write(EP_OUT, STARTSEND, timeout=3000)
+        info = b""
+        t0 = time.time()
+        while time.time() - t0 < 10:
+            x = self._rd(1500)
+            if x:
+                info += x
+            elif info:
+                break
+        if not info:
+            raise SessionError("no info block")
+        return info
 
     def load(self, image: bytes, base: int = 0x40000000, block: int = UNIT_BOOTROM - 20):
         """Stream image via 0x0B/0x09/0x0D + cmd-04 blocks. Returns bytes sent."""
