@@ -1233,6 +1233,35 @@ MCT's correct content source.
 - **Gate on the 0xDC reply, NOT on 0xF6**: 0xF6's status 1 comes from a branch that SKIPS FUN_0001db2c, so
   it does not prove the table was filled.
 
+### 7.5a The 0xF1 and 0xF2 payload forms, host vs ours
+
+The host's own senders give both payloads exactly (Loader-2012.exe FUN_005e09d0 and FUN_005e08f0):
+
+    FUN_005e09d0  UPGRADE_MCT_TO_RESIZABLE  0xF1 -> 0xF6
+        *(u8*)(dev + 0x24) = 0xff            the payload byte
+        FUN_005db810(0xf1, 0xf6, 0, &status, 1, timeout)     payload length 1
+        success requires the reply's first payload byte == 0x01
+
+    FUN_005e08f0  RESIZE_MCT_PARTITION      0xF2 -> 0xF5
+        *(u32*)(dev + 0x24) = <base>         payload dword 1
+        *(u32*)(dev + 0x28) = <size>         payload dword 2
+        FUN_005db810(0xf2, 0xf5, 0, &status, 8, timeout)     payload length 8
+        success requires the reply's first payload byte == 0x01
+
+So the vendor's 0xF1 payload is a SINGLE BYTE, 0xFF, and 0xFF is the TLV list terminator (mct.py
+END_CHUNK_TYPE). The device-side parser (FUN_0001db2c) reads a TLV list terminated by 0xFF, so the
+host's payload is an EMPTY list: "upgrade the MCT to resizable, no ranges supplied, use your own
+defaults".
+
+Our `descriptor_frame_from_table` sends a full 260-byte table for the same command, and the device
+also accepts it (0xF6). Both are therefore valid, and the difference is meaningful: the vendor asks
+the device to derive the layout, while we supply the ranges explicitly. The reply's first payload byte
+is 0x01 on success in both cases, which is what `R_DESCRIPTOR = 0xF6` with payload `01 00 00 00`
+already recorded.
+
+This narrows two unknowns: the 0xF1 payload form is a TLV list terminated by 0xFF (an empty one is
+legal), and the 0xF2 payload is two u32s.
+
 ### 7.6 Address mapping
 
 - **There is NO RAM→flash translation in the loader.** The program chain
@@ -2111,10 +2140,10 @@ Things not yet established. (Section references point at the consuming topic.)
 | 10 | MFGAUX decode | MML package |
 | 11 | Flash block size (turns MCT index 0x10 into a byte address); the pre-0x40030070 MCT read | §7.1 |
 | 12 | Partition names → addresses (needs a non-destructive device read) | §7.6 |
-| 13 | How the host delivers the descriptor into the descriptor flash block | §7.2 |
+| 13 | How the host delivers the descriptor into the descriptor flash block. Narrowed: the host's 0xF1 carries only 0xFF (an empty TLV list), so the vendor route never supplies a table - the table comes from the device. Our 260-byte 0xF1 is the host-route variant, and both are accepted | §7.2, §7.5a |
 | 14 | Which tag actually reaches FUN_0001db2c (descriptor install) | §5.4 |
 | 15 | The store-vs-flash span tension (record carries both a load and a flash address?) | §7.6, §9 |
-| 16 | 0xF2 payload form (source doc ambiguous) | §5.4 |
+| 16 | ~~0xF2 payload form~~ CLOSED: 8 bytes, two u32s (base, size); reply byte 0x01 on success | §7.5a |
 | 17 | ~~The 0xF1/0xF2/0xF6 host cmd byte~~ CLOSED: 0xF1 UPGRADE_MCT_TO_RESIZABLE, 0xF2 RESIZE_MCT_PARTITION, 0xF6 DOWNGRADE_MCT_FROM_RESIZABLE (host literals) | §10.3 |
 | 18 | BbDevMgr channel trailer contents, byte +1 semantics, name-vs-type relation | §10.2 |
 | 19 | How the persona handshake is issued below BbDevMgr. Narrowed: the handshake is an ordinary bulk frame (`FUN_005f93b0(cmd, mode, dev+0x20, len)` -> transport vtable +0x14), not a control transfer, which is why no control-transfer IOCTL is needed | §10.1, §10.6 |
