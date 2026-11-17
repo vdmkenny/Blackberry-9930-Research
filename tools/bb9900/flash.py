@@ -283,9 +283,8 @@ def descriptor_frame_from_table(table: bytes, gate: bool = True) -> bytes:
 
     `table` is an MCT block (tools/bb9900/mct.py). Its chunks are re-emitted verbatim as TLVs in
     order, then - when `gate` - the three types the install gate requires (0x1b, 0x24, 0x1c) are
-    appended over the table's own span. This matters: an accepted 0xF1 makes the loader program
-    what this frame describes, so a frame carrying only the gate types REPLACES the table's real
-    region chunks with the minimal gate set and leaves the flash described wrongly.
+    appended over the table's own span. An accepted 0xF1 programs what this frame describes, so a frame carrying only the gate types
+    replaces the table's region chunks with the minimal gate set.
 
     Layout matches the host builder: {magic}{header 0x0001001A}{TLVs}{09 08 00 00 <crc>}{FF FF FF FF}.
     """
