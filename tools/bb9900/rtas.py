@@ -241,8 +241,8 @@ class RTASSession(Session):
     def get_flash_id(self, tmo=4000, direction: int | None = None):
         """0xB1 metrics/flash-id probe (CMD_FLASH_ID).
 
-        NEGATIVE RESULT (§2.36): the reply is not a 4-byte flash ID (it came back as tag 0xC8
-        with a large, mostly-zero structure). Do not use this as a chip-ID source.
+        The 0xB1 probe does NOT return a 4-byte flash ID: the reply is tag 0xC8 with a large,
+        mostly-zero structure. Do not use it as a chip-ID source.
         """
         return self.send(CMD_FLASH_ID, tmo=tmo, direction=direction)
 
@@ -257,16 +257,14 @@ class RTASSession(Session):
 
     def descriptor(self, ranges, tlv_type: int = 0x1C, tmo=8000, direction: int | None = None):
         """0xF1 - parse the FLASH-BACKED descriptor. NOT RAM-ONLY: an accepted 0xF1 makes the loader
-        re-encode the descriptor and PROGRAM 0x1000 B to its flash descriptor block (ref 2.43).
+        re-encode the descriptor and PROGRAM 0x1000 B to its flash descriptor block (§7.2).
         The host payload is IGNORED: the loader reads the descriptor from RAM 0x400304C0, a lazy
         copy of that flash block, so sending this frame does NOT deliver a descriptor. Real
         delivery is a descriptor-block flash write (erase -> 0xFD -> 0xC0) BEFORE any 0xF1.
-        The earlier "RAM only, no flash" claim here was WRONG and led to a flash write being
-        briefed as read-only.
 
         Reply 0xF6 with payload 01 00 00 00. That the frame parsed does NOT prove the loader's
-        region table filled (the TLV type is unconfirmed), so a following 0xDC/0xE5 may still
-        answer 0xCE/0x03.
+        region table filled (the frame must also carry the 0x1b/0x24/0x1c TLV set for the install
+        path), so a following 0xDC/0xE5 may still answer 0xCE/0x03.
         """
         f = self._flash()
         return self.send(f.T_DESCRIPTOR_SETUP, f.descriptor_frame(ranges, tlv_type),

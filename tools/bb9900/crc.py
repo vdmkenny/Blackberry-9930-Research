@@ -6,7 +6,7 @@ byte-identical to the loader's own table routine and to zlib.crc32.
 Verified against the image: table at 0x40026fc0 (pointer stored at 0x1350) is
 the standard table; FUN_00001128 seeds 0xffffffff, FUN_00001130 steps
 `table[(b ^ crc) & 0xff] ^ (crc >> 8)`, FUN_0000125c finalizes with ~crc.
-Reference: notes/vdmkenny-protocol-reference.md §2.8.
+Reference: notes/vdmkenny-protocol-reference.md §5.5.
 """
 from __future__ import annotations
 import zlib

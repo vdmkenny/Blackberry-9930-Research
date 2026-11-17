@@ -8,9 +8,9 @@ preceding verify. exec + SET_CONFIGURATION(0) re-enumerates the loader at
 
 Loader: control tier serves setmode/mode tables and small queries (reply
 cmd = request + 1); all table commands reject ("USB Port not set!").
-The old "~3 writes per enumeration" budget was a HOST-SIDE artifact (§2.34):
-one enumeration carries the gate, the hello, the descriptor install and several
-range commands, each answered. Serialize strictly (send, read reply, send).
+The "~3 writes per enumeration" budget was a host-side artifact: one enumeration
+carries the gate, the hello, the descriptor install and several range commands,
+each answered. Serialize strictly (send, read reply, send).
 Port reset unwedges.
 """
 from __future__ import annotations
@@ -60,8 +60,7 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
        0x8004 --reboot_to_bootrom--> 0x0001 --handshake + load + verify--> exec_and_reattach
               -> 0x8001 --open_rtas_port(wait_ready=True)--> port state 5 --wait 0x13--> hello (0xB0)
 
-    This is the PROVEN sequence, verbatim, and it is the only one that has opened a
-    serving session on this device (§2.34/§2.42). The frames it emits, in order:
+    This is the only sequence that opens a serving session. The frames it emits, in order:
 
         gate 1   0000190007ff000052494d2d52414d4c6f6164657200000001   (cmd 7 + RIM-RAMLoader)
         gate 2   000008000a020000                                     (cmd 0x0A mode 2)
@@ -78,9 +77,8 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
 
     The hello reply is CHECKED: if the loader does not answer 0xB0 with 0xD0 the session is not
     serving, so this raises SessionError instead of handing back a silent session that a caller
-    would only discover one wasted write later (that silence — not a frame bug — is what made the
-    first real CLI run look like a session-open failure; §2.44). Pass require_hello=False to skip
-    the check. Returns (dev, loader_session, rtas_session).
+    would only discover one wasted write later. Pass require_hello=False to skip the check.
+    Returns (dev, loader_session, rtas_session).
     """
     from .rtas import RTASSession, DIR_HOST, reply_tag
     from .flash import R_HELLO
@@ -111,7 +109,7 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
         raise SessionError(
             f"loader did not answer the 0xB0 hello with 0xD0 (got {reply_tag(hr)!r}) — the session "
             f"is NOT serving. A silent/served-out port or an unsettled cycle; do not send further "
-            f"commands (they wedge the pipe). See notes/vdmkenny-protocol-reference.md §2.44.")
+            f"commands (they wedge the pipe). See notes/vdmkenny-protocol-reference.md §4.6.")
     return dev, ls, rs
 
 
@@ -142,15 +140,13 @@ class BootromSession(Session):
             except Exception:
                 time.sleep(1.5); continue
             r = self._rd(2000)
-            # A SERVING bootrom answers with type 0x09 AND the persona name echoed at offset 8.
-            # A TRANSITIONAL window answers type 0x08 with an all-zero payload and will fail the
-            # next step as "pwd-info silent" - an error that names the wrong thing. Live evidence
-            # 2026-11-17: serving = 00001a0009ff00 52494d2d426f6f744c6f61646572 00010200;
-            # transitional = 00001a0008000000000000000000000000000000000000000000.
+            # A SERVING bootrom ECHOES the persona name at offset 8; a TRANSITIONAL window answers
+            # type 0x08 with an all-zero payload in place of the echo and fails the next step.
+            #   serving      = 00001a0009ff00 52494d2d426f6f744c6f61646572 00010200
+            #   transitional = 00001a0008000000000000000000000000000000000000000000
             # SERVING is identified by the PERSONA BEING ECHOED at offset 8 - that is the signal.
-            # The type byte varies with state (01, 08 and 09 have all been observed live), so it
-            # must NOT be the test: requiring 0x09 rejected a perfectly good serving reply. The
-            # TRANSITIONAL window is the one that returns ZEROS in place of the echo.
+            # The type byte varies with state (01, 08 and 09 are observed), so it must NOT be the
+            # test. The TRANSITIONAL window is the one that returns ZEROS in place of the echo.
             if (r and len(r) >= 8 + len(PERSONA_BOOTLOADER)
                     and r[8:8 + len(PERSONA_BOOTLOADER)] == PERSONA_BOOTLOADER):
                 break

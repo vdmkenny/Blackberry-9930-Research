@@ -1,7 +1,6 @@
 """The MCT (Memory Configuration Table) - the device's own partition/region model.
 
-Established from RIM's OWN host tool (`Loader-2012.exe`), whose diagnostics name every field it
-reads. These strings are the evidence; they are quoted verbatim:
+Source: format strings in RIM's own host tool `Loader-2012.exe`, quoted verbatim:
 
     MCT:          block %d
     External MCT/HWV:  %sabled
@@ -11,27 +10,38 @@ reads. These strings are the evidence; they are quoted verbatim:
     MCT: Error in MCT:
     %i,%i,%i (Version, Requested Region, Actual Region)
     %-14s     error retrieving partition info
+    ACTIVE MCT NAND: 0x%08X-0x%08X      (host range, alongside NV:, OS NAND:, UMP NAND:, BR:)
 
 So: **the MCT is a FLASH BLOCK, and it is the source of the flash ID, the chip count, the OS
 address, the total size, and the BLOCK and SECTOR SIZES.** The host reads it off the device - or
 supplies it from outside ("External MCT/HWV").
 
-WHY THIS MATTERS (see reference 2.43 and 2.50):
+Structure (chunked; the field offsets/sizes and the checksum algorithm are NOT established):
 
-- The loader's range validator (FUN_0001da14) checks against a region table that comes FROM the
-  MCT block. The loader reads that block lazily into RAM 0x400304C0.
-- The validator's multiplier - the "unit" at RAM 0x40030054, previously unattributable - is the
-  MCT's block/sector size.
-- **The MCT block is what our 0xF1 frames rewrote on the 9900.** That is why the range commands
-  now return SILENCE rather than the 0xCE/0x03 rejection (the loader cannot read the block at all)
-  and why the OS will not boot.
-- **The repair mechanism is RIM's own: `External MCT/HWV`.** The MCT can be supplied from outside
-  the device, which is how a factory flow rebuilds a device whose on-flash table is unusable.
+    header    Num Records, Data Checksum, Header Version, Header Length
+    chunks    Type: 0x%02X, Chunk Header, Block Size, Headers Length
+    records   ID: 0x%08X
 
-STATUS OF THIS MODULE: the MODEL and the region NAMES are established from the host tool. The
-MCT's BYTE LAYOUT is NOT yet known - it is the subject of a static extraction from Loader-2012.exe
-and BBCFPCOM.dll. `parse()` therefore raises rather than guessing: an invented layout for a
-boot-critical structure is exactly the kind of reconstruction that damaged this device twice.
+Adjacent fields the host reports:
+
+    "External MCT/HWV: %sabled" is a DEVICE-REPORTED boot-mode field (printed with "Boot Mode:",
+      "Boot OS Count:", "Factory", "Expired factory mode"), not a host config path.
+    HWV is a version map: "HWV Entry %d: %04d - %04d"; the host reads it under registry key
+      Software\\Research In Motion\\BlackBerry\\Loader.
+    "Overlay" is an OS-type table: RAM_FACTORY_OS, FACTORY_OS, SHIPPING_OS, RMA_OS, STP_RAMIMAGE,
+      UNTRUSTED_OS, plus "Overlay Table: 0x%08X" - that names what 9900mfi_exe_overlay_image.bin is.
+
+Where these facts are used:
+
+    - The loader's range validator (FUN_0001da14) checks against a region table that comes FROM the
+      MCT block; the loader reads that block lazily into RAM 0x400304C0.
+    - The validator's multiplier - the "unit" at RAM 0x40030054 - is the MCT's block/sector size.
+    - RIM's repair route for a device whose on-flash MCT is unusable is `External MCT/HWV`: the MCT
+      can be supplied from outside the device, which is how a factory flow rebuilds it.
+
+STATUS OF THIS MODULE: the MODEL and the region NAMES are established from the host tool. The MCT's
+BYTE LAYOUT is NOT yet known, nor is the block's absolute address/index as the loader sees it, nor the
+MCT's correct content source. `parse()` therefore raises rather than guessing.
 """
 from __future__ import annotations
 
@@ -94,8 +104,7 @@ def parse(buf: bytes) -> dict:
     """
     raise NotImplementedError(
         "the MCT byte layout is not established yet. It is being extracted statically from "
-        "Loader-2012.exe and BBCFPCOM.dll. Do not invent it - this is a boot-critical structure "
-        "and a reconstructed layout is what damaged the device (reference 2.49).")
+        "Loader-2012.exe and BBCFPCOM.dll. Do not invent it - this is a boot-critical structure.")
 
 
 def unit_from_mct(mct: dict) -> int:

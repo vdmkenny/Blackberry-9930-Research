@@ -7,8 +7,7 @@ diagnostics name every field it takes from it ("Flash ID: no MCT!", "OS Address:
 outside ("External MCT/HWV: %sabled") - RIM's own repair route for a device whose on-flash table
 is unusable. See bb9900/mct.py.
 
-The validator's multiplier (the "unit") is the MCT's block/sector size - which is why it was
-never attributable from the loader image alone.
+The validator's multiplier (the "unit") is the MCT's block/sector size.
 
 TWO DISTINCT REGION STRUCTURES — do not conflate them:
 
@@ -26,9 +25,9 @@ TWO DISTINCT REGION STRUCTURES — do not conflate them:
 
 The bootrom masks (BOOTROM_WRITABLE) are decoded from the 768-B bootrom info block. They are
 the BOOTROM's own windows and are NOT what the loader validator uses: 0x41100000 sits inside
-the last bootrom window, yet the loader still rejected it with 0xCE/0x03.
+the last bootrom window, but the loader validator rejects it with 0xCE/0x03.
 
-THE DESCRIPTOR IS FLASH-BACKED, AND 0xF1/F2/F6 ARE FLASH-WRITING (§2.43)
+THE DESCRIPTOR IS FLASH-BACKED, AND 0xF1/F2/F6 ARE FLASH-WRITING (reference §7.2)
 ------------------------------------------------------------------------
 The (address,limit) table is not a host buffer and not a stage-2 payload: it lives in a FLASH
 BLOCK. RAM **0x400304C0** is a flash-backed descriptor BUFFER — read lazily via FUN_00000354 ->
@@ -44,7 +43,7 @@ with NO base term (see loader_region_ok), so with that entry only addresses up t
 accepted — every real flash address (0x41100000 included) answers 0xCE/0x03.
 
 BOOTSTRAP CONSEQUENCE: because the resident ceiling is ~0x200f, there is NO writable scratch range
-until the descriptor BLOCK is rewritten. The ONLY way to register our ranges is a flash write of
+until the descriptor BLOCK is rewritten. The ONLY way to register a range is a flash write of
 the descriptor block — erase (0xEE) -> stage (0xFD) -> commit (0xC0) — issued BEFORE any 0xF1, and
 that block is boot-critical (the descriptor is read at boot). So the descriptor write IS the
 bootstrap, and it is deliberately out of scope until the write path is proven on a scratch range.
@@ -59,7 +58,7 @@ LOADER_TABLE_UNIT = 0x40030054      # runtime page/sector unit; written by no co
 LOADER_RESIDENT_TABLE = 0x40101E00  # a SEPARATE fixed 4-entry table (flash probe FUN_00013dc0)
 LOADER_REJECT_STATUS = 0x03         # the validator's rejection status byte
 
-# --- the flash-backed descriptor (§2.43) --------------------------------------
+# --- the flash-backed descriptor (reference §7.2) -----------------------------
 LOADER_DESCRIPTOR_BUFFER = 0x400304C0   # flash-backed descriptor buffer (FUN_00000354 lazy read);
                                         # NOT the RX buffer (0x40101F34); NEVER host-fed
 LOADER_DESCRIPTOR_BLOCK_SIZE = 0x1000   # bytes an accepted 0xF1/F2/F6 programs to the flash block
@@ -117,8 +116,7 @@ def loader_region_ok(regions, unit: int, addr: int, length: int) -> bool:
 
         unit*addr + (length - 1) <= (limit + 1) * unit          # the UPPER BOUND
 
-    with NO base term in that bound — that is the part the earlier
-    `base + (count + 1) * unit` version got wrong. `base` only acts as a floor: the ARM also
+    with NO base term in that bound. `base` only acts as a floor: the ARM also
     skips an entry whose base is above the operation address
     (`subs r0, addr - base; sbcs r1; blo -> next entry`).
 
