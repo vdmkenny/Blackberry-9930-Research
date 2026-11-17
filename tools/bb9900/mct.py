@@ -170,6 +170,48 @@ CHUNK_TYPES = {
     0x3A: ("MCT_RADIO_FIXED_NAND", 0x0C, 3),
 }
 
+# Per-type field offsets, from the host's own geometry code (Loader-2012.exe FUN_004a9d00). The
+# chunk header is {type u8, len u8, param u16}, so these are offsets from the CHUNK START:
+#
+#   MCT_FLASH_CHIP (0x03):  +0x02 and +0x03 are two bytes printed as "chip %d/%d";
+#                           +0x04 = start, +0x08 = end, size = end - start + 1
+#   MCT_FS_FIXED   (0x07):  +0x08 = start, +0x0C = end, size = end - start + 1
+#
+# Sizes are in BYTES: with no MCT the host assumes 0x800000 (8 MiB) and prints totals as (total >> 10)
+# KiB. The FS_FIXED branch only runs for platform ids 0x104, 0x404 and 0x4000404.
+FIELD_OFFSETS = {
+    0x03: {"start": 0x04, "end": 0x08},
+    0x07: {"start": 0x08, "end": 0x0C},
+}
+# NOT established: the NAND variants. The 9900's own MCT carries no type-3 chunk at all - it carries
+# 0x1D (MCT_FLASH_CHIP_NAND) - so the ARM programmer's legacy loop (FUN_004a9d00, which iterates type
+# 3) sums zero for this device and the host takes its "No MCT, assuming 8M device" fallback there. The
+# NAND path is a different function (FUN_005cfa10, which reads MCT_FLASH_CHIP_NAND, MCT_MAPPING and
+# MCT_FLASH_CHIP by name) and its field offsets have not been read, so no offset is guessed here.
+# The device's 0x1D chunk does carry two dwords that look like (0, 0x1FFFF) - a plausible span, but
+# "plausible" is not the standard this file holds itself to.
+
+
+def span(chunk: dict):
+    """(start, end, size) for a chunk whose type has a known field layout, else None.
+
+    `chunk` is a dict from parse(). Returns None for types the host reads as a single value rather
+    than a span.
+    """
+    off = FIELD_OFFSETS.get(chunk["type"])
+    if off is None:
+        return None
+    vals = chunk.get("values") or []
+    # values are the dwords after the 4-byte chunk header; field offsets are from the chunk start
+    def at(o):
+        idx = (o - 4) // 4
+        return vals[idx] if 0 <= idx < len(vals) else None
+    a, b = at(off["start"]), at(off["end"])
+    if a is None or b is None:
+        return None
+    return a, b, (b - a + 1) & 0xFFFFFFFF
+
+
 # The host's enum name for a type byte, independent of the wording switch that MCT_TYPE_NAMES holds.
 # The two disagree only in phrasing; both come from the same table. 0x32 is the case worth knowing:
 # the switch prints "MCT: block %d" (the table's self-reference) and the enum calls it MCT_HWV_NAND.

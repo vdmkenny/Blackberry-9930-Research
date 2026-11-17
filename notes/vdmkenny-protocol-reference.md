@@ -1168,6 +1168,33 @@ Verified: the 256-entry table at 0x009459a8 is byte-identical to the standard re
 So `mct.py`'s `zlib.crc32(block[0:crc_offset])` is exact rather than merely close, and the same
 function is the right primitive for the frame trailer.
 
+### 7.1d The host's geometry derivation, and the NAND gap
+
+Loader-2012.exe FUN_004a9d00 (the ARM programmer's geometry) walks the MCT and computes the flash size:
+
+    for each MCT_FLASH_CHIP (type 3) chunk:
+        chip index and count = the bytes at chunk+2 and chunk+3, printed as "MCT Flash chip %d/%d"
+        size = *(u32*)(chunk + 8) - *(u32*)(chunk + 4) + 1        end@+8 minus start@+4
+        total += size
+    with no MCT: total = 0x800000, logged "No MCT, assuming 8M device"
+    print "Total physical flash space: %dK"  = total >> 10
+
+    gated on platform id 0x104, 0x404 or 0x4000404:
+    for each MCT_FS_FIXED (type 7) chunk:
+        size = *(u32*)(chunk + 0xC) - *(u32*)(chunk + 8) + 1      end@+0xC minus start@+8
+    total = fixed_fs + chip_count * 0x10000, then + 0x200000 if non-zero
+
+So the per-type field offsets differ: FLASH_CHIP reads a span at +4/+8, FS_FIXED at +8/+0xC, and the
+sizes are BYTES (the no-MCT fallback of 0x800000 is the 9900's 8 MiB, printed as 8192K).
+
+**The 9900 exercises the other branch.** Its own MCT carries no type-3 chunk: it carries 0x1D,
+MCT_FLASH_CHIP_NAND, which the legacy loop above does not read, so for this device FUN_004a9d00 sums
+zero and takes the 8M fallback. The NAND path is a different function (FUN_005cfa10, which looks up
+MCT_FLASH_CHIP_NAND, MCT_MAPPING and MCT_FLASH_CHIP by name) and its field offsets have NOT been read.
+`mct.py` therefore carries FIELD_OFFSETS for 0x03 and 0x07 only, with the NAND types explicitly
+recorded as not established rather than guessed. The device's 0x1D chunk does hold two dwords that
+look like (0, 0x1FFFF), which is a plausible span, but that is not evidence.
+
 ### 7.2 The descriptor (flash-backed)
 
 - **0x400304C0 is a flash-backed descriptor buffer, NOT the RX buffer.** The RTAS RX buffer is
