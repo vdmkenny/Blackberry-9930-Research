@@ -2,7 +2,7 @@
 
 Recovered from RIM's own host stack — `Loader-2012.exe fcn.005d9b00` (VA 0x5d9b00) and
 `BBCFPCOM.dll` — and mapped onto the 9900 loader's own dispatch. Full evidence:
-`research/cfp-sequence.md` and notes/vdmkenny-protocol-reference.md §2.23/§2.24/§2.27.
+`research/cfp-sequence.md` and notes/vdmkenny-protocol-reference.md §5.6/§5.7/§7.7.
 
 One logical command set, two wire encodings:
 
@@ -11,9 +11,9 @@ One logical command set, two wire encodings:
                          the cmd byte IS the device loader tag
 
 This module speaks the RTAS encoding, which is the tier proven live end-to-end
-(hello 0xB0 -> reply 0xD0, 2026-11-17).
+(hello 0xB0 -> reply 0xD0).
 
-BOOTSTRAP ORDERING (§2.43) — THE DESCRIPTOR IS FLASH-BACKED, read this before building a plan:
+BOOTSTRAP ORDERING (§7.2) — THE DESCRIPTOR IS FLASH-BACKED, read this before building a plan:
 
     * The loader's (address,size) descriptor lives in a FLASH BLOCK — not in host RAM and not in
       any stage-2 frame. RAM 0x400304C0 is a flash-backed descriptor BUFFER: it is read lazily via
@@ -40,7 +40,7 @@ Ordered sequence (host side, `fcn.005d9b00`):
 
     0  rate lead           F007            (transport rate-set; no device tag)
     1  DESCRIPTOR WRITE    tag 0xEE/0xFD/0xC0  THE REAL DELIVERY: erase -> 0xFD -> 0xC0 on the
-                                               flash descriptor BLOCK, BEFORE any 0xF1 (§2.43)
+                                               flash descriptor BLOCK, BEFORE any 0xF1 (§7.2)
     2  descriptor parse    F009  -> tag 0xF1/F2/F6  re-parse the FLASH-BACKED descriptor;
                                                FLASH-WRITING (an accepted one programs 0x1000 B to
                                                the descriptor block). The host payload is IGNORED.
@@ -59,7 +59,7 @@ PROVENANCE — do not blur these:
                       not read directly
   ARM-verified      : the object layout (frame+4; obj+2 cmd, obj+3 direction, obj+4 addr,
                       obj+8 count), 0xFD data at frame+0x10 with COUNT = 0xFF pad bytes,
-                      0xEE short form, and the 0xC0 commit testing bit 6 of obj+3 (§2.30/§2.37)
+                      0xEE short form, and the 0xC0 commit testing bit 6 of obj+3 (§5.2/§7.4)
 
 SAFETY: this module builds and (optionally) sends flash-mutating commands — including 0xF1/F2/F6,
 which program 0x1000 B to the flash descriptor block. `dry_run=True` is the default everywhere; a
@@ -82,22 +82,22 @@ T_HANDOFF = 0xDA
 T_LAL = 0xB3
 T_DESCRIPTOR_SETUP = 0xF1          # FLASH-WRITING parse trigger; device: FUN_0001db2c reads the
                                    # FLASH-BACKED descriptor buffer 0x400304C0 — not the host
-                                   # payload (§2.43). Accepted -> programs 0x1000 B to the block.
-T_DESCRIPTOR_SETUP_2 = 0xF2        # same family; FLASH-WRITING (§2.43)
-T_DESCRIPTOR_SETUP_3 = 0xF6        # same family; FLASH-WRITING (§2.43)
+                                   # payload (§7.2). Accepted -> programs 0x1000 B to the block.
+T_DESCRIPTOR_SETUP_2 = 0xF2        # same family; FLASH-WRITING (§7.2)
+T_DESCRIPTOR_SETUP_3 = 0xF6        # same family; FLASH-WRITING (§7.2)
 T_ERASE = 0xEE                     # inferred pairing; device: begin/erase -> reply 0xDE
 T_PROGRAM = 0xFD                   # inferred pairing; device: stage -> 0x40071e00 -> program
 T_COMPLETE = 0xC0                  # THE durability commit -> reply 0x06
 T_VERIFY = 0xDC                    # proven; device: checksum range -> reply 0xCC + CRC
 T_READ = 0xE5                      # proven; validated-range read -> reply 0xE9
-T_READ_ALT = (0xE4, 0xE6, 0xEB)    # the same read family (§2.23)
+T_READ_ALT = (0xE4, 0xE6, 0xEB)    # the same read family (§5.6)
 T_EXIT = 0xEF                      # proven; device: end -> reply 0xC7
 
 # ---------------------------------------------------------------- reply tags
 # ARM-verified request -> reply mapping; use these instead of bare numbers in output.
 R_HELLO = 0xD0                     # 0xB0 -> 0xD0, 4-byte RAM payload
 R_DESCRIPTOR = 0xF6                # 0xF1 -> 0xF6; FLASH-WRITING tag — payload 01 00 00 00 does
-                                   # NOT prove the region table filled (§2.43)
+                                   # NOT prove the region table filled (§7.2)
 R_VERIFY = 0xCC                    # 0xDC -> 0xCC success, + 4-byte CRC
 R_RANGE_INVALID = 0xCE             # 0xDC/0xE5 (and the writers) -> 1-byte payload
 R_RANGE_INVALID_STATUS = 0x03      # ... the validator's own rejection status (FUN_0001da14 @0x4001DAA0)
@@ -171,7 +171,7 @@ def range_reply_error(reply):
                                              (f" status {st:#04x}" if st is not None else "")))
     return None
 
-# descriptor TLV types the loader's parser reads as (address,size) pairs (§2.19)
+# descriptor TLV types the loader's parser reads as (address,size) pairs (§7.5)
 TLV_ADDR_RANGE = (0x1C, 0x22, 0x1B, 0x1F, 0x24)
 TLV_CRC = 0x09
 TLV_END = 0xFF
@@ -184,7 +184,7 @@ TARGET_SLOT = 0x40030078           # the 0xFD frame's declared address is record
 FLASH_BASE = 0x41100000            # RAM scratch read buffer the read-back verify uses - NOT MMIO
 DESCRIPTOR_BUFFER = 0x400304C0     # the FLASH-BACKED descriptor buffer (lazy read FUN_00000354 ->
                                    # FUN_00000318(mode 1,...)); NOT the RX buffer (0x40101F34) and
-                                   # NEVER fed by a host stage-2 payload (§2.43)
+                                   # NEVER fed by a host stage-2 payload (§7.2)
 DESCRIPTOR_BLOCK_SIZE = 0x1000     # bytes an accepted 0xF1/F2/F6 programs to the flash descriptor
                                    # block (FUN_000007f4 -> FUN_00000318(mode 2))
 
@@ -205,8 +205,8 @@ def tlv(t: int, payload: bytes) -> bytes:
     return bytes([t & 0xFF, len(payload) + 4]) + b"\x00\x00" + payload
 
 
-def descriptor_frame(ranges, tlv_type: int = 0x1C) -> bytes:
-    """The byte-exact loader descriptor frame — BUT THE LOADER IGNORES THIS HOST PAYLOAD (§2.43).
+def descriptor_frame(ranges, tlv_type: int = 0x1C, gate_set: bool = False) -> bytes:
+    """The byte-exact loader descriptor frame — BUT THE LOADER IGNORES THIS HOST PAYLOAD (§7.2).
 
     `ranges` = iterable of (address, size). The BYTES below are correct and verified, but sending
     them does NOT deliver a table: the loader's descriptor is FLASH-BACKED and it never consults the
@@ -220,30 +220,47 @@ def descriptor_frame(ranges, tlv_type: int = 0x1C) -> bytes:
     flash-backed cache, read lazily via FUN_00000354). That block's address and its re-encoded bytes
     are device-resident; this module does not invent them.
 
-    Two facts about the ENCODING below, both ARM-verified and both previously wrong here (they still
-    describe the frame correctly; it is the *delivery* claim that was wrong):
+    Facts about the ENCODING below, all ARM-verified:
 
     1. **The header word must be DESCRIPTOR_HEADER (0x0001001A).** FUN_000117fc rejects any frame
-       whose `frame[4] >> 16 > 1`. Carrying the range count there (our old `len(ranges) << 16` =
-       0x00020000) gets the frame dropped BEFORE any TLV is read.
+       whose `frame[4] >> 16 > 1`. Carrying the range count there (e.g. `len(ranges) << 16`) gets
+       the frame dropped BEFORE any TLV is read.
     2. **The validator has NO base term.** Its bound is `(field2 + 1) * unit`, so field2 must be an
        address-like LIMIT — `address + size` — and not a byte size.
+    3. **The install gate needs the 0x1b + 0x24 + 0x1c TLV set** (reference §5.4). FUN_00000804()
+       requires those types present AND the parser's synth satisfied; a 0x1c-only frame takes the
+       SKIP branch and installs nothing. `descriptor_frame` must therefore be able to emit the full
+       0x1b/0x24/0x1c set.
 
     Layout: {u32 magic}{u32 header}{12-byte range TLV...}{8-byte CRC TLV}. Verified byte-for-byte
     against a live 2-range case.
     """
     ranges = list(ranges)
-    body = b"".join(tlv(tlv_type, struct.pack("<II", a, a + s)) for a, s in ranges)
+    if gate_set:
+        # The install gate (FUN_00000804) requires types 0x1b AND 0x24 AND 0x1c present. In the
+        # minimal whole-image form each carries the same covering range: the lowest address and
+        # the highest address+size across `ranges`. Verified byte-for-byte against the host's
+        # frame extracted from Loader-2012.exe VA 0x5D0D50.
+        lo = min(a for a, _ in ranges)
+        hi = max(a + s for a, s in ranges)
+        body = b"".join(tlv(t, struct.pack("<II", lo, hi)) for t in (0x1B, 0x24, 0x1C))
+    else:
+        body = b"".join(tlv(tlv_type, struct.pack("<II", a, a + s)) for a, s in ranges)
     head = struct.pack("<II", DATA_MAGIC, DESCRIPTOR_HEADER)
     pre = head + body
-    return pre + tlv(TLV_CRC, struct.pack("<I", crc32_reflected(pre)))
+    frame = pre + tlv(TLV_CRC, struct.pack("<I", crc32_reflected(pre)))
+    if gate_set:
+        # The host's frame ends with 4 bytes of 0xFF after the CRC TLV (total = body + 20).
+        # Verified byte-for-byte against the frame extracted from Loader-2012.exe VA 0x5D0D50.
+        frame += b"\xff" * 4
+    return frame
 
 
 def erase_payload(addr: int, size: int) -> bytes:
     """0xEE SHORT form {addr u32, size u32}.
 
     body_len = 0x10 < 0x24, so the device takes the length from COUNT (obj+8) and erases the
-    plain range (ARM §2.37). Use this form for a range erase; the long form (an alternate
+    plain range (ARM §7.4). Use this form for a range erase; the long form (an alternate
     length at obj+0x24 scaled by an unlocatable runtime global) is not the plain path.
     """
     return struct.pack("<II", addr, size)
@@ -252,7 +269,7 @@ def erase_payload(addr: int, size: int) -> bytes:
 def program_payload(addr: int, data: bytes, pad: int = 0) -> bytes:
     """0xFD {addr u32}{pad u32}{data}.
 
-    ARM-verified payload (§2.37): data lands at frame+0x10 and runs to the frame's trailing
+    ARM-verified payload (§7.4): data lands at frame+0x10 and runs to the frame's trailing
     CRC32 (the device copies body_len - 0x10 bytes; the trailing 4 are the frame CRC and are
     NOT programmed). COUNT (obj+8) is the number of 0xFF PAD bytes appended after the data —
     NOT the data length — so it is 0 for a plain program. The declared address IS the flash
@@ -263,7 +280,7 @@ def program_payload(addr: int, data: bytes, pad: int = 0) -> bytes:
 
 def range_payload(addr: int, count: int) -> bytes:
     """{addr u32}{count u32} — the IDENTICAL payload both 0xDC (checksum) and 0xE5 (read)
-    take (ARM §2.30: obj+4 = ADDRESS, obj+8 = COUNT)."""
+    take (ARM §5.2: obj+4 = ADDRESS, obj+8 = COUNT)."""
     return struct.pack("<II", addr, count)
 
 
@@ -280,8 +297,8 @@ def read_payload(addr: int, size: int) -> bytes:
 def complete_payload() -> bytes:
     """0xC0 — the commit carries NO payload.
 
-    The 'flags 0x40' of the earlier decompile reading is really the DIRECTION byte obj+3
-    (ARM §2.30/§2.37): the case tests `tst obj+3, #0x40`, then program -> read-back verify ->
+    The 0x40 bit tested by the 0xC0 case is the DIRECTION byte obj+3
+    (ARM §5.2/§7.4): the case tests `tst obj+3, #0x40`, then program -> read-back verify ->
     clear -> reply 0x06 -> reset. So the commit frame is
     `build_s2(request_tag(0xC0, DIR_HOST), b"")` — a zero-length payload with direction 0xF0.
     """
@@ -300,7 +317,7 @@ class FlashPlan:
     Every step is (tag, payload, note, direction). Provenance is carried per step so a caller
     can see exactly which steps are host-verified and which are inferred pairings.
 
-    BOOTSTRAP (§2.43). The descriptor is FLASH-BACKED and 0xF1/F2/F6 never consult the host payload,
+    BOOTSTRAP (§7.2). The descriptor is FLASH-BACKED and 0xF1/F2/F6 never consult the host payload,
     so the plan does NOT (and cannot) install a descriptor by sending a 0xF1 frame. The real
     sequence puts the DESCRIPTOR-BLOCK WRITE first:
 
@@ -369,7 +386,7 @@ class FlashPlan:
         """Build a plan from an SFI image, VERIFYING it first.
 
         The image's own record stream supplies the (address,size) ranges, so the descriptor
-        we declare is the image's own declaration. A file that fails verification raises
+        declared is the image's own declaration. A file that fails verification raises
         unless require_verified=False — the point is that flashing an unverified image takes
         a deliberate act.
 
