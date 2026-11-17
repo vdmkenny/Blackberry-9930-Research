@@ -102,6 +102,88 @@ MCT_TYPE_NAMES = {
     0x38: "Cal Backup", 0x39: "QNX Partition", 0x3A: "Radio Fixed",
 }
 
+# The host's own MCT entry table, from Loader-2012.exe VA 0x00dd7920: 56 records of 40 bytes,
+# {u8 type, u32 chunk_length, char* name, u32 kind}. It is the same enumeration as the 59-case
+# wording switch at 0x5A0110 (type 0x09 = CRC, 0x0A = Password, 0x0C = Branding, 0x10 = OS Installer,
+# 0x0E = AppStore, 0x0F = BugDisp, 0x0B = HWV Entry, 0x12 = DSP OS, 0x13 = OS Extended,
+# 0x14 = BSNRegion, 0x17 = Bootrom - all agree), and it adds the CHUNK LENGTH and a KIND per type.
+#
+# kind: 1 = a fixed/derived entry the host fills itself, 2 = a chip descriptor, 3 = a region entry.
+# The host's MCT text parser (FUN_005cfa10) builds each chunk header as (length << 8) | type, which
+# is exactly the {type u8, len u8} pair this module parses.
+CHUNK_TYPES = {
+    0x01: ("MCT_OS_FIXED", 0x0C, 3),
+    0x02: ("MCT_OS_DYNAMIC", 0x08, 3),
+    0x03: ("MCT_FLASH_CHIP", 0x0C, 2),
+    0x04: ("MCT_MAPPING", 0x10, 3),
+    0x05: ("MCT_OS_NV", 0x14, 3),
+    0x06: ("MCT_QC_NV", 0x14, 3),
+    0x07: ("MCT_FS_FIXED", 0x14, 3),
+    0x08: ("MCT_FS_DYNAMIC", 0x10, 3),
+    0x09: ("MCT_CRC", 0x08, 3),
+    0x0A: ("MCT_PASSWORD", 0x08, 3),
+    0x0B: ("MCT_HWV_ENTRY", 0x04, 1),
+    0x0C: ("MCT_BRANDING", 0x0C, 3),
+    0x0E: ("MCT_APPSTORE", 0x10, 3),
+    0x0F: ("MCT_BUGDISP", 0x10, 3),
+    0x10: ("MCT_INSTALLER", 0x0C, 3),
+    0x12: ("MCT_DSP_OS", 0x0C, 3),
+    0x13: ("MCT_OS_EXTENDED", 0x0C, 3),
+    0x14: ("MCT_BSN_REGION", 0x0C, 3),
+    0x15: ("MCT_FS_DYNAMIC_MINSTART", 0x14, 3),
+    0x16: ("MCT_FS_FIXED_MINSTART", 0x18, 3),
+    0x17: ("MCT_BOOTROM_START", 0x0C, 3),
+    0x18: ("MCT_BOOTROM_NAND", 0x0C, 3),
+    0x19: ("MCT_OS_DYNAMIC_NAND", 0x08, 3),
+    0x1A: ("MCT_FS_DYNAMIC_NAND", 0x08, 3),
+    0x1B: ("MCT_OS_FIXED_NAND", 0x0C, 3),
+    0x1C: ("MCT_FS_FIXED_NAND", 0x0C, 3),
+    0x1D: ("MCT_FLASH_CHIP_NAND", 0x0C, 2),
+    0x1E: ("MCT_OS_NV_NAND", 0x0C, 3),
+    0x1F: ("MCT_INSTALLER_NAND", 0x0C, 3),
+    0x20: ("MCT_EFS_MODEM_PARTITION", 0x0C, 3),
+    0x21: ("MCT_EFS_APPS_PARTITION", 0x0C, 3),
+    0x22: ("MCT_FAT_FS_NAND", 0x0C, 3),
+    0x23: ("MCT_RAM_CHIP", 0x0C, 1),
+    0x24: ("MCT_UMP_FIXED_NAND", 0x0C, 3),
+    0x25: ("MCT_ENHANCED_NAND", 0x0C, 3),
+    0x26: ("MCT_NAND_CFG", 0x0C, 1),
+    0x27: ("MCT_FS_NATIVE_NAND", 0x0C, 1),
+    0x28: ("MCT_TEST_NAND", 0x0C, 3),
+    0x29: ("MCT_BOOTROM_SEC_NAND", 0x0C, 3),
+    0x2A: ("MCT_BOOTROM_RESERVED", 0x0C, 3),
+    0x2B: ("MCT_BOOT0_MMC", 0x0C, 1),
+    0x2C: ("MCT_BOOT1_MMC", 0x0C, 1),
+    0x2D: ("MCT_GP0_MMC", 0x0C, 1),
+    0x2E: ("MCT_GP1_MMC", 0x0C, 1),
+    0x2F: ("MCT_GP2_MMC", 0x0C, 1),
+    0x30: ("MCT_GP3_MMC", 0x0C, 1),
+    0x31: ("MCT_USR_MMC", 0x0C, 1),
+    0x32: ("MCT_HWV_NAND", 0x08, 1),
+    0x33: ("MCT_MFG_NAND", 0x0C, 3),
+    0x34: ("MCT_MBR_NAND", 0x0C, 3),
+    0x35: ("MCT_OS_QNX", 0x0C, 2),
+    0x36: ("MCT_BRANDING_NAND", 0x0C, 3),
+    0x37: ("MCT_CAL_WORKING", 0x0C, 3),
+    0x38: ("MCT_CAL_BACKUP", 0x0C, 3),
+    0x39: ("MCT_QNX", 0x18, 2),
+    0x3A: ("MCT_RADIO_FIXED_NAND", 0x0C, 3),
+}
+
+# The host's enum name for a type byte, independent of the wording switch that MCT_TYPE_NAMES holds.
+# The two disagree only in phrasing; both come from the same table. 0x32 is the case worth knowing:
+# the switch prints "MCT: block %d" (the table's self-reference) and the enum calls it MCT_HWV_NAND.
+def enum_name(t: int) -> str:
+    e = CHUNK_TYPES.get(t)
+    return e[0] if e else "UNKNOWN"
+
+
+def expected_length(t: int):
+    """The chunk length the host's table declares for a type, or None."""
+    e = CHUNK_TYPES.get(t)
+    return e[1] if e else None
+
+
 # The MCT is SELF-DESCRIBING. The loader holds the block's location in one RAM word, 0x40030070,
 # written only by the boot MCT parser FUN_00013dc0 and set from the resident MCT's own chunks, in
 # this order: chunk 0x32 present -> value@+4; else chunk 0x29 -> value@+8 plus 1; else chunk 0x18
