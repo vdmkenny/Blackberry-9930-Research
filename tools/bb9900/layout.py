@@ -1,0 +1,111 @@
+"""The device's FLASH LAYOUT - byte-address regions, from the factory installer's own tables.
+
+Source: `9900mfi.exe` carries MCT-format layout tables. Their chunk types are the `(addr)` variants
+(0x02 OS Dynamic, 0x03 Flash Chip, 0x05 OS NV, 0x08 FS Dynamic), which carry BYTE addresses - unlike
+the device's own table, whose `(blocks)` variants (0x1b/0x1c/0x1d/0x1e/0x19/0x1a) carry block
+indices. Two variants are present:
+
+    @0xd7ec0   Flash Chip 0x01000000-0x017fffff (24 MB)   FS Dynamic 0x00010000-0x017effff unit 0x10000
+    @0xd7f18   Flash Chip 0x01000000-0x013fffff  (4 MB)   FS Dynamic 0x00010000-0x013fffff unit 0x10000
+
+Both carry unit 0x10000, which is the flash BLOCK SIZE and matches the device table's chunk 0x26.
+
+RELATION TO THE WIRE: a 0xEE/0xFD frame ADDRESS is a BLOCK INDEX, not a byte address, and the loader
+multiplies both the address and the validator's table bounds by unit = *0x40030054. So a layout byte
+address becomes a frame address as `byte_address // block_size`.
+
+`FlashPlan` builds its ranges from an SFI's record ranges, which are IMAGE LOAD addresses
+(parse_sfi restricts them to 0x40000000..0x50000000 and 0xFFFE0000.., where the loader itself runs).
+Those are NOT flash regions. The flash regions are these.
+"""
+from __future__ import annotations
+
+import struct
+
+from . import mct as _mct
+
+# Tables found in 9900mfi.exe. Located by scanning for the MCT magic and validating.
+DEFAULT_TABLE_OFFSETS = (0xD7EC0, 0xD7F18)
+SCAN_CHUNK = 0x1000
+
+# The (addr) chunk types: byte addresses.
+ADDR_REGION_TYPES = {
+    0x01: "OS Fixed",
+    0x02: "OS Dynamic",
+    0x03: "Flash Chip",
+    0x05: "OS NV",
+    0x07: "FS Fixed",
+    0x08: "FS Dynamic",
+    0x0C: "Branding",
+    0x10: "OS Installer",
+    0x17: "Bootrom",
+}
+
+
+def find_tables(path: str) -> list:
+    """Every valid layout table in `path`, as (offset, parsed_mct)."""
+    d = open(path, "rb").read()
+    out, i = [], 0
+    magic = struct.pack("<I", _mct.MAGIC)
+    while True:
+        i = d.find(magic, i)
+        if i < 0:
+            break
+        try:
+            m = _mct.parse(d[i:i + SCAN_CHUNK])
+            if any(c["type"] in ADDR_REGION_TYPES for c in m["chunks"]):
+                out.append((i, m))
+        except Exception:
+            pass
+        i += 4
+    return out
+
+
+def regions(m: dict) -> list:
+    """The (name, base, end, unit) byte-address regions in a layout table.
+
+    Values are read positionally: a two-value chunk is {base, end}; a three-value FS Dynamic is
+    {base, end, unit}; OS NV is {unit, base, end, unit}. Only the fields the host's own diagnostics
+    name are exposed - base, end and unit.
+    """
+    out = []
+    for c in m["chunks"]:
+        name = ADDR_REGION_TYPES.get(c["type"])
+        if not name:
+            continue
+        v = c["values"]
+        if len(v) >= 3:
+            base, end, unit = v[0], v[1], v[2]
+            if c["type"] == 0x05:            # OS NV: {unit, base, end, unit}
+                unit, base, end = v[0], v[1], v[2]
+        elif len(v) == 2:
+            base, end, unit = v[0], v[1], 0
+        elif len(v) == 1:
+            # A single value is a BASE with no end stated (OS Dynamic 0x01010000 in both tables).
+            base, end, unit = v[0], v[0], 0
+        else:
+            continue
+        out.append((name, base, end, unit))
+    return out
+
+
+def block_size(m: dict) -> int:
+    """The layout's block size: the FS Dynamic unit, else the device table default."""
+    for _, _, _, unit in regions(m):
+        if unit:
+            return unit
+    return 0x10000
+
+
+def to_frame_addr(byte_address: int, unit: int) -> int:
+    """A layout byte address as a 0xEE/0xFD frame ADDRESS (a block index)."""
+    return byte_address // unit
+
+
+def format_report(m: dict) -> str:
+    bs = block_size(m)
+    out = [f"layout table: {len(m['chunks'])} chunks, block size {bs:#x}, crc_ok={m['crc_ok']}"]
+    for name, base, end, unit in regions(m):
+        out.append(f"  {name:14s} {base:#010x}-{end:#010x}  unit {unit:#x}"
+                   f"  -> blocks {to_frame_addr(base, bs or 1):#x}-{to_frame_addr(end, bs or 1):#x}")
+    return "\n".join(out)
