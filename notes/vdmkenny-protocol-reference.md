@@ -628,3 +628,40 @@ Live status: one derived test of `set_persona_ctrl` (vendor control transfer,
 bRequest 7, persona data) on an already-spent 0x8001 enumeration timed out
 (EP0 unresponsive after heavy traffic on that pipe) — inconclusive, needs a
 fresh enumeration. Library: tools/bb9900/rtas.py `set_persona_ctrl`.
+
+### 2.10 Host-side RTAS/CFP implementation IS on disk (corpus) — search error corrected
+
+The persona strings are stored **UTF-16** in RIM's host binaries. Every earlier
+"no persona strings in any RIM host binary" result (incl. session10 note) was an
+ASCII-only search and is WRONG. With UTF-16 included, the personas appear in
+Loader.exe, BBCFPCOM.dll, 9900mfi.exe.
+
+- **Loader.exe (11,077,720 B, host-download/, Data1.cab, apploader/):**
+  - personas in .rdata: `RIM UPL` 0x940f7c, `RIM-BootNUKE` 0x940f9c,
+    `RIM-RAMLoader` 0x940fb8, `RIM-BootLoader` 0x940fd4 (+ `patriot` 0x940f8c).
+  - mode switch at 0x5b6610: switch on mode 0..4, each case pushes a persona into
+    a SetMode virtual call. Logs: "Attempting to open Channel" (0x940ff4),
+    "ramimage channel already open" (0x940eb0), "Checking if stuck in ramimage..."
+    (0x940f34), "Device in ramimage, attempting to reset by closing channel..."
+    (0x940ef4), "RTAS error: 0x%X" (0x940f68).
+  - ramimage upload at 0x5d9b80: builds F009 frames
+    {u32 ~crc}{u32 total=0x14}{u16 seq}{u16 tag=0xf009}{u32 a}{u32 b} via
+    0x5d4160, sends via 0x5d8e30, validates the reply (tag 0xff09, len 6,
+    status 0x80000000) — confirms the tier-2 F-frame format already implemented.
+  - `COMRTASSupport` / `IRTASSupport` classes; COM server CLSID
+    {0379C87F-28BC-4BDF-9744-DAF0C4285BE4}, IID {1C741F3A-5EED-4C67-9EB9-BAE0C5729524}.
+  - "USB driver is too old to support RTAS. Upgrade to at least 4.0.1.1." →
+    RTAS is implemented in the USB driver; RimUsb.sys we hold is 4.2.0.14 (KMDF
+    bulk R/W, rimusbbulkrwr.c) so it qualifies.
+- **BBCFPCOM.dll (5,128,192 B, recon/mml/MML-bin + recon/device-day):** implements
+  that CLSID; contains the UTF-16 personas (0x1007f684 RAMLoader, 0x1007f6a0
+  BootLoader), "RTAS error: 0x%X", "Requesting RTAS permission",
+  "UploadRamImage ...", "STP/BRL/EDW ramimage", RamImageFileImage. This is the
+  host RTAS/CFP stack.
+- **BBToolAuth.exe (143,360 B):** the RTAS permission broker ("RTAS error. See
+  BBToolAuth log for details.").
+
+**Consequence:** the host-defined unknowns (the persona packet framing and case
+10's payload) are answerable statically from BBCFPCOM.dll — no new artifact needs
+to be found or downloaded. Next step: targeted Ghidra analysis of BBCFPCOM.dll
+around the persona refs (0x10025c00+) and the RTAS request builder.
