@@ -1722,3 +1722,29 @@ Gate on the 0xDC reply after each step, NEVER on the 0xFx status.
 4. Control: **0xF1** with the FULL frame -> status 1 + skip.
 5. All failed? Send the frame RAW (magic first at 0x400304C0), then trigger.
 6. A correctly-flavoured install still failing -> suspect unit==0; check with 0xF5/0xF4.
+
+### 2.41 A `send` verb, so the 2.40 test is runnable as CLI calls
+
+`bb9900-cli.py send <TAG_HEX> [PAYLOAD_HEX] [--file FILE] [--dir D] [--commit --confirm TOKEN]` -
+one arbitrary stage-2 frame, built through the library's own `rtas.request_frame` (no hand-rolled
+framing/CRC). Dry run by default; `--commit` + `--confirm` uses the SAME `_commit_gate` convention
+as erase/program (token = the full tag hex, identical REFUSED message, exit 1, nothing sent).
+Strict hex validation on tag and payload; `--file` auto-detects hex text vs raw binary. The
+`--help` epilog carries the six-step RAM-only test with the frames verbatim.
+
+Verified (parent, real output): `send b0 --dir 0` -> `02000c000800b0004b593500`, identical to the
+known-good hello; `send dc 0000104100100000 --dir 0` -> `020014001000dc00000010410010000046948348`,
+identical to the captured 0xDC frame; `--commit` without `--confirm` refuses with exit 1.
+
+**Two errors in the brief that the implementer caught (recorded because they were ours):**
+
+1. "`send b0 4b593500` should equal the hello" is impossible - `4b593500` is the hello's CRC32, not
+   its payload. The hello's payload is EMPTY; the reproducing call is `send b0 --dir 0`.
+2. The 0xDC payload was written with a stray leading byte; the real 8-byte payload is
+   `0000104100100000` (= `flash.range_payload(0x41100000, 0x1000)`).
+
+Note also that the captured 0xDC frame's tag is `dc00` - direction 0x00 - consistent with the
+`--dir 0` finding in 2.39. Our live frames used 0xF0 and also worked; only 0xC0 tests that bit.
+
+**Limit:** step 5 of the 2.40 test (RAW EP_OUT, no stage-2 wrapper) cannot be done by `send`, which
+always wraps. Step 3's 0xF2 payload form remains UNCONFIRMED - the source doc is ambiguous.

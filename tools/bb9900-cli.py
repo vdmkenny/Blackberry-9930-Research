@@ -23,6 +23,14 @@ Device, WRITE PATH — every one is a DRY RUN unless --commit AND --confirm TOKE
   complete                                          0xC0 THE durability commit         WRITES FLASH
   end                                               0xEF exit the loader's loop        WRITES (state)
   flash   <image> [--region ADDR:SIZE] [--data FILE] the whole plan via flash.run       WRITES FLASH
+  send    <TAG> <PAYLOAD> | <TAG> --file FILE        ONE arbitrary stage-2 frame        ARBITRARY
+                                                      (RAM-only for the §2.40 test)
+
+`send` fires EXACTLY ONE stage-2 frame with any tag/payload you give it (framing and CRC come
+from bb9900.rtas.request_frame / _s1_frames.build_s2 — nothing is hand-rolled). It is RAM-only
+whenever the tag is one of the descriptor/query commands; its --help epilog carries the six-step
+RAM-ONLY descriptor test from reference §2.40 (no flash write). Same safety as every write verb:
+dry run prints the exact frame; the --confirm token is the full tag hex (e.g. `f0b0`).
 
 Existing device verbs (unchanged arguments):
   load <image>, loader, rtas
@@ -57,6 +65,7 @@ import argparse
 import json
 import os
 import sys
+from typing import NoReturn
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -171,6 +180,96 @@ def _dry_banner(token, frames=1):
     print(f"DRY RUN — nothing was sent ({frames} frame{'s' if frames != 1 else ''} shown above).")
     print(f"To actually send:  re-run with  --commit --confirm {token}")
     print("This writes the device's flash. Make sure that is what you want.")
+
+
+# ------------------------------------------------------- send: strict hex + payload
+def _refuse(msg) -> NoReturn:
+    """A validation refusal: clear message, exit code 1, nothing sent."""
+    print(f"REFUSED: {msg} Nothing was sent.")
+    raise SystemExit(EXIT_FAIL)
+
+
+def _hex_arg(s, what, allow_empty: bool = True) -> bytes:
+    """Strictly parse a hex string -> bytes (rejects odd length / non-hex / empty unless allowed)."""
+    t = "".join((s or "").split())          # tolerate internal whitespace, nothing else
+    if not t:
+        if allow_empty:
+            return b""
+        _refuse(f"{what} is empty.")
+    if len(t) % 2:
+        _refuse(f"{what} hex must have an even number of digits (got {len(t)}): {s!r}")
+    try:
+        return bytes.fromhex(t)
+    except ValueError:
+        _refuse(f"{what} is not valid hex: {s!r}")
+
+
+def _parse_tag(s, default_dir) -> tuple:
+    """'b0' -> (0x_dir|0xb0 full tag, literal=False); 'f0b0' -> (0xf0b0, literal=True).
+
+    A 1-byte tag is the command byte and the direction comes from --dir (the same convention
+    every other device verb uses). A 2-byte tag is taken verbatim as the full u16 tag.
+    """
+    raw = _hex_arg(s, "tag", allow_empty=False)
+    if len(raw) > 2:
+        _refuse(f"tag is {len(raw)} bytes; give 1 byte (command, high byte from --dir) "
+                f"or 2 bytes (full tag): {s!r}")
+    if len(raw) == 1:
+        return (((default_dir & 0xFF) << 8) | raw[0], False)
+    return (raw[0] | (raw[1] << 8), True)
+
+
+def _payload_from_file(path) -> bytes:
+    """Payload from a file: hex text (whitespace allowed) is decoded, else raw binary is used.
+
+    The two forms are auto-detected: if the whole file is hex digits (+ whitespace) and has an
+    even count, it is read as hex; otherwise the raw bytes are the payload.
+    """
+    if not os.path.exists(path):
+        _refuse(f"payload --file not found: {path}")
+    raw = open(path, "rb").read()
+    text = raw.decode("ascii", "ignore")
+    compact = "".join(text.split())
+    is_hex = bool(compact) and len(compact) % 2 == 0 and all(c in "0123456789abcdefABCDEF" for c in compact)
+    if is_hex:
+        print(f"  --file {path}: {len(compact) // 2} B decoded from hex text")
+        return bytes.fromhex(compact)
+    print(f"  --file {path}: {len(raw)} B used as raw binary")
+    return raw
+
+
+def _resolve_payload(args) -> bytes:
+    if args.file is not None:
+        if args.payload is not None:
+            _refuse("give the payload EITHER as PAYLOAD_HEX or with --file, not both.")
+        return _payload_from_file(args.file)
+    return _hex_arg(args.payload, "payload", allow_empty=True)
+
+
+def _print_reply(r):
+    """Print a parsed reply: tag + name (reply_name) + payload hex + a short interpretation."""
+    if not r:
+        print("  reply: none — the device returned nothing (silent)")
+        return None
+    t = reply_tag(r)
+    p = reply_payload(r)
+    print(f"  reply: tag {t:#04x}  —  {flash.reply_name(t)}")
+    if p:
+        print(f"    payload ({len(p)} B): {p.hex()}")
+    if t == flash.R_VERIFY:
+        crc = flash.verify_reply_crc(r)
+        print(f"    ^ 0xCC verify OK; device CRC = {crc if crc is None else hex(crc)} "
+              f"(gate the §2.40 test on THIS)")
+    elif t == flash.R_RANGE_INVALID:
+        err = flash.range_reply_error(r)
+        if err:
+            print(f"    ^ {err[1]} — the descriptor/partition table does not cover the range")
+    elif t == flash.R_READ:
+        hdr, data = flash.read_reply_data(r)
+        print(f"    ^ read reply cap {hdr if hdr is None else hex(hdr)}, {len(data)} B of data")
+    elif p and len(p) >= 4:
+        print(f"    ^ first u32 (LE) = {int.from_bytes(p[:4], 'little'):#010x}")
+    return t
 
 
 # ============================================================ offline verbs
@@ -484,6 +583,67 @@ def cmd_end(args):
     return EXIT_OK if t == flash.R_EXIT else EXIT_FAIL
 
 
+_SEND_EPILOG = """\
+RAM-ONLY descriptor test (reference §2.40 / research/descriptor-followup.md §6)
+=============================================================================
+No flash is written: every frame is a RAM-only descriptor/query install. Gate EVERY
+step on the 0xDC reply (0xCC = covered, 0xCE + 1 byte 0x03 = still not covered),
+NEVER on the 0xFx status. Add --dir 0 to reproduce the captured host frames (the
+default --dir is 0xf0). Each line below is a plain CLI call.
+
+Single range: base=0x41100000, size=0x1000, end=0x41101000.
+
+Frames (the loader's own TLV encoding; header word 0x0001001A; CRC TLV 09 08 00 00
+<crc32>), copied VERBATIM from the doc. Replace each <F_B>/<F_C> with the hex shown:
+
+  F_A  0x1C-only (current)    4a56be921a0001001c0c0000000010410010104109080000dd7105ae          (28 B)  dead end
+  F_B  FULL 0x1b+0x24+0x1c    4a56be921a0001001b0c00000000104100001041240c000000001041000010411c0c0000000010410010104109080000814a9b78  (52 B)
+  F_C  PAIR 0x19+0x1a         4a56be921a00010019080000000010411a0800000010104109080000ef324594          (32 B)
+
+Steps:
+  1) send f6 <F_B>            # -> expect 0xF9 (status 1; has 1b+24+1c)
+     checksum 41100000:1000   # -> gate: 0xCC ok / 0xCE 03 not
+  2) send f1 <F_C>            # -> expect 0xF6 (status 1; 0x19+0x1a)
+     checksum 41100000:1000
+  3) send f2 <F2_PAYLOAD>     # 0xF2 -> 0xF5. The payload form is UNCONFIRMED in the doc;
+                              #    reading A: {selector=02 00 00 00}{u32 00000000}
+                              #    reading B: that 8-byte block PREPENDED to <F_B>
+     checksum 41100000:1000
+  4) send f1 <F_B>            # CONTROL: expect 0xF6 status 1 + parser SKIPPED
+  5) RAW EP_OUT, NO stage-2 wrapper: write <F_B> so buf[0:4]==4a56be92, then the
+     0xF6/0xF1 trigger frame, then 0xDC. `send` ALWAYS adds the stage-2 wrapper, so it
+     cannot run step 5 - that path needs a raw endpoint write.
+  6) send f4                  # -> 0xF7, 8 B: read the descriptor tables back
+     send f5 00000000         # -> 0xF8, 68 B: read entry 0
+
+Diagnostics (RAM-only): `checksum 41101000:1000` (just past the declared range) must
+return 0xCE/0x03 - a cheap proof the validator is using YOUR table.
+"""
+
+
+def cmd_send(args):
+    tag, literal = _parse_tag(args.tag, args.dir)
+    payload = _resolve_payload(args)
+    frame = request_frame(tag & 0xFF, payload, (tag >> 8) & 0xFF)   # library framing/CRC only
+    who = "from the 2-byte tag" if literal else "from --dir"
+    print("send — ONE stage-2 frame (arbitrary tag)")
+    print(f"  tag      {tag:#06x}  (command {tag & 0xFF:#04x}, direction {(tag >> 8) & 0xFF:#04x} {who})")
+    print(f"  payload  {len(payload)} B" + (f": {payload.hex()}" if payload else " (empty)"))
+    print(f"  frame [{len(frame)} B]: {frame.hex()}")
+    print("  (framing + CRC from bb9900.rtas.request_frame — stage-2, not hand-rolled)")
+    if tag & 0xFF in (flash.T_DESCRIPTOR_SETUP, flash.T_DESCRIPTOR_SETUP_2, flash.T_DESCRIPTOR_SETUP_3):
+        print("  (descriptor-family tag — RAM only; see the §2.40 test in --help)")
+    token = f"{tag:04x}"                                   # what --confirm must equal
+    send = _commit_gate(args, token, f"send tag {tag:#06x}")
+    if send is None:
+        _dry_banner(token)
+        return EXIT_OK
+    dev, ls, rs = _open_rtas(args)                          # cycle -> gate -> 0x13 ready -> hello
+    r = rs.send(tag & 0xFF, payload, direction=(tag >> 8) & 0xFF)
+    _print_reply(r)
+    return EXIT_OK
+
+
 def cmd_flash(args):
     try:
         plan, rep = flash.FlashPlan.from_sfi(args.image, expect_hwid=args.expect_hwid,
@@ -720,6 +880,21 @@ def main():
     p.add_argument("--expect-hwid", type=lambda x: int(x, 0))
     p.add_argument("--allow-unverified", action="store_true")
 
+    p = sub.add_parser("send",
+                       help="send ONE arbitrary stage-2 frame (dry-run unless --commit --confirm)",
+                       epilog=_SEND_EPILOG,
+                       formatter_class=argparse.RawDescriptionHelpFormatter)
+    _add_device_args(p)
+    _add_commit_args(p)
+    p.add_argument("tag", metavar="TAG_HEX",
+                   help="1-byte command tag (e.g. b0) whose direction byte comes from --dir, or a "
+                        "2-byte full tag (e.g. f0b0) used verbatim")
+    p.add_argument("payload", nargs="?", default=None, metavar="PAYLOAD_HEX",
+                   help="payload bytes as hex (omit for an empty payload, e.g. the 0xB0 hello)")
+    p.add_argument("--file", metavar="FILE",
+                   help="read the payload from FILE instead of PAYLOAD_HEX: hex text (whitespace "
+                        "allowed) is decoded, otherwise the raw bytes are used (auto-detected)")
+
     # existing device verbs
     p = sub.add_parser("load", help="bootrom cycle + stage-1 stream + verify + exec")
     p.add_argument("image")
@@ -740,7 +915,8 @@ def main():
         "status": cmd_status, "sfi": cmd_sfi, "store": cmd_store, "regions": cmd_regions,
         "plan": cmd_plan, "probe": cmd_probe, "read": cmd_read, "checksum": cmd_checksum,
         "descriptor": cmd_descriptor, "erase": cmd_erase, "program": cmd_program,
-        "complete": cmd_complete, "end": cmd_end, "flash": cmd_flash, "load": cmd_load,
+        "complete": cmd_complete, "end": cmd_end, "flash": cmd_flash, "send": cmd_send,
+        "load": cmd_load,
         "loader": cmd_loader, "rtas": cmd_rtas,
     }
     return table[args.cmd](args)
