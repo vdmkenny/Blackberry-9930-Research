@@ -1989,3 +1989,38 @@ not from the ordinary probes. 0xF1 is dangerous IN A PARTICULAR SHAPE - that is 
 session needs, and it is sharper than "0xF1 is dangerous".
 
 **Never treat a command's name as its classification** - read the handler.
+
+### 2.49 STANDING RULE: static before live, always (learned the hard way)
+
+Both of this project's destructive incidents were LIVE experiments with frames whose shape had not
+been verified:
+
+1. **The 507** - a module-size mutation ladder run against the device's module store.
+2. **The nuke** (red LED, OS will not boot) - `0xF1` descriptor frames briefed as "RAM-only" that in
+   fact re-encode and PROGRAM 0x1000 B to the boot-critical flash descriptor block.
+
+The STATIC work, by contrast, has been consistently correct: the ARM-verified wire layouts, the
+write-path corrections (memcmp-not-write), the descriptor format, the store findings, the boot-auth
+result. Frames fully settled from the code first behaved as predicted; frames sent on a
+reconstruction or an assumption caused damage.
+
+**The rule:**
+
+- Settle a frame's shape from the ARM, RIM's own host tool, or a capture BEFORE it touches the
+  device. **Prefer RIM's own bytes over our reconstruction, every time.**
+- Classify every command as read-only or FLASH-MUTATING from its handler first. A name is not a
+  classification: `0xF1` reads like a descriptor *parser* and is a flash write.
+- When a live result disagrees with the static reading, the static reading wins until re-derived.
+  A device reply that looks fine (status 1) may mean nothing.
+- A boot-critical structure - the descriptor block, the boot chain, the bootrom region - is never a
+  test target. Prove a repair path on something disposable first.
+
+**Current state of the phone (honest):** the OS will not boot (the descriptor block is damaged and
+unreadable - range commands return SILENCE, not the 0xCE/0x03 rejection). The recovery layer is
+intact and proven: bootrom handshake (768-B info block, HWID 0x07001204), loader upload/verify/exec
+(status 6 accepted), RTAS gate + hello (0xD0), and 0xFD accepted (tag 0xDF). It is a boot brick,
+not a hard brick.
+
+**Next work is STATIC ONLY:** extract RIM's exact descriptor frame from Loader-2012.exe and
+BBCFPCOM.dll (in flight), settle the required TLV set and the descriptor block's flash address, and
+derive the repair from those - not from a reconstruction sent at the device.
