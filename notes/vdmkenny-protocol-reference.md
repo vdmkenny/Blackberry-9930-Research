@@ -821,6 +821,33 @@ Malformed SB 0x00 kills USB for the boot (device keeps running). Commands need a
 The device's storage model (MCT), the descriptor that gates the loader's range commands, the write path,
 and the host's CFP implementation.
 
+### 7.1a The flash layout (byte addresses) and where the regions come from
+
+The device's own table uses the `(blocks)` chunk types: their values are BLOCK indices, and a
+0xEE/0xFD frame ADDRESS is in the same unit. The factory installer `9900mfi.exe` carries two
+further MCT-format tables that use the `(addr)` types, and those values are BYTE addresses:
+
+    @0xd7ec0   Flash Chip 0x01000000-0x017fffff (24 MB)  FS Dynamic 0x00010000-0x017effff unit 0x10000
+    @0xd7f18   Flash Chip 0x01000000-0x013fffff  (4 MB)  FS Dynamic 0x00010000-0x013fffff unit 0x10000
+    both       OS Dynamic 0x01010000, OS NV 0x002000
+
+Both carry unit 0x10000, agreeing with the device table's chunk 0x26. A layout byte address becomes
+a frame address as `byte_address // block_size`. Parsed by tools/bb9900/layout.py
+(find_tables, regions, block_size, to_frame_addr).
+
+The host maps an image onto those regions through RIM_CFP::Mapping ("Mapping: 0x%08X-0x%08X ->
+0x%08X"), set per image type (OS, FS, DSPOS, OSExt).
+
+An SFI's own record ranges are IMAGE LOAD addresses (parse_sfi restricts them to
+0x40000000..0x50000000 and 0xFFFE0000.., where the loader runs), NOT flash regions. FlashPlan
+therefore takes `descriptor_table=` for the ranges the descriptor declares; without it the plan
+falls back to the load addresses and is rejected with 0xCE.
+
+NOTE: firmware/archived-mfi/Configuration.xml is the Storm 9500's configuration
+(`<product id="0x06001404" model="Storm 9500">`, mfi MFI-21968-001). It contains no 9900 entry and
+is not a 9900 repair input. The 9900's factory installer is host-download/mfi-42383/extracted/
+9900mfi.exe with its overlay image.
+
 ### 7.1 The MCT
 
 The MCT (Memory Configuration Table) is a NAND **flash block** on the device and the source of its whole

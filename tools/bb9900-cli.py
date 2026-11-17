@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bb9900-cli — command-line front end for the BlackBerry Bold 9900/9930 loader work.
+"""bb9900-cli - command-line front end for the BlackBerry Bold 9900/9930 loader work.
 
 Offline (no device at all):
   sfi     <image> [--expect-hwid N] [--json FILE]     verify an SFI before flashing      READ
@@ -15,7 +15,7 @@ Device, READ-ONLY (cycle -> gate -> hello, then ONLY 0xDC/0xE5 range reads; no f
   checksum <addr:size> [...]                          0xDC device CRC vs our crc32 of a
                                                       follow-up 0xE5 read                READ
 
-Device, WRITE PATH — every one is a DRY RUN unless --commit AND --confirm TOKEN are given:
+Device, WRITE PATH - every one is a DRY RUN unless --commit AND --confirm TOKEN are given:
   descriptor <addr:size> [...] [--tlv-type B]         0xF1 descriptor command            WRITES FLASH
   erase   <addr:size>                                0xEE erase a range                 WRITES FLASH
   program <addr:size> <file>                         0xFD stage file bytes (no commit)  WRITES FLASH
@@ -25,20 +25,20 @@ Device, WRITE PATH — every one is a DRY RUN unless --commit AND --confirm TOKE
   send    <TAG> <PAYLOAD> | <TAG> --file FILE        ONE arbitrary stage-2 frame        ARBITRARY
 
 **0xF1/F2/F6 ARE FLASH-WRITING, NOT READ-ONLY (§7.2).** The loader's (address,size) descriptor
-lives in a FLASH BLOCK — not in loader RAM and not in any stage-2 frame. An accepted 0xF1/F2/F6
+lives in a FLASH BLOCK - not in loader RAM and not in any stage-2 frame. An accepted 0xF1/F2/F6
 makes the loader program 0x1000 B to its flash descriptor block, and the loader NEVER reads the
 host payload. `descriptor` is therefore under WRITE PATH, not read-only. The real delivery is a
 flash write of the descriptor block (erase -> 0xFD -> 0xC0) performed BEFORE any 0xF1.
 
 `send` fires EXACTLY ONE stage-2 frame with any tag/payload you give it (framing and CRC come
-from bb9900.rtas.request_frame / _s1_frames.build_s2 — nothing is hand-rolled). A `send` of a
+from bb9900.rtas.request_frame / _s1_frames.build_s2 - nothing is hand-rolled). A `send` of a
 descriptor-family tag (0xF1/F2/F6) is FLASH-WRITING, NOT RAM-only (§7.2). Same safety gate as every
 write verb: dry run prints the exact frame; the --confirm token is the full tag hex (e.g. `f0b0`).
 
 Existing device verbs (unchanged arguments):
   load <image>, loader, rtas
 
-SAFETY — non-negotiable:
+SAFETY - non-negotiable:
   * A write verb with no --commit opens NOTHING; it prints the exact wire frame(s) it would
     send and exits 0. To actually send it you must pass --commit AND --confirm TOKEN, where
     TOKEN is exactly the string the dry run prints (an ADDR:SIZE target, or the word
@@ -46,9 +46,9 @@ SAFETY — non-negotiable:
   * It is impossible to fire a write by accident: two explicit flags are required and the
     token is target-specific.
   * Exit codes: 0 success, 1 failure, 3 a verification/validation failure (distinct on purpose).
-  * Nothing here hand-rolls framing or CRC — every frame/payload comes from the bb9900 library.
+  * Nothing here hand-rolls framing or CRC - every frame/payload comes from the bb9900 library.
 
-HONESTY — what is and is not confirmed:
+HONESTY - what is and is not confirmed:
   * The descriptor-frame form (magic 0x92be564a, header 0x0001001a, 12-byte range TLVs with
     field2 = addr+size, 8-byte CRC TLV) is ARM-verified and matches a live 2-range case
     byte-for-byte.  The TLV TYPE (--tlv-type, default 0x1c) is a knob: the loader's region
@@ -157,7 +157,7 @@ def _open_rtas(args):
         raise SystemExit(f"session open FAILED: {ex}")
     except Exception as ex:                                   # noqa: BLE001
         raise SystemExit(f"session open FAILED: {type(ex).__name__}: {ex}")
-    print("  session open: the loader answered the 0xB0 hello with 0xD0 — the port is serving")
+    print("  session open: the loader answered the 0xB0 hello with 0xD0 - the port is serving")
     return dev, ls, rs
 
 
@@ -188,7 +188,7 @@ def _commit_gate(args, token, what):
 
 
 def _dry_banner(token, frames=1):
-    print(f"DRY RUN — nothing was sent ({frames} frame{'s' if frames != 1 else ''} shown above).")
+    print(f"DRY RUN - nothing was sent ({frames} frame{'s' if frames != 1 else ''} shown above).")
     print(f"To actually send:  re-run with  --commit --confirm {token}")
     print("This writes the device's flash. Make sure that is what you want.")
 
@@ -260,11 +260,11 @@ def _resolve_payload(args) -> bytes:
 def _print_reply(r):
     """Print a parsed reply: tag + name (reply_name) + payload hex + a short interpretation."""
     if not r:
-        print("  reply: none — the device returned nothing (silent)")
+        print("  reply: none - the device returned nothing (silent)")
         return None
     t = reply_tag(r)
     p = reply_payload(r)
-    print(f"  reply: tag {t:#04x}  —  {flash.reply_name(t)}")
+    print(f"  reply: tag {t:#04x}  -  {flash.reply_name(t)}")
     if p:
         print(f"    payload ({len(p)} B): {p.hex()}")
     if t == flash.R_VERIFY:
@@ -274,7 +274,7 @@ def _print_reply(r):
     elif t == flash.R_RANGE_INVALID:
         err = flash.range_reply_error(r)
         if err:
-            print(f"    ^ {err[1]} — the descriptor/partition table does not cover the range")
+            print(f"    ^ {err[1]} - the descriptor/partition table does not cover the range")
     elif t == flash.R_READ:
         hdr, data = flash.read_reply_data(r)
         print(f"    ^ read reply cap {hdr if hdr is None else hex(hdr)}, {len(data)} B of data")
@@ -408,7 +408,7 @@ def cmd_store(args):
     elif offs:
         print(f"    first @ {offs[0]:#x} … last @ {offs[-1]:#x}")
     if not offs:
-        print("  (0 found — expected for a non-store file; a real store dump would show sectors)")
+        print("  (0 found - expected for a non-store file; a real store dump would show sectors)")
     return EXIT_OK
 
 
@@ -428,7 +428,7 @@ def cmd_regions(args):
             print(f"    cmd {c:#04x} -> {s:#06x}")
     else:
         print("  header cmd->size pairs: none parsed")
-    print("  bootrom writable windows (info 0x0c23 masks — NOT what the loader validator uses):")
+    print("  bootrom writable windows (info 0x0c23 masks - NOT what the loader validator uses):")
     for lo, hi in regions.BOOTROM_WRITABLE:
         print(f"    {lo:#010x} .. {hi:#010x}")
     print("  loader region structures (ARM-verified):")
@@ -470,7 +470,7 @@ def cmd_plan(args):
     print("  NOTE: 0xF1/F2/F6 are FLASH-WRITING and the host payload is IGNORED (§7.2); the plan's")
     print("        0xF1 step only re-parses the flash-backed descriptor. The REAL descriptor")
     print("        delivery is a write of the descriptor BLOCK (erase -> 0xFD -> 0xC0) BEFORE any")
-    print("        0xF1 — pass FlashPlan(descriptor_block=(addr,size), descriptor_bytes=...) for it.")
+    print("        0xF1 - pass FlashPlan(descriptor_block=(addr,size), descriptor_bytes=...) for it.")
     if args.json:
         doc = {"image": rep["file"], "verdict": rep["verdict"], "range_count": rep["range_count"],
                "span": rep["span"], "ranges": rep["ranges"], "region": region, "chunk": args.chunk,
@@ -495,7 +495,7 @@ def cmd_status(args):
     return EXIT_OK
 
 
-PROBE_READONLY = "probe is READ-ONLY: only 0xDC (checksum) and 0xE5 (read) are sent — no flash is written."
+PROBE_READONLY = "probe is READ-ONLY: only 0xDC (checksum) and 0xE5 (read) are sent - no flash is written."
 
 _PROBE_EPILOG = """\
 probe is READ-ONLY (reference §7.2)
@@ -510,7 +510,7 @@ Neither mutates flash. The descriptor command 0xF1/F2/F6 is deliberately NOT her
 FLASH-WRITING (an accepted one programs 0x1000 B to the flash descriptor block) and live under the
 WRITE PATH as `descriptor`.
 
-Expected today — the resident descriptor holds {0x181, 0x200f} with unit 0x80000, so only
+Expected today - the resident descriptor holds {0x181, 0x200f} with unit 0x80000, so only
 addresses up to ~0x200f are covered:
   checksum 181:1000        -> covered (the resident pair)
   checksum 41100000:1000   -> 0xCE + 03 (NOT covered until the descriptor BLOCK is rewritten)
@@ -527,7 +527,7 @@ def cmd_probe(args):
     print(f"connected: pid {pid(dev)}")
     print(PROBE_READONLY)
     print("  (the 0xF1 descriptor command is FLASH-WRITING and lives under WRITE PATH as "
-          "`descriptor`; §7.2. 0xB1 metrics is not in probe — get it from `rtas`/`send`.)")
+          "`descriptor`; §7.2. 0xB1 metrics is not in probe - get it from `rtas`/`send`.)")
 
     print("\n[1] checksum (0xDC) + read (0xE5) per range, cross-checked")
     mismatches = 0
@@ -535,7 +535,7 @@ def cmd_probe(args):
         cr = rs.checksum(addr, count, direction=args.dir)
         t = _show(f"0xDC {addr:#x}+{count:#x}", cr)
         if cr is None:
-            print("    NO REPLY — the loader dropped the frame (silence is not an error reply).")
+            print("    NO REPLY - the loader dropped the frame (silence is not an error reply).")
             print("    STOPPING here: a second write to a silent loader wedges the pipe (§4.6).")
             return EXIT_VERIFY
         dev_crc = flash.verify_reply_crc(cr)
@@ -543,7 +543,7 @@ def cmd_probe(args):
         _show(f"0xE5 {addr:#x}+{count:#x}", rr)
         hdr, data = flash.read_reply_data(rr)
         if t == flash.R_RANGE_INVALID or reply_tag(rr) == flash.R_RANGE_INVALID:
-            print(f"    both range commands rejected — the descriptor does not cover {addr:#x}")
+            print(f"    both range commands rejected - the descriptor does not cover {addr:#x}")
             mismatches += 1
             continue
         if data:
@@ -568,7 +568,7 @@ def _read_or_checksum(args, mode):
             cr = rs.checksum(addr, count, direction=args.dir)
             t = _show(f"0xDC {addr:#x}+{count:#x}", cr)
             if cr is None:
-                print("    NO REPLY — the loader dropped the frame. STOPPING here: another write "
+                print("    NO REPLY - the loader dropped the frame. STOPPING here: another write "
                       "to a silent loader wedges the pipe (§4.6).")
                 return EXIT_VERIFY
             dev_crc = flash.verify_reply_crc(cr)
@@ -591,7 +591,7 @@ def _read_or_checksum(args, mode):
             r = rs.read_range(addr, count, direction=args.dir)
             t = _show(f"0xE5 {addr:#x}+{count:#x}", r)
             if r is None:
-                print("    NO REPLY — the loader dropped the frame. STOPPING here: another write "
+                print("    NO REPLY - the loader dropped the frame. STOPPING here: another write "
                       "to a silent loader wedges the pipe (§4.6).")
                 return EXIT_VERIFY
             if t == flash.R_RANGE_INVALID:
@@ -615,17 +615,17 @@ def cmd_checksum(args):
 
 
 def cmd_descriptor(args):
-    """0xF1 descriptor command — FLASH-WRITING, so it uses the same write gate as erase/program."""
+    """0xF1 descriptor command - FLASH-WRITING, so it uses the same write gate as erase/program."""
     tag = (args.dir << 8) | flash.T_DESCRIPTOR_SETUP
     token = f"{tag:04x}"
     payload = flash.descriptor_frame(args.range, tlv_type=args.tlv_type)
     frame = request_frame(flash.T_DESCRIPTOR_SETUP, payload, args.dir)
-    print("descriptor — 0xF1 descriptor command  (WRITES FLASH)")
+    print("descriptor - 0xF1 descriptor command  (WRITES FLASH)")
     print(f"  ranges   : {', '.join(f'{a:#x}:{s:#x}' for a, s in args.range)}")
     print(f"  frame [{len(frame)} B]: {_fmt_frame(frame)}")
     print("  !! FLASH WRITE: 0xF1/F2/F6 are NOT read-only. An ACCEPTED one makes the loader")
     print("     program 0x1000 bytes to its FLASH descriptor block (FUN_000007f4 -> FUN_00000318")
-    print("     mode 2). The host payload above is IGNORED — the loader reads the descriptor from")
+    print("     mode 2). The host payload above is IGNORED - the loader reads the descriptor from")
     print("     flash (buffer 0x400304C0), never from this frame. The REAL delivery is a descriptor-")
     print("     block write (erase 0xEE -> 0xFD -> 0xC0) BEFORE any 0xF1 (reference §7.2).")
     print("     0xF6/0xF9 only mean the frame parsed; they do NOT prove the region table filled.")
@@ -680,7 +680,7 @@ def cmd_program(args):
     print(f"program {addr:#010x} .. {addr + size:#010x} from {args.file}")
     print(f"  {len(data):,} B in {len(frames)} x 0xFD frame(s), chunk {args.chunk:#x}")
     print("  COUNT = 0xFF pad bytes (0 here); the declared address IS the flash address;"
-          " 0xFD only STAGES — it does not commit")
+          " 0xFD only STAGES - it does not commit")
     for i, (a, blk, fr) in enumerate(frames):
         if i < 8 or i >= len(frames) - 2:
             print(f"    [{i}] @ {a:#010x}  {len(fr):6d} B  {_fmt_frame(fr)}")
@@ -697,14 +697,14 @@ def cmd_program(args):
         if _show(f"0xFD @ {a:#010x}", r) != flash.R_PROGRAM:
             bad += 1
             break
-    print("  0xFD stages only — run `complete` (0xC0) to commit to flash")
+    print("  0xFD stages only - run `complete` (0xC0) to commit to flash")
     return EXIT_OK if bad == 0 else EXIT_FAIL
 
 
 def cmd_complete(args):
     token = "complete"
     frame = request_frame(flash.T_COMPLETE, flash.complete_payload(), flash.complete_direction(args.dir))
-    print("complete — 0xC0 THE durability commit (program -> read-back verify -> clear -> 0x06 -> reset)")
+    print("complete - 0xC0 THE durability commit (program -> read-back verify -> clear -> 0x06 -> reset)")
     print(f"  direction byte {flash.complete_direction(args.dir):#04x} (bit 6 must be set; 0x00 no-ops)")
     print(f"  frame: {frame.hex()}")
     send = _commit_gate(args, token, "complete")
@@ -720,7 +720,7 @@ def cmd_complete(args):
 def cmd_end(args):
     token = "end"
     frame = request_frame(flash.T_EXIT, b"", args.dir)
-    print("end — 0xEF exit the loader's service loop (send LAST)")
+    print("end - 0xEF exit the loader's service loop (send LAST)")
     print(f"  frame: {frame.hex()}")
     send = _commit_gate(args, token, "end")
     if send is None:
@@ -733,7 +733,7 @@ def cmd_end(args):
 
 
 _SEND_EPILOG = """\
-FLASH DESCRIPTOR NOTE (reference §7.2) — READ BEFORE RUNNING ANY 0xFx
+FLASH DESCRIPTOR NOTE (reference §7.2) - READ BEFORE RUNNING ANY 0xFx
 =====================================================================
 0xF1 / 0xF2 / 0xF6 are FLASH-WRITING, not RAM-only. An ACCEPTED one makes the loader
 program 0x1000 B to its FLASH descriptor block. The descriptor is flash-backed; the host
@@ -780,13 +780,13 @@ def cmd_send(args):
     payload = _resolve_payload(args)
     frame = request_frame(tag & 0xFF, payload, (tag >> 8) & 0xFF)   # library framing/CRC only
     who = "from the 2-byte tag" if literal else "from --dir"
-    print("send — ONE stage-2 frame (arbitrary tag)")
+    print("send - ONE stage-2 frame (arbitrary tag)")
     print(f"  tag      {tag:#06x}  (command {tag & 0xFF:#04x}, direction {(tag >> 8) & 0xFF:#04x} {who})")
     print(f"  payload  {len(payload)} B" + (f": {payload.hex()}" if payload else " (empty)"))
     print(f"  frame [{len(frame)} B]: {frame.hex()}")
-    print("  (framing + CRC from bb9900.rtas.request_frame — stage-2, not hand-rolled)")
+    print("  (framing + CRC from bb9900.rtas.request_frame - stage-2, not hand-rolled)")
     if tag & 0xFF in (flash.T_DESCRIPTOR_SETUP, flash.T_DESCRIPTOR_SETUP_2, flash.T_DESCRIPTOR_SETUP_3):
-        print("  (descriptor-family tag 0xF1/F2/F6 — FLASH-WRITING, NOT RAM-only: an accepted one "
+        print("  (descriptor-family tag 0xF1/F2/F6 - FLASH-WRITING, NOT RAM-only: an accepted one "
               "programs 0x1000 B to the flash descriptor block; §7.2)")
     token = f"{tag:04x}"                                   # what --confirm must equal
     send = _commit_gate(args, token, f"send tag {tag:#06x}")
@@ -815,11 +815,11 @@ def cmd_flash(args):
     print(f"flash plan: {rep['file']}  verdict={rep['verdict'].upper()}  "
           f"{rep['range_count']} ranges  span {rep['span'][0]:#x}..{rep['span'][1]:#x}")
     if rep["verdict"] == "warn":
-        print("  WARNING — image verified with warnings:")
+        print("  WARNING - image verified with warnings:")
         for w in rep["warnings"]:
             print(f"    - {w}")
     if args.region and not data:
-        print("  NOTE: --region without --data — the plan has no 0xFD program steps.")
+        print("  NOTE: --region without --data - the plan has no 0xFD program steps.")
     send = _commit_gate(args, token, f"flash {token}")
     if send is None:
         flash.run(None, plan, data, dry_run=True)
@@ -845,7 +845,7 @@ def cmd_load(args):
     print(f"image: {len(image):,}B  base={args.base:#x}")
     d = find(PID_BOOTED_JVM)
     if d is None:
-        print("no 0x8004 — cycle the device first")
+        print("no 0x8004 - cycle the device first")
         return EXIT_FAIL
     brd = reboot_to_bootrom(d, None)
     s = BootromSession(brd)
@@ -877,7 +877,7 @@ def cmd_loader(args):
     from bb9900.frames import PERSONA_BOOTLOADER
     d = find(PID_BOOTED_JVM)
     if d is None:
-        print("no 0x8004 — cycle the device first")
+        print("no 0x8004 - cycle the device first")
         return EXIT_FAIL
     brd = reboot_to_bootrom(d, None)
     s = BootromSession(brd)
@@ -885,7 +885,7 @@ def cmd_loader(args):
     if args.image:
         s.load(open(args.image, "rb").read())
     ld = s.exec_and_reattach()
-    print("loader at 0x8001 — control tier facts:")
+    print("loader at 0x8001 - control tier facts:")
     ls = LoaderSession(ld)
     r = ls.setmode(PERSONA_BOOTLOADER)
     print(f"  setmode BootLoader: {(r.hex() if r else 'silent')}")
@@ -904,7 +904,7 @@ def cmd_rtas(args):
     from bb9900.rtas import RTASSession, request_frame
     d = find(PID_BOOTED_JVM)
     if d is None:
-        print("no 0x8004 — cycle the device first")
+        print("no 0x8004 - cycle the device first")
         return EXIT_FAIL
     brd = reboot_to_bootrom(d, None)
     s = BootromSession(brd)
@@ -1025,7 +1025,7 @@ def main():
     _add_device_args(p)
     p.add_argument("range", type=_parse_range, nargs="+", metavar="ADDR:SIZE")
 
-    # device, WRITE PATH — descriptor is FLASH-WRITING (§7.2), NOT read-only
+    # device, WRITE PATH - descriptor is FLASH-WRITING (§7.2), NOT read-only
     p = sub.add_parser("descriptor",
                        help="0xF1 descriptor command (WRITES FLASH: programs 0x1000 B to the flash "
                             "descriptor block; dry-run unless --commit --confirm)")

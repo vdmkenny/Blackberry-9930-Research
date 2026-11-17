@@ -68,12 +68,12 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
 
     `loader_image` is the RAM-loader blob to stream (176,688 B for the 9900). Pass
     `skip_cycle=True` to drive a loader already enumerated at 0x8001 (note: an already-open
-    loader is SPENT — its port state is consumed and the gate times out; take a fresh cycle
+    loader is SPENT - its port state is consumed and the gate times out; take a fresh cycle
     unless you know otherwise).
 
     `direction` sets the stage-2 host-request direction byte on the RTAS session (default
     bb9900.rtas.DIR_HOST = 0xF0; every captured RIM frame used 0x00, and `--dir 0` reproduces
-    them byte for byte — both are answered).
+    them byte for byte - both are answered).
 
     The hello reply is CHECKED: if the loader does not answer 0xB0 with 0xD0 the session is not
     serving, so this raises SessionError instead of handing back a silent session that a caller
@@ -138,7 +138,7 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
     hr = rs.hello() if hello else None
     if hello and require_hello and reply_tag(hr) != R_HELLO:
         raise SessionError(
-            f"loader did not answer the 0xB0 hello with 0xD0 (got {reply_tag(hr)!r}) — the session "
+            f"loader did not answer the 0xB0 hello with 0xD0 (got {reply_tag(hr)!r}) - the session "
             f"is NOT serving. A silent/served-out port or an unsettled cycle; do not send further "
             f"commands (they wedge the pipe). See notes/vdmkenny-protocol-reference.md §4.6.")
     return dev, ls, rs
@@ -310,7 +310,7 @@ class LoaderSession(Session):
 
     def query(self, cmd: int, payload: bytes = b""):
         if self.exchanges >= self.PIPE_BUDGET:
-            raise SessionError("pipe budget spent — fresh enumeration needed")
+            raise SessionError("pipe budget spent - fresh enumeration needed")
         self.t.write(EP_OUT, control_frame(cmd, payload))
         self.exchanges += 1
         return self.t.read(EP_IN, timeout=3000)
@@ -329,7 +329,7 @@ class LoaderSession(Session):
 
         Returns (r1, r2, ready). r1/r2 are the engine replies; ready is the 0x13
         frame if it arrived. The loader emits 0x13 ~1 s after the gate, i.e. after
-        the gate replies — sending a command before it appears is what kept the
+        the gate replies - sending a command before it appears is what kept the
         server from answering.
         """
         r1 = self.query(0x07, persona)

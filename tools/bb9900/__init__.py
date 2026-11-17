@@ -1,4 +1,4 @@
-"""bb9900 — BlackBerry Bold 9900/9930 (MSM8655, BBOS 7) host-side protocol library.
+"""bb9900 - BlackBerry Bold 9900/9930 (MSM8655, BBOS 7) host-side protocol library.
 
 Wire forms are corpus-derived; UNVERIFIED items are marked as such.
 Reference: notes/vdmkenny-protocol-reference.md.
@@ -21,5 +21,5 @@ STATUS_VERIFY_ALT= 0x0A     # verify of non-conforming image (69MB SFI)
 STATUS_EXEC_REF  = 0x08     # exec accepted-but-refused (extra gate unmet)
 
 # Capability units (from SetMode acks)
-UNIT_BOOTROM = 0x7FC        # 2044 B — bootrom per-write unit
-UNIT_LOADER  = 0x1FC        # 508 B   — loader per-write unit
+UNIT_BOOTROM = 0x7FC        # 2044 B - bootrom per-write unit
+UNIT_LOADER  = 0x1FC        # 508 B   - loader per-write unit

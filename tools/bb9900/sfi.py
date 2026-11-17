@@ -12,7 +12,7 @@ Answers, before a single byte is sent:
                                            SFI keys are not in our corpus, so no signature
                                            VERDICT is claimed here)
 
-The record-stream parse/rebuild is NOT reimplemented — `tools/vdmkenny_sfi_rebuild.py` is the
+The record-stream parse/rebuild is NOT reimplemented - `tools/vdmkenny_sfi_rebuild.py` is the
 proven implementation (byte-identical round-trip on the 9900, 9930 and 7.1.0.1033 images) and
 is imported from its file. The container decode (component directory, signature records,
 manifests, identity) follows the same layout recorded in `research/sfi-components.md`.

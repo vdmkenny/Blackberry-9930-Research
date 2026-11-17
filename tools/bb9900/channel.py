@@ -72,7 +72,7 @@ IOCTL_SET_DRIVER_KEY = 0x222048
 DRIVER_REG_KEY = "SYSTEM\\CurrentControlSet\\Services\\RimUsb\\Parameters"
 
 # 6-entry NAK code table at 0x443110 (read out of the image):
-#   0x80040000 .. 0x80040005 — RIM channel/RTAS error codes.
+#   0x80040000 .. 0x80040005 - RIM channel/RTAS error codes.
 # Loader.exe's ramimage upload interprets 0x80040001 and 0x80040002 specially
 # (`cmp eax, 0x80040001 / 0x80040002` in the F009 path), confirming these are
 # device-returned channel errors, not host-local ones.

@@ -1,6 +1,6 @@
 """CRC-32, single implementation for every tier.
 
-Standard reflected CRC-32 (poly 0xEDB88320), seed 0xffffffff, final ~crc —
+Standard reflected CRC-32 (poly 0xEDB88320), seed 0xffffffff, final ~crc -
 byte-identical to the loader's own table routine and to zlib.crc32.
 
 Verified against the image: table at 0x40026fc0 (pointer stored at 0x1350) is

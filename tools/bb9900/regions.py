@@ -9,9 +9,9 @@ is unusable. See bb9900/mct.py.
 
 The validator's multiplier (the "unit") is the MCT's block/sector size.
 
-TWO DISTINCT REGION STRUCTURES — do not conflate them:
+TWO DISTINCT REGION STRUCTURES - do not conflate them:
 
-1. The DESCRIPTOR-POPULATED table — the one every range command validates against.
+1. The DESCRIPTOR-POPULATED table - the one every range command validates against.
    - table : loader RAM 0x4010AD8C  (50-entry (address,limit) table)
    - count : loader RAM 0x40030460
    - unit  : loader RAM 0x40030054  (a runtime page/sector size, seeded at device init)
@@ -20,7 +20,7 @@ TWO DISTINCT REGION STRUCTURES — do not conflate them:
    of the image statically. The validator is FUN_0001da14; its rejection is status 3 and it
    replies tag 0xCE with the 1-byte 0x03.
 2. A FIXED device-resident **4-entry** table at loader RAM **0x40101E00**, built by the flash
-   probe FUN_00013dc0. It is NOT what the range validator walks — never substitute it for the
+   probe FUN_00013dc0. It is NOT what the range validator walks - never substitute it for the
    descriptor table.
 
 The bootrom masks (BOOTROM_WRITABLE) are decoded from the 768-B bootrom info block. They are
@@ -30,7 +30,7 @@ the last bootrom window, but the loader validator rejects it with 0xCE/0x03.
 THE DESCRIPTOR IS FLASH-BACKED, AND 0xF1/F2/F6 ARE FLASH-WRITING (reference §7.2)
 ------------------------------------------------------------------------
 The (address,limit) table is not a host buffer and not a stage-2 payload: it lives in a FLASH
-BLOCK. RAM **0x400304C0** is a flash-backed descriptor BUFFER — read lazily via FUN_00000354 ->
+BLOCK. RAM **0x400304C0** is a flash-backed descriptor BUFFER - read lazily via FUN_00000354 ->
 FUN_00000318(mode 1, 0x400304C0, 0x1000), and written back by FUN_000007f4/FUN_000007fc, which
 re-encode the descriptor and PROGRAM 0x1000 B to the flash descriptor block. Every descriptor-path
 reader goes through that read (the gate FUN_00000804, the walker FUN_000004e8, the header gate
@@ -40,11 +40,11 @@ FUN_000117fc, the parser FUN_0001db2c, the synths FUN_00000c7c/0e7c/0870). An AC
 The RESIDENT descriptor today holds the single entry **{0x181, 0x200f}** with unit
 **0x80000** (seeded by the boot probe FUN_00013dc0). The validator bound is ``(limit + 1) * unit``
 with NO base term (see loader_region_ok), so with that entry only addresses up to **~0x200f** are
-accepted — every real flash address (0x41100000 included) answers 0xCE/0x03.
+accepted - every real flash address (0x41100000 included) answers 0xCE/0x03.
 
 BOOTSTRAP CONSEQUENCE: because the resident ceiling is ~0x200f, there is NO writable scratch range
 until the descriptor BLOCK is rewritten. The ONLY way to register a range is a flash write of
-the descriptor block — erase (0xEE) -> stage (0xFD) -> commit (0xC0) — issued BEFORE any 0xF1, and
+the descriptor block - erase (0xEE) -> stage (0xFD) -> commit (0xC0) - issued BEFORE any 0xF1, and
 that block is boot-critical (the descriptor is read at boot). So the descriptor write IS the
 bootstrap, and it is deliberately out of scope until the write path is proven on a scratch range.
 """

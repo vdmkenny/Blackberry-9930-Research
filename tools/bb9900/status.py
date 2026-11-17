@@ -62,5 +62,5 @@ def human(frame: bytes) -> str:
     if st is not None and st in _STATUS_TEXT:
         return _STATUS_TEXT[st]
     if "status_raw" in d:
-        return f"status 0x{d['status_raw']:02x} (unmapped — raw payload {d['payload'].hex()})"
+        return f"status 0x{d['status_raw']:02x} (unmapped - raw payload {d['payload'].hex()})"
     return f"reply {d['raw_len']}B (no status field) crc_ok={d.get('crc_ok')}"

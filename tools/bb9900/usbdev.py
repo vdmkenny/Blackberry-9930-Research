@@ -65,7 +65,7 @@ def wait_gone(pid_value: int, timeout: float = 30.0, poll: float = 0.3):
 class Logged:
     """Thin wrapper that timestamps every read/write to a log file.
 
-    'log all traffic' — every byte both directions, forever."""
+    'log all traffic' - every byte both directions, forever."""
 
     def __init__(self, dev, log_path="traffic.log"):
         self.dev = dev

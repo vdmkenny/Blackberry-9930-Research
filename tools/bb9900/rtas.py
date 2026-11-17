@@ -49,7 +49,7 @@ CMD_ERROR = 0xD4
 #   }
 # So control-tier frames (the gate: cmd 7 / cmd 0x0A) start with 0x00, and RTAS
 # command frames must start with 0x02. The server then reads cmd at object+2,
-# where object = frame+2 = {total u16}{cmd}{seq}{payload}{crc} — i.e. the same
+# where object = frame+2 = {total u16}{cmd}{seq}{payload}{crc} - i.e. the same
 # layout as the reply builder FUN_00018fcc produces.
 # Wire framings (see _s1_frames.py): stage 0 `00 00` = bootrom framing, accepted by
 # the loader's descriptor ENGINE (its switch is on byte 4 = `type`, persona at byte 8);
@@ -77,7 +77,7 @@ DIR_DEV = DIR_RESPONSE
 
 
 def tag(cmd: int) -> int:
-    """Stage-2 command tag with direction 0 — the wire form of every captured frame.
+    """Stage-2 command tag with direction 0 - the wire form of every captured frame.
 
     Kept for the proven paths. For a host REQUEST prefer `request_tag`, which carries the
     direction marker in the tag's high byte.
@@ -121,7 +121,7 @@ def reply_crc32(reply):
 # ---------- command frames (compact) ----------
 
 def cmd_frame(cmd: int, seq: int, payload: bytes = b"") -> bytes:
-    """{total u16}{cmd u8}{seq u8}{payload}{crc32-over-payload} — the *inner/object* form.
+    """{total u16}{cmd u8}{seq u8}{payload}{crc32-over-payload} - the *inner/object* form.
 
     This is the layout the server reads (cmd at object+2, seq at object+3) and the
     layout the reply builder FUN_00018fcc writes. On the wire a command goes inside
@@ -247,7 +247,7 @@ class RTASSession(Session):
         return self.send(CMD_FLASH_ID, tmo=tmo, direction=direction)
 
     def end(self, tmo=3000, direction: int | None = None):
-        """0xEF end — exits the loader's service loop -> reply 0xC7. Send it LAST."""
+        """0xEF end - exits the loader's service loop -> reply 0xC7. Send it LAST."""
         return self.send(CMD_END, tmo=tmo, direction=direction)
 
     # --- the flash command set (payloads from flash.py, framing from here) ------
@@ -289,13 +289,13 @@ class RTASSession(Session):
                 direction: int | None = None):
         """0xFD stage `data` to be programmed at `addr` -> reply 0xDF.
 
-        Staging only — this does NOT commit to flash; that is `complete()` (0xC0).
+        Staging only - this does NOT commit to flash; that is `complete()` (0xC0).
         """
         return self.send(self._flash().T_PROGRAM, self._flash().program_payload(addr, data, pad),
                          tmo=tmo, direction=direction)
 
     def complete(self, tmo=8000, direction: int | None = None):
-        """0xC0 COMMIT — THE durability commit (program -> read-back verify -> clear -> 0x06
+        """0xC0 COMMIT - THE durability commit (program -> read-back verify -> clear -> 0x06
         -> reset).
 
         The case tests bit 6 of obj+3, so the direction defaults to DIR_HOST (0xF0) regardless
