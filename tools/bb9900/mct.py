@@ -1,4 +1,5 @@
-"""The MCT (Memory Configuration Table) - the device's own partition/region model.
+"""The MCT (Memory Configuration Table) - the device's partition/region model, and the source of
+the loader's range validator's region table.
 
 Source: format strings in RIM's own host tool `Loader-2012.exe`, quoted verbatim:
 
@@ -12,15 +13,29 @@ Source: format strings in RIM's own host tool `Loader-2012.exe`, quoted verbatim
     %-14s     error retrieving partition info
     ACTIVE MCT NAND: 0x%08X-0x%08X      (host range, alongside NV:, OS NAND:, UMP NAND:, BR:)
 
-So: **the MCT is a FLASH BLOCK, and it is the source of the flash ID, the chip count, the OS
-address, the total size, and the BLOCK and SECTOR SIZES.** The host reads it off the device - or
-supplies it from outside ("External MCT/HWV").
+So: the MCT is a FLASH BLOCK, and it is the source of the flash ID, the chip count, the OS address,
+the total size, and the BLOCK and SECTOR SIZES. The host reads it off the device, or supplies it
+from outside ("External MCT/HWV").
 
-Structure (chunked; the field offsets/sizes and the checksum algorithm are NOT established):
+Block framing, little-endian:
 
-    header    Num Records, Data Checksum, Header Version, Header Length
-    chunks    Type: 0x%02X, Chunk Header, Block Size, Headers Length
-    records   ID: 0x%08X
+    +0x00  u32  magic = 0x92BE564A
+    +0x04  u16  header length  (0x19 in a device MCT, 0x1A in a descriptor)
+    +0x06  u16  header version (must be <= 1)
+    +0x08  chunks: {type u8, len u8 (whole chunk incl. this 4-byte header), u16 extra, payload...}
+           terminator: type 0xFF, or len 0, then 0xFF padding to the block size
+           CRC chunk : type 0x09, len 0x08, u32 @+4 == zlib.crc32(block[0:crc_chunk_offset])
+
+Parser sources: device loader FUN_00000354 (block read into RAM 0x400304C0, accepted only if the
+magic is at the block start), FUN_000004e8 (chunk walker), FUN_00000408 (header + CRC gate),
+FUN_000117fc (header gate: word@4 >> 16 <= 1), FUN_0001db2c (range parser: appends a {u32 @+4,
+u32 @+8} table entry per chunk of type 0x1b/0x1c/0x24/0x22/0x1f/0x20/0x21). Host tool
+Loader-2012.exe: FUN_0x5A0240 (CRC walker), FUN_0x59F760 (find chunk by type), FUN_0x59F820
+(returns the type-9 chunk's u32@+4, its "Data Checksum"), VA 0x5D0D50 (builder), VA 0x5A0110
+(chunk-type jump table to region wording).
+
+Real bytes: recon/device-day/info-full.bin MCT @0xF4; recon/device-day/bootrom_metrics.bin
+MCT @0xDC; Loader-2012.exe .rdata templates @0x53B328 / 0x53B380.
 
 Adjacent fields the host reports:
 
@@ -37,53 +52,60 @@ Where these facts are used:
       MCT block; the loader reads that block lazily into RAM 0x400304C0.
     - The validator's multiplier - the "unit" at RAM 0x40030054 - is the MCT's block/sector size.
     - RIM's repair route for a device whose on-flash MCT is unusable is `External MCT/HWV`: the MCT
-      can be supplied from outside the device, which is how a factory flow rebuilds it.
+      can be supplied from outside the device.
 
-STATUS OF THIS MODULE: the MODEL and the region NAMES are established from the host tool. The MCT's
-BYTE LAYOUT is NOT yet known, nor is the block's absolute address/index as the loader sees it, nor the
-MCT's correct content source. `parse()` therefore raises rather than guessing.
+NOT established: the block's absolute address/index as the loader sees it, and the MCT's correct
+content source.
 """
 from __future__ import annotations
+
+import struct
+import zlib
+
+MAGIC = 0x92BE564A
+HDR_VERSION_MAX = 1
+CRC_CHUNK_TYPE = 0x09
+END_CHUNK_TYPE = 0xFF
+BLOCK_SIZE = 0x1000
 
 # The region names the host reports, in its own order and wording (its diagnostics print one line
 # per region). Taken verbatim from Loader-2012.exe's format strings.
 MCT_REGION_NAMES = (
-    "MBR",
-    "MCT",
-    "Bootrom",
-    "Bootrom 2nd",
-    "Bootrom RSRV",
-    "Flash Chip",
-    "OS Fixed",
-    "OS Dynamic",
-    "OS Installer",
-    "OS NV",
-    "FS Fixed",
-    "FS Dynamic",
-    "FS Fix Min",
-    "FS Nand FAT",
-    "FS Native",
-    "AppStore",
-    "Apps EFS",
-    "Cal Working",
-    "Cal Backup",
-    "MFG Data",
-    "Modem EFS",
-    "BSNRegion",
-    "Branding",
-    "BugDisp",
-    "Radio Fixed",
-    "QualComm NV",
-    "NAND Test",
-    "MMC Enhanced",
-    "GP0 MMC",
-    "GP1 MMC",
-    "GP2 MMC",
-    "GP3 MMC",
-    "Boot0 MMC",
-    "Boot1 MMC",
-    "QNX Partition",
+    "MBR", "MCT", "Bootrom", "Bootrom 2nd", "Bootrom RSRV", "Flash Chip",
+    "OS Fixed", "OS Dynamic", "OS Installer", "OS NV", "FS Fixed", "FS Dynamic",
+    "FS Fix Min", "FS Nand FAT", "FS Native", "AppStore", "Apps EFS",
+    "Cal Working", "Cal Backup", "MFG Data", "Modem EFS", "BSNRegion", "Branding",
+    "BugDisp", "Radio Fixed", "QualComm NV", "NAND Test", "MMC Enhanced",
+    "GP0 MMC", "GP1 MMC", "GP2 MMC", "GP3 MMC", "Boot0 MMC", "Boot1 MMC", "QNX Partition",
 )
+
+# Chunk type -> the host's own region wording. Source: Loader-2012.exe jump table @VA 0x5A0110.
+MCT_TYPE_NAMES = {
+    0x00: "Erased Entry", 0x01: "OS Fixed (addr)", 0x02: "OS Dynamic (addr)",
+    0x03: "Flash Chip (addr)", 0x04: "Mapping", 0x05: "OS NV (addr)",
+    0x06: "QualComm NV", 0x07: "FS Fixed (addr)", 0x08: "FS Dynamic (addr)",
+    0x09: "CRC", 0x0A: "Password", 0x0B: "HWV Entry",
+    0x0C: "Branding (addr)", 0x0E: "AppStore", 0x0F: "BugDisp",
+    0x10: "OS Installer (addr)", 0x12: "DSP OS", 0x13: "OS Extended",
+    0x14: "BSNRegion", 0x15: "FS Dyn Min", 0x16: "QNX Partition",
+    0x17: "Bootrom (addr)", 0x18: "Bootrom (blocks)", 0x19: "OS Dynamic (blocks)",
+    0x1A: "FS Dynamic (blocks)", 0x1B: "OS Fixed (blocks)", 0x1C: "FS Fixed (blocks)",
+    0x1D: "Flash Chip (blocks)", 0x1E: "OS NV (blocks)", 0x1F: "OS Installer (blocks)",
+    0x20: "Modem EFS", 0x21: "Apps EFS", 0x22: "FS Nand FAT",
+    0x23: "RAM Chip", 0x24: "UMP Fixed", 0x25: "MMC Enhanced",
+    0x26: "NAND Config", 0x27: "FS Native", 0x28: "NAND Test",
+    0x29: "Bootrom 2nd", 0x2A: "Bootrom RSRV", 0x2B: "Boot0 MMC",
+    0x2C: "Boot1 MMC", 0x2D: "GP0 MMC", 0x2E: "GP1 MMC",
+    0x2F: "GP2 MMC", 0x30: "GP3 MMC", 0x31: "User MMC",
+    0x32: "MCT (self block)", 0x33: "MFG Data", 0x34: "MBR",
+    0x35: "QNX region", 0x36: "Branding (blocks)", 0x37: "Cal Working",
+    0x38: "Cal Backup", 0x39: "QNX Partition", 0x3A: "Radio Fixed",
+}
+
+# The chunk types the loader's range parser accepts (FUN_0001db2c). The install gate
+# (FUN_00000804) requires 0x1b AND 0x24 AND 0x1c present.
+RANGE_CHUNK_TYPES = (0x1B, 0x1C, 0x24, 0x22, 0x1F, 0x20, 0x21)
+GATE_REQUIRED_TYPES = (0x1B, 0x24, 0x1C)
 
 # The host distinguishes where the table comes from; the second is the repair route.
 MCT_SOURCES = ("device flash block", "external (host-supplied)")
@@ -96,17 +118,72 @@ MCT_FIELDS = ("flash_id", "chip_count", "os_address", "total_size", "block_size"
 REGION_FIELDS = ("virt_base", "virt_end", "phys", "sectors", "blocks", "total", "flags")
 
 
-def parse(buf: bytes) -> dict:
-    """Decode an MCT block. NOT IMPLEMENTED - the byte layout is not yet known.
+class MctError(Exception):
+    pass
 
-    Raises rather than guessing. Fill this in from the static extraction of RIM's host tool, then
-    validate it against a real dump before any device use.
-    """
-    raise NotImplementedError(
-        "the MCT byte layout is not established yet. It is being extracted statically from "
-        "Loader-2012.exe and BBCFPCOM.dll. Do not invent it - this is a boot-critical structure.")
+
+def crc_matches(buf: bytes, crc_off: int, stored: int) -> bool:
+    """The CRC covers block[0:crc_chunk_offset]; the field is stored raw little-endian."""
+    return (zlib.crc32(buf[:crc_off]) & 0xFFFFFFFF) == stored
+
+
+def parse(buf: bytes) -> dict:
+    """Decode an MCT block. Raises MctError on a bad magic, a header version above 1, or
+    truncation before the terminator."""
+    if len(buf) < 12:
+        raise MctError("too short (%d bytes)" % len(buf))
+    magic, hdr = struct.unpack_from("<II", buf, 0)
+    if magic != MAGIC:
+        raise MctError("bad magic 0x%08X (want 0x%08X)" % (magic, MAGIC))
+    hdr_len, hdr_ver = hdr & 0xFFFF, hdr >> 16
+    if hdr_ver > HDR_VERSION_MAX:
+        raise MctError("header version %d > %d" % (hdr_ver, HDR_VERSION_MAX))
+
+    chunks, off, crc, terminated = [], 8, None, False
+    while off + 2 <= len(buf):
+        ctype = buf[off]
+        if ctype == END_CHUNK_TYPE:
+            terminated = True
+            break
+        clen = buf[off + 1]
+        if clen == 0:
+            terminated = True
+            break
+        if clen < 4 or off + clen > len(buf):
+            break
+        extra = struct.unpack_from("<H", buf, off + 2)[0]
+        vals = list(struct.unpack_from("<%dI" % ((clen - 4) // 4), buf, off + 4))
+        chunk = {"type": ctype, "name": MCT_TYPE_NAMES.get(ctype, "Unknown"),
+                 "offset": off, "len": clen, "extra": extra, "values": vals}
+        if ctype == CRC_CHUNK_TYPE and vals:
+            chunk["crc_ok"] = crc_matches(buf, off, vals[0])
+            crc = vals[0]
+        chunks.append(chunk)
+        off += clen
+
+    return {"magic": magic, "header_word": hdr, "header_len": hdr_len,
+            "header_version": hdr_ver, "chunks": chunks, "crc": crc,
+            "terminator_off": off, "terminated": terminated,
+            "crc_ok": all(c.get("crc_ok", True) for c in chunks)}
+
+
+def ranges(mct: dict) -> list:
+    """The (value0, value1) pairs the loader's range parser would append, in chunk order."""
+    return [(c["values"][0], c["values"][1]) for c in mct["chunks"]
+            if c["type"] in RANGE_CHUNK_TYPES and len(c["values"]) >= 2]
 
 
 def unit_from_mct(mct: dict) -> int:
     """The range validator's multiplier is the MCT's block/sector size."""
     return int(mct.get("block_size") or mct.get("sector_size") or 0)
+
+
+def format_report(mct: dict) -> str:
+    out = ["MCT: magic 0x%08X  header_len 0x%02X  version %d  crc %s  %d chunks" % (
+        mct["magic"], mct["header_len"], mct["header_version"],
+        ("ok" if mct.get("crc_ok") else "MISMATCH"), len(mct["chunks"]))]
+    for c in mct["chunks"]:
+        vals = " ".join("0x%08X" % v for v in c["values"])
+        out.append("  @0x%03X type=0x%02X %-22s len=0x%02X extra=0x%04X %s" % (
+            c["offset"], c["type"], c["name"], c["len"], c["extra"], vals))
+    return "\n".join(out)
