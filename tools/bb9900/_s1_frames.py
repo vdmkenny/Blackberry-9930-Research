@@ -75,6 +75,9 @@ def build_s1_write_memory(seq: int, addr: int, data: bytes) -> bytes:
 # ---------------------------------------------------------------- stage 2 (flasher)
 def build_s2(tag: int, payload: bytes = b"") -> bytes:
     n = 12 + len(payload)
+    if n + 8 > 0xFFFF:
+        raise ValueError(f"stage-2 frame is {n + 8} bytes; the length field is a u16 (max 65535). "
+                         f"Payload {n} is too large for one frame.")
     head = struct.pack("<HHHH", 2, n, n - 4, tag)
     return head + payload + struct.pack("<I", crc32((head + payload)[4:]))
 

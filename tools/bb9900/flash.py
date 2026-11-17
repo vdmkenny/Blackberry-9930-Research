@@ -503,8 +503,9 @@ def sfi_records(path: str):
     return mod.parse(open(path, "rb").read()).records
 
 
-# A stage-2 frame's length field is a u16, so a program chunk plus the frame header must fit.
-MAX_FRAME_CHUNK = 0xFFF0
+# A stage-2 frame's length field is a u16. The frame is 8 bytes of header plus the payload, and a
+# 0xFD program payload is 8 bytes of header plus the chunk, so the chunk must leave 16 bytes of room.
+MAX_FRAME_CHUNK = 0xFF00
 
 
 def plan_from_mapped_image(path: str, partition_block: int, partition_end_block: int,
