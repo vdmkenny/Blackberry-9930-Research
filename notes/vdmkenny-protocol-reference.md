@@ -528,3 +528,25 @@ Remaining repair paths: (a) Windows host running RIM's own flash stack
 source of the bootrom data-phase frame format (avenue 5, trace authors);
 (c) mask-ROM dump (needs its own route: DIAG at full-OS composite, OSBL
 download-mode window 0x100E — never observed sustained).
+
+### 12.2 SOFTWARE-ONLY BOOTROM ENTRY (live-proven tonight — battery era over)
+
+The no-battery-pull bootrom recipe (user challenge: "the real firmware repair
+won't ask you to pull battery" — correct):
+1. At 0x8004: raw ctl SetMode(0x07, `"RIM-RAMLoader\0\0\0\1"` padded 16) on
+   EP 0x02 (reply 09ff echo = noted), then raw ctl(0x03) reboot — ack `04`.
+2. Catch the warm 0x0001 at ~2s (poll ≤0.05s). It SERVES control (the plain
+   ctl(0x03) without the RAMLoader arming gives a transitional dead window —
+   the arming is the missing ingredient RIM's own tools use).
+3. Flow: SetMode("RIM-BootLoader"+01, mode=0xFF first frame) → ack 08;
+   re-setmode when already in mode → 09 (harmless, proceed). Then 0x0A →
+   `..0100`, wait 0x13 `00000c0013..`, startSend raw-16, read the 768B info.
+   FRAME FORM: first frame mode=0xFF; battery-window sessions also accepted
+   mode=1/seq=0 for every frame — when in doubt use 0xFF for the first
+   setmode, then mode=01.
+4. Transfer state reached EVERY time by software. Full info burst saved to
+   scratch `info-full.bin` for decode (the bootrom's transfer parameters).
+5. **Remaining wall (unchanged): first 2,048B raw write accepted; second
+   write wedges the parser; no credit packet arrives on 0x82 (8s+ waits).
+   The mask-ROM data-phase pacing is the last mile.** Back-to-back
+   no-read writes and credit-wait pacing both fail the same way.
