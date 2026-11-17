@@ -487,3 +487,23 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
   → 0x0D → 508-B blocks → verify → exec — NO startSend step. Evidence:
   live hello answer with own info block; 0x1fc units in mode table; r49
   host-side ramimage classes.
+
+### 2.7 Loader server = RTAS (full-decompile decode, 777 fns @ bb9900-ghidra)
+
+- Main server loop FUN_00010bcc (rel 0x10bcc): waits for **cmd 0xB0** (hello)
+  → replies **0xD0 + 4 B + device PIN as 8-hex** — the factory RTAS
+  handshake ("D0 Connected to BootImage @ PIN"). Our stage-2 attempt used
+  the bootrom hello (0x01) — wrong byte; hence silence.
+- Command families dispatched (cmd byte at +2 of the request object):
+  0xE4-0xEB/0xE1/0xE7 → FUN_00001ef4; 0xF1-0xF6/0xF8-0xFB → FUN_00003264;
+  0xC0/0xDC/0xEE/0xF3/0xFD → FUN_000132c4; **0xF7 present in the switch**
+  (BB10 flasher WRITE_CHUNK tag family); **0xEF = reply 0xC7 + session end
+  → cleanup + reboot path**; 0x0B → 0xD4.
+- "USB Port not set!" (0x400193ac) handlers at FUN_00019138/154 belong to a
+  different, channel-style tier — NOT the RTAS server. The RTAS server is
+  the real door; corpus host tool `tools/vdmkenny_rtas_host.py` already
+  speaks the 0xB0/0xD0 entry.
+- Range validator FUN_0001da14 loops region table DAT_1df24 (unit DAT_1df2c);
+  rejects status 3 — matches the live length-lie probe reply (ff 15 .. 03).
+- PageReadEx flash-read strings in-driver (0x129f8 region): flash dump
+  verb exists behind the RTAS session.
