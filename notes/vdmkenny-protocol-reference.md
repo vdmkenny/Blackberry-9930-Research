@@ -1382,6 +1382,27 @@ device-side-accepted variant, with a warning that a byte-count `size` will be re
 Note the contrast: the 8-byte short form is fine for 0xDC checksum and 0xE5 read, both proven live with
 small ranges. The erase failed because of the units, not the payload length.
 
+### 7.4b The COMPLETE frame's exact parameters
+
+The host's commit call, read from Loader-2012.exe FUN_005de580:
+
+    FUN_005db810(0xc0, 6, 0x40, &status, 0, timeout)
+
+Mapping onto that function's signature (this, cmd, expected_reply, mode, status_out, payload_len,
+timeout):
+
+| field | value |
+|---|---|
+| cmd | 0xC0 |
+| expected reply | 0x06, matching R_COMPLETE |
+| mode byte | 0x40 |
+| payload length | 0 (the commit carries no payload) |
+
+So the mode byte is exactly 0x40, not the 0xF0 our plan sends. Both satisfy the case's own test, which
+is `tst obj+3, #0x40` - bit 6 - so our form passes the same check and has been answered live. Recorded
+because 0x40 is the vendor's value and is the one to use if a future revision ever tightens the test to
+an equality.
+
 ### 7.5a The 0xF1 and 0xF2 payload forms, host vs ours
 
 The host's own senders give both payloads exactly (Loader-2012.exe FUN_005e09d0 and FUN_005e08f0):
@@ -2021,7 +2042,7 @@ whose reply is parsed rather than compared.
 | 0xBD | 0xBE | GET_HARDWARE_ID_OVERRIDE | |
 | 0xBE | 0xBF | SET_HARDWARE_ID_OVERRIDE | |
 | 0xBF | 0xD9 | GET_DRAM_INFO | |
-| 0xC0 | 0x06 | COMPLETE | durability commit; sent via FUN_005f93b0 |
+| 0xC0 | 0x06 | COMPLETE | durability commit; host call is FUN_005db810(0xc0, 6, 0x40, &status, 0, tmo) - mode byte 0x40, zero-length payload |
 | 0xC1 | 0x40 | SETAUTHKEY | PROVISION_AUTHKEY_RESPONSE |
 | 0xD4 | 0xC4 | APPSTORE_NUKE | destructive |
 | 0xD5 | 0xC5 | SUPER_NUKE | destructive |
