@@ -123,9 +123,11 @@ dir      = 0xF0 host, 0xFF device
   and stage-1 both dead; device drops off the bus on USB reset and boots
   the normal chain (0x8004/507). Loader vector table confirms linked base
   0x40000000 (entry = base+0; 0xD7D32D1F CRC-family value at vector 1).
-  Remaining variant: run the identical flow with SetMode("RIM-RAMLoader")
-  persona (current runs SetMode'd to RIM-BootLoader inside the armed
-  window) — persona may gate jump-vs-reboot on execute.
+  Remaining variants: (a) RAMLoader persona does NOT serve ctl 0x0A
+  (noreply; different command set — its entry sequence unknown; startSend
+  direct untested on a live RAMLoader window); (b) BB10-style cmd-0x0F
+  auth blob before execute; (c) alternate loader images from the 55-image
+  family (the 2012 Loader.exe image may expect a host runtime context).
 
 ---
 
