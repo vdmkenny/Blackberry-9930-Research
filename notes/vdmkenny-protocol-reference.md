@@ -1262,3 +1262,32 @@ Verified output: the 9900 image -> OK, 5,637 records, byte-identical, 15 spans
 hashes, 2 code/load blocks, 18 signature records + 19 manifests. The 9930 image -> OK,
 "9930 (Dakota, CDMA) / build Aug 24 2011", 15 spans from 0x45d04d90. Passing the 9930's field
 as `expect_hwid` for the 9900 image is refused.
+
+### 2.29 The exact firmware IS available (A7.0.0.585) - verified live 2026-11-17
+
+The phone runs **A7.0.0.585** (build date Nov 30 2011). Nothing on disk matches (2.26), but the
+exact package is downloadable:
+
+    https://archive.lunar-project.org/BlackBerry%20OS/Firmwares/Generic%20Firmwares/
+      BlackBerry%C2%AE%20Bold%E2%84%A2%209900%20Smartphone/
+      BlackBerry%20Handheld%20Software%20v7.0.0.2406%20(Multilanguage)/
+      9900M_PBr7.0.0_rel2406_PL5.0.0.734_A7.0.0.585_Wind.exe
+
+- **A7.0.0.585** = the apps version = the phone's. PL5.0.0.734, bundle rel2406, WIND Mobile
+  variant (WIND was one of the carriers that shipped 7.0.0.585).
+- Verified live: HTTP 200, 230,432,752 bytes (219.8 MB), `accept-ranges: bytes` (resumable).
+- The archive (Lunar Project, miniserve) holds five 9900 releases: v7.0.0.1465 (=A7.0.0.296),
+  v7.0.0.2406 (=A7.0.0.585), v7.1.0.1149 (=A7.1.0.342, our on-disk image), v7.1.0.2061
+  (=A7.1.0.714), v7.1.0.2807 (=A7.1.0.1033, our other on-disk image). The directory name is the
+  PACKAGE/bundle version, not the apps version - check the filename inside, do not infer.
+
+Naming convention: `9900<variant>_PBr<bundle>_PL<platform>_A<apps>_<carrier>.exe`. The apps
+version (A...) is the OS version users quote; the bundle (rel...) is what directory listings use.
+
+Caveat: this is a WIND Mobile variant, not necessarily the phone's original carrier variant.
+The OS *version* is identical, and carrier differences are service books (not the image), so it
+is the identical firmware for our purpose.
+
+Consequence: the "identical firmware" route no longer depends on the dump. Both remain open:
+(a) flash this package, (b) dump-and-repair the phone's own flash (preserves the 1020 modules
+too). Check the downgrade question (delegated) before flashing anything newer.
