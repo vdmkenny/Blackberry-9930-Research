@@ -512,6 +512,13 @@ def sfi_records(path: str):
 # 0xFD program payload is 8 bytes of header plus the chunk, so the chunk must leave 16 bytes of room.
 MAX_FRAME_CHUNK = 0xFF00
 
+# The device's own chunk limit is *0x40030050, seeded 0x1000, and the program guard accepts a chunk
+# <= it or a power-of-two divisor of it. The frame-ADDRESS unit is *0x40030054 (0x80000), and the
+# program scales the address by << *0x40030058. So one frame ADDRESS covers unit/chunk frames, all
+# appending into the 0x80000-byte staging buffer.
+DEVICE_CHUNK_LIMIT = 0x1000
+DEVICE_UNIT = 0x80000
+
 # A chunk must also DIVIDE the flash block size. Program addresses advance by off // unit, so a chunk
 # that is not a divisor leaves consecutive chunks pointing at the same block address, each
 # overwriting the last. The largest divisor under the frame limit is 0x8000.
@@ -519,14 +526,16 @@ def _check_chunk(chunk: int, unit: int) -> None:
     if chunk > MAX_FRAME_CHUNK:
         raise ValueError(f"chunk {chunk:#x} exceeds MAX_FRAME_CHUNK {MAX_FRAME_CHUNK:#x}: a stage-2 "
                          f"frame length is a u16")
-    if chunk % unit and unit % chunk:
-        raise ValueError(f"chunk {chunk:#x} neither divides nor is a multiple of the block size "
-                         f"{unit:#x}: consecutive chunks would share a block address")
+    if chunk > DEVICE_CHUNK_LIMIT and (DEVICE_CHUNK_LIMIT - 1) & chunk:
+        raise ValueError(f"chunk {chunk:#x} is neither <= the device chunk limit "
+                         f"{DEVICE_CHUNK_LIMIT:#x} nor a power-of-two divisor of it")
+    if unit % chunk:
+        raise ValueError(f"chunk {chunk:#x} does not divide the unit {unit:#x}")
 
 
 def plan_from_mapped_image(path: str, partition_block: int, partition_end_block: int,
-                           descriptor_table: bytes | None = None, unit: int = 0x10000,
-                           chunk: int = 0x8000, expect_hwid: int | None = None):
+                           descriptor_table: bytes | None = None, unit: int = DEVICE_UNIT,
+                           chunk: int = DEVICE_CHUNK_LIMIT, expect_hwid: int | None = None):
     """Plan a full partition write: verify the image, map it, and lay out the frames.
 
     The SFI's records are mapped into the partition with layout.image_to_flash, the partition's
