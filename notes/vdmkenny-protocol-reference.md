@@ -1364,3 +1364,51 @@ free-region/heap accounting (`VM:LFRAs=%x`), do no flash I/O, and cannot fix a f
 **In code:** `tools/bb9900/store.py` - the constants, `scan()`, `iter_records()`, `describe()`
 and a self-test (`python3 bb9900/store.py`). It has NOT been run against real flash (no dump
 exists), so treat its output as a hypothesis to confirm, not as fact.
+
+### 2.32 Downgrade / anti-rollback: NOT ENFORCED (and a boot-auth finding)
+
+Full evidence: `research/downgrade-check.md` (delegated, static only). Verdict: the BBOS 7
+boot/verify chain has **no version floor**. Flashing a newer OS does not close the door on
+later flashing 7.0.0.585. Confidence HIGH for everything readable on the device; the only
+unreadable element (mask-ROM BootROM) cannot implement a BB10-style dynamic floor anyway,
+since there is no counter in flash for it to read.
+
+- **No device-side version comparison exists.** The OSBL's only verifier
+  (`boot_authenticate_image` @0x40004414) tests `policy = *(*0x46634248 + 0x1c)`: if 0 it
+  returns 1 = ACCEPT WITH NO CRYPTO; otherwise it runs a signature check (RSA-1024/ECC).
+  Never a version compare.
+- **The verifier has no boot-time caller.** Whole-file ARM `BL` scan:
+  `boot_authenticate_image_get_entry` (0x40004140) is called from exactly ONE site,
+  0x40006094 = OSBL download **command 5**. The digest/RSA verifier is called from one site
+  (inside the auth fn). **A normal boot authenticates nothing.**
+- **The RAM loader is CRC-only.** Tag 0xDC = CRC32 over a descriptor-validated range; 0xC0 =
+  flush + readback byte-equality. The loader image has **0** occurrences of "version".
+- **No counter/floor storage in the SFI.** The tail is signature manifests (format version
+  0x10001) only. Host floor strings ("requires OS Version", "will downgrade", "Back-level")
+  are absent from the image (0 hits).
+- **The host tool is permissive.** `Loader-2012.exe` offers a selectable "Downgrade device
+  system applications" / "Back-level" / "Leave system applications unchanged" flow. The only
+  hard refusal is "Cannot downgrade bootrom." `allowOSDowngrades=false` exists only in the
+  OTA update-server XML, NOT as a device rule. "MCT downgrade" = memory/partition layout, not
+  OS version.
+- "downgrade"/"rollback" string hits in the binaries are unrelated: RoHC/WPA protocol terms,
+  EGL surface rollback, SQLite, an EFS `.efs_private/.rollback/` backup dir, and a symmetric
+  flash-FS layout reconcile (`FS: init1(older/newer ...)`).
+
+Could not inspect: the mask-ROM BootROM (0xfffe0000.., undumped) and the Java/OS runtime layer
+(the SFI does not embed the CODs).
+
+### 2.32a EXPLOIT LEAD - the boot chain does not authenticate a normal boot
+
+From the same research, and more significant than the downgrade question itself:
+
+1. **No boot-time authentication.** The image verifier has no caller on the normal boot path
+   (only OSBL download command 5). Whatever we write to the OS regions is not authenticated at
+   boot by the OSBL.
+2. **The policy word is the gate.** `policy = *(*0x46634248 + 0x1c)`; policy == 0 -> the
+   verifier returns ACCEPT, no crypto. So the question is what sets 0x46634248 and when the
+   policy word is 0, which is checkable statically.
+3. Together these mean the boot chain is NOT the barrier we assumed for custom OS content.
+   Leads to pursue: (a) find the writer(s) of 0x46634248 and the policy word; (b) determine
+   whether the download-path authentication can be reached with policy 0; (c) confirm on the
+   runtime Java/OS layer, which the SFI does not embed.
