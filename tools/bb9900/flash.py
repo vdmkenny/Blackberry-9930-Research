@@ -316,28 +316,30 @@ def read_payload(addr: int, size: int) -> bytes:
     return range_payload(addr, size)
 
 
-def mct_repair_steps(mct_block: bytes, index: int, block_size: int = 0x10000,
-                     pad: int = 0xFF) -> list:
-    """The ordered steps to rewrite the MCT/descriptor flash block.
+# The MCT / flash-descriptor BLOCK is 0x1000 bytes: an accepted descriptor command programs
+# 0x1000 B to it. This is distinct from the flash BLOCK SIZE (the erase/address geometry unit,
+# 0x10000 for the captured 9900 table).
+MCT_BLOCK_SIZE = 0x1000
 
-    `mct_block` is the table's bytes (from tools/bb9900/mct.py or a device dump), padded to the
-    block size. `index` is the block index the loader derives from the resident table's chunk 0x32
-    (0x10 for the captured 9900 table). Addresses in these frames are BLOCK indices; sizes are
-    bytes, except the erase, which takes a block count.
 
-    Step 1 uses 0xF3, the host's ERASE_ALL_MCT: on the device FUN_00011b74 -> FUN_00012cd8(
-    *0x40030070), so it erases the MCT block itself and needs no address. Step 2 is the ordinary
-    block erase, step 3 stages the bytes, step 4 is the durability commit.
+def mct_repair_plan(mct_block: bytes, index: int, block_size: int = MCT_BLOCK_SIZE):
+    """(plan, steps) to rewrite the MCT/descriptor flash block.
+
+    The write itself is FlashPlan's descriptor-block path, which already emits the erase -> 0xFD
+    program -> 0xC0 commit order. This only prepends 0xF3, the host's ERASE_ALL_MCT: on the device
+    it is FUN_00011b74 -> FUN_00012cd8(*0x40030070), so it erases the MCT block itself and needs no
+    address. `index` is the block index the loader derives from the resident table's chunk 0x32
+    (0x10 for the captured 9900 table). Addresses in the frames are BLOCK indices; sizes are bytes.
+
+    `mct_block` is the table's bytes (tools/bb9900/mct.py or a device dump), padded to block_size.
     """
     body = mct_block[:block_size]
     if len(body) < block_size:
-        body = body + bytes([pad]) * (block_size - len(body))
-    return [
-        ("erase-mct", 0xF3, b""),
-        ("erase-block", 0xEE, erase_payload(index, 1)),
-        ("program", 0xFD, program_payload(index, body)),
-        ("commit", 0xC0, complete_payload()),
-    ]
+        body = body + b"\xff" * (block_size - len(body))
+    plan = FlashPlan([], region=None, descriptor_block=(index, block_size),
+                     descriptor_bytes=body)
+    return plan, [(0xF3, b"", "0xF3 ERASE_ALL_MCT (device: FUN_00012cd8(*0x40030070))", 0xF0)] \
+        + plan.steps()
 
 
 def complete_payload() -> bytes:

@@ -314,6 +314,36 @@ def cmd_mct(args):
     return EXIT_OK
 
 
+def cmd_repair_mct(args):
+    """Print and optionally send the MCT/descriptor block rewrite plan."""
+    raw = open(args.mct or args.dump, "rb").read()[args.offset:]
+    idx, src = args.index, None
+    if args.mct:
+        found, src = mct.block_index(mct.parse(raw))
+        if found is not None:
+            idx = found
+    plan, steps = flash.mct_repair_plan(raw, idx, args.block_size)
+    print(f"  MCT source: {args.mct or args.dump} @ {args.offset:#x}  ({len(raw)} B, "
+          f"index {idx:#x}" + (f" from chunk {src:#04x})" if src is not None else ")"))
+    for tag, payload, note, _ in steps:
+        print(f"  tag=0x{tag:02X} payload={len(payload):6d} B  {note}")
+    token = f"{idx:x}:{args.block_size:x}"
+    send = _commit_gate(args, token, f"repair-mct {token}")
+    if send is None:
+        flash.run(None, plan, dry_run=True)
+        _dry_banner(token, frames=len(steps))
+        return EXIT_OK
+    dev, ls, rs = _open_rtas(args)
+    results = flash.run(rs, plan, dry_run=False)
+    bad = [(t, r) for t, r, _ in results if r is not None and reply_tag(r) in
+           (flash.R_RANGE_INVALID, flash.R_ERROR, flash.R_COMMIT_FAIL, flash.R_PROGRAM_OVERFLOW)]
+    if bad:
+        print(f"repair FAILED: {len(bad)} step(s) rejected")
+        return EXIT_FAIL
+    print("repair sequence completed; verify each reply above before trusting it")
+    return EXIT_OK
+
+
 def cmd_store(args):
     buf = open(args.dump, "rb").read()
     print(f"module store dump: {args.dump}  ({len(buf):,} B)")
@@ -899,6 +929,18 @@ def main():
                    help="byte offset of the MCT inside the file, e.g. 0xF4 for info-full.bin")
     p.add_argument("--json", metavar="FILE", help="write the decoded block as JSON")
 
+    p = sub.add_parser("repair-mct",
+                       help="MCT/descriptor block rewrite plan (WRITES FLASH; dry-run unless --commit --confirm)")
+    p.add_argument("--mct", help="file holding the MCT table (offset with --offset)")
+    p.add_argument("--dump", help="raw block dump to program instead")
+    p.add_argument("--offset", type=lambda x: int(x, 0), default=0)
+    p.add_argument("--index", type=lambda x: int(x, 0), default=0x10,
+                   help="MCT block index (default 0x10, the captured table's chunk 0x32 value)")
+    p.add_argument("--block-size", type=lambda x: int(x, 0), default=flash.MCT_BLOCK_SIZE,
+                   help="MCT/descriptor block size in bytes (default 0x1000)")
+    p.add_argument("--commit", action="store_true")
+    p.add_argument("--confirm", metavar="INDEX:SIZE", help="must match exactly, e.g. 0x10:0x10000")
+
     p = sub.add_parser("store", help="scan/describe a module-store dump (READ, format unvalidated)")
     p.add_argument("dump")
     p.add_argument("--scan", action="store_true", help="list every plausible sector offset")
@@ -1009,6 +1051,7 @@ def main():
     table = {
         "status": cmd_status, "sfi": cmd_sfi, "store": cmd_store, "regions": cmd_regions,
         "mct": cmd_mct,
+        "repair-mct": cmd_repair_mct,
         "plan": cmd_plan, "probe": cmd_probe, "read": cmd_read, "checksum": cmd_checksum,
         "descriptor": cmd_descriptor, "erase": cmd_erase, "program": cmd_program,
         "complete": cmd_complete, "end": cmd_end, "flash": cmd_flash, "send": cmd_send,

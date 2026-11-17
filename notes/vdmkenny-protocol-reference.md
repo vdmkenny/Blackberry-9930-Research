@@ -906,6 +906,19 @@ MCT block itself. The host's "ACTIVE MCT NAND" line (Loader-2012.exe VA 0x949e78
 Repair primitive: 0xF3 erases the target block, then 0xEE (optional) / 0xFD + 0xC0 program the
 frame into block index 0x10.
 
+The MCT / descriptor BLOCK is 0x1000 bytes - an accepted descriptor command programs 0x1000 B to
+it. This is distinct from the flash BLOCK SIZE (the erase/address geometry unit, 0x10000 for the
+captured table). The plan is built by flash.mct_repair_plan() and driven by the CLI's repair-mct
+verb, whose frames are, in order:
+
+    F3  ERASE_ALL_MCT      device FUN_00012cd8(*0x40030070); no address needed
+    EE  erase block 0x10   1000000001000000
+    FD  program 0x10       the 0x1000-byte table, 4a56be92 19000100 at offset 8
+    C0  commit             a1d2b792
+    EF  exit               cceaab80
+
+Every write verb is dry-run unless --commit is given with --confirm matching exactly.
+
 Bootstrap: the primary MCT read is flash BLOCK INDEX 0 (byte 0), one block, from image-baked
 defaults. The loader's reset code copies 0x568 bytes from image file 0x29F48 into RAM 0x4002FF48
 (ARM 0x40000060), seeding 0x40030074 = 1, 0x40030054 = 0x80000, 0x40030050 = 0x1000,
