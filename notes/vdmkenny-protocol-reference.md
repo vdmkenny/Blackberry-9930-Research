@@ -821,6 +821,45 @@ Malformed SB 0x00 kills USB for the boot (device keeps running). Commands need a
 The device's storage model (MCT), the descriptor that gates the loader's range commands, the write path,
 and the host's CFP implementation.
 
+### 7.1b Programming: units, staging, and the erase requirement
+
+The program path is FUN_00012a64. Its guard names every constant that governs a write:
+
+    param_4 + (param_2 << (*0x40030058 & 0xff)) <= *0x40030054     address scaled by the unit
+    param_4 <= *0x40030050  ||  ((*0x40030050 - 1) & param_4) == 0  chunk limit / power-of-two divisor
+    *0x40030070 <= param_1                                          address at or above the MCT block
+
+| constant | meaning | value |
+|---|---|---|
+| 0x40030054 | frame ADDRESS unit | 0x80000 (the boot geometry probe's default) |
+| 0x40030058 | address shift | 0x13, and 2^19 = 0x80000 |
+| 0x40030050 | chunk limit | 0x1000 |
+| 0x40030060 | max address | - |
+| 0x40030070 | MCT block index | 0x10 |
+
+A 0xFD frame records its address (0x40030078), appends its bytes to the staging buffer 0x40071e00
+guarded by (offset + len) < 0x80001, then calls FUN_0001323c to flush. The staging is 0x80000 bytes,
+exactly one unit, so one frame ADDRESS takes unit/chunk = 128 frames that append into it. That is
+why the frames for a unit all carry the SAME address rather than stepping by block.
+
+The device's chunk limit is 0x1000, not the unit: a 0x10000 chunk overflows the stage-2 u16 length
+field (a frame is 8 header bytes plus a payload that is itself 8 plus the chunk).
+
+A program requires ERASED flash. A run that sends only 0xFD frames is refused on its first frame;
+the 0xEE erase for the partition must precede the programs. Frames, in order:
+
+    0xF1 descriptor (whole table plus the gate types)
+    0xEE erase the partition, size in bytes
+    0xFD x (units x 128)
+    0xC0 commit
+    0xDC verify
+    0xEF exit
+
+Two device-state facts learned live: a leftover loader at 0x8001 usually has a spent port state and
+its gate query (0x07) goes silent, so a session cannot be opened against it; a bootrom window at
+0x0001 is the reliable entry, where the opener uploads a fresh loader. The bulk pipe wedges after
+roughly 190 units (about 24 MB), which needs a re-enumeration and a resume.
+
 ### 7.1a The flash layout (byte addresses) and where the regions come from
 
 The device's own table uses the `(blocks)` chunk types: their values are BLOCK indices, and a
