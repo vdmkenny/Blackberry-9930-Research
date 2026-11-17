@@ -95,13 +95,27 @@ dir      = 0xF0 host, 0xFF device
 - Device reply per block: 24-B stage-1 response (cmd echo, dir FF,
   status field 0x15...) + 12-B type-13 counter
   `00000c0013 01 00 <counter u32>` (counter = seq+1).
-- cmd 0x0A (verify, bare) → 24-B response. ✅
-- cmd 0x05 (execute): timed out with payload {BASE} (wedged the parser
-  after the exchange); bare form not yet tested on a complete stream.
-- Verified live: 8 blocks (16,192 B) exchanged with correct responses and
-  counters at BASE=0x40000000. The historic "one write then wedge" behavior
-  was unframed/incorrectly-framed data being consumed as malformed stage-1
-  input.
+- Full stream verified: 176,688 B / 88 blocks (87 full + one 564-B tail) in
+  <1 s at BASE=0x40000000, every block acked. startSend = stage-1 cmd 01
+  (hello/setup); the 756-B info = its cmd-01/dir-FF reply.
+- Response payloads: every cmd-04 block ack and cmd-0A verify =
+  `{u32 0x15, u32 0x80000007}`; cmd-05 execute (bare, {BASE},
+  {BASE,BASE}) = `{u32 0x15, u32 0x80000008}`. Status family matches the
+  RTAS pattern (§3.1). No jump on any 0x05 form; the session stays alive
+  and counters keep advancing.
+- Registry 0x0c23 records decode as write-range masks: [0x00000000..0x0FFFFFFF],
+  [0x20xxxxxx], [0x40000000..0x4FFFFFFF] — BASE 0x40000000 and 0x01000000
+  are both within registered ranges.
+- BB10 capture order (seeschwein) sends setup commands before the data
+  blocks: cmd 0x0B (setup) → cmd 0x09 {addr u32, size u32} → cmd 0x0D
+  (block size, reply 0x7FC) → cmd-04 blocks. The BBOS7 runs skipped
+  0x0B/0x09/0x0D entirely — the candidate reason execute returns status 8.
+- Loader tail (loader-9900-2012.bin): RIMOSSA1 manifest with 128-B RSA
+  blocks; shared CRC-family value 0xD7C82D1F (the MFI-21968-001 factory
+  image header carries 0xD7A82D1F — same family, different data).
+- BB10 open question (their docs): a stage-0 cmd-0x0F authorization
+  (4-B prefix + 64-B blob, sourced from the autoloader package) precedes
+  the loader; no BBOS7 equivalent identified yet.
 
 ---
 
