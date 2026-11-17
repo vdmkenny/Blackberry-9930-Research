@@ -1132,3 +1132,27 @@ Exploit notes from this pass:
   the 50-entry descriptor cap. No host-length overflow found in these handlers.
 - The unauthenticated **0x0E echo** (2.18) remains the cheapest disclosure primitive and needs
   no gate.
+
+### 2.25 JL store repair is NOT reachable at 507 (measured, 2026-11-17)
+
+The 507 on our 9900 came from a codesize-0x1FB0 field mutation: the device allocated
+`code_size+0x2C` (8,108 B) while the full 72,492 B was still appended, so ~64 KB landed on
+top of module-store bookkeeping. There is no single byte to restore and no pre-corruption
+copy of that region exists, so a byte-level write-back is impossible.
+
+The device does carry its own repair path — JL `0x89` RECOVER_FLASH ->
+`FUN_1007f5b0()` stack-range check, `FUN_1007f3c0()` corruption check, then
+`FUN_1009a7a0 + FUN_100920a0(1)` on corruption. Measured at the 507 recovery state:
+
+    0x71 DEVICE_INFO       -> ok, 40 B: HWID 0x07001204, PIN 0x842E1329 (our 9900)
+    0x89 RECOVER_FLASH     -> timeout then resp 0x76   (no session context)
+    0x6d GET_MODULE_HANDLES-> resp 0x76                (same)
+    0x72 CLOSE_AND_RESET   -> ack 0x64, but no re-enumeration (bus stayed 0x8004)
+
+`0x76` is the documented `param_1 == 0` (no session context) error. So the recovery JVM
+serves the JL channel but exposes neither the repair nor the module operations: the repair
+needs a booted OS, and the corrupt store is what prevents the boot.
+
+Consequence: the store-repair idea is CLOSED as a repair route. Recovery is a flash-tier
+reload (as the earlier notes concluded, now confirmed from the device side). The JL channel
+itself works fine at 507 and is still useful for identity/state reads.
