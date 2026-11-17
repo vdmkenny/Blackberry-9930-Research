@@ -30,13 +30,13 @@ class SessionError(RuntimeError):
     pass
 
 
-def reboot_to_bootrom(dev, log: Logged, settle: float = 10.0) -> usb.core.Device:
+def reboot_to_bootrom(dev, log=None, settle: float = 10.0) -> usb.core.Device:
     """0x8004 -> arm RAMLoader -> ctl(0x03) -> catch 0x0001."""
     dev = find(PID_BOOTED_JVM)
     if dev is None:
         raise SessionError(f"device not at 0x8004 (pid={pid()})")
     time.sleep(settle)
-    t = Logged(dev, log.log_path)
+    t = log if log is not None else Logged(dev)
     t.write(EP_OUT, control_frame(0x07, PERSONA_RAMLOADER))
     t.read(EP_IN, timeout=1500)
     t.write(EP_OUT, control_frame(0x03))
