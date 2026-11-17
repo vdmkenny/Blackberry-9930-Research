@@ -28,7 +28,7 @@ from __future__ import annotations
 import struct
 
 from .crc import crc32 as crc32_reflected
-from ._s1_frames import build_s2
+from ._s1_frames import build_s2, parse_s2
 from .usbdev import EP_IN, EP_OUT, Session
 
 MAGIC = 0x92BE564A
@@ -176,7 +176,15 @@ class RTASSession(Session):
         self.t.write(ep_out, frame)
         self.exchanges += 1
         r = self.t.read(ep_in, timeout=tmo)
-        return parse_cmd_frame(r) if r else None
+        if not r:
+            return None
+        # The device answers in the stage-2 framing; its tag carries the reply command
+        # (0xD0 for a 0xB0 hello). Fall back to the inner layout for non-stage-2 frames.
+        try:
+            d = parse_s2(r)
+            return (d["tag"] & 0xFF, 0, d["payload"])
+        except Exception:
+            return parse_cmd_frame(r)
 
     def hello(self, tmo=4000):
         return self.send(CMD_HELLO, tmo=tmo)

@@ -1011,3 +1011,33 @@ the loader and find its dispatch table"): the loader's stage-2 dispatch is the s
 FUN_00010bcc (cmd 0xB0 -> 0xD0, then the "D:" + 8 hex identity string, no CRC or length
 validation of the incoming message), and stage-0 frames are handled by the descriptor
 engine FUN_00018c00 whose 20-case table is recorded in 2.18.
+
+### 2.22 RTAS SESSION OPEN — the hello is answered (live, 2026-11-17 15:34:49)
+
+First successful RTAS exchange. Wire trace (EP02 out / EP82 in):
+
+    15:34:49.373 >> 25B  00 00 19 00 07 ff 00 00 "RIM-RAMLoader" 00 00 00 01   stage-0, cmd 7
+    15:34:49.376 << 49B  00 00 31 00 08 02 01 00 <persona...>                  case 7 -> port state 1
+    15:34:49.376 >>  8B  00 00 08 00 0a 02 00 00                               stage-0, cmd 0x0A mode 2
+    15:34:49.377 <<  8B  00 00 08 00 10 02 01 00                               case 10 -> port state 5
+    15:34:49.377 << 12B  00 00 0c 00 13 02 00 00 00 00 00 00                   device's 0x13 ready frame
+    15:34:49.939 >> 12B  02 00 0c 00 08 00 b0 00 4b 59 35 00                   stage-2 hello, tag 0x00B0
+    15:34:49.941 << 16B  02 00 10 00 0c 00 d0 00 ff ff ff ff ea f6 08 fe      stage-2 reply, tag 0x00D0
+
+The reply is exactly what the disassembly predicted: the server (FUN_00010bcc) answers a
+cmd 0xB0 message with FUN_00018fcc(0xD0, seq, 4, DAT_000110c4) where DAT_000110c4 =
+0x4003002c, so the 4-byte payload is device RAM content (here `ff ff ff ff`) and the
+device's tag is 0x00D0 for our 0x00B0.
+
+Sequence that works, in order (all three writes in one enumeration):
+1. stage-0 cmd 7 + `RIM-RAMLoader` persona  -> port state 1
+2. stage-0 cmd 0x0A with mode byte 2        -> port state 5
+3. wait for the device's own 0x13 frame     (it arrives right after step 2)
+4. stage-2 frame, tag 0x00B0                -> reply tag 0x00D0
+
+Library: `LoaderSession.open_rtas_port()` then `RTASSession.hello()`; replies are parsed
+with `_s1_frames.parse_s2` (stage-2 framing), falling back to the inner layout.
+
+Open now that the channel is live: the other stage-2 tags PROTOCOL.md lists as unmapped
+(`b4, b2, bd, bf, cb, d3, d8, d9, de, e1, e9, ee`) plus the RTAS commands
+(0xB1 flash id, 0x15 alive, 0xEF end). Each is one frame with a logged reply.
