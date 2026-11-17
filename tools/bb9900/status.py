@@ -1,4 +1,7 @@
-"""Stage-1 reply parsing.
+"""Stage-1 reply parsing (status decoding on top of the frame layer).
+
+Frame parsing itself lives in _s1_frames.parse_s1 (single source of truth);
+this module only maps the payload's status byte to text.
 
 Reply families:
   payload[0] == 0x06 -> direct ack; code = payload[0]
@@ -8,9 +11,9 @@ Status text exists only for codes with verified meaning; unknown codes
 report raw values.
 """
 from __future__ import annotations
-import struct
-import zlib
 from enum import IntEnum
+
+from ._s1_frames import parse_s1
 
 
 class Status(IntEnum):
@@ -31,16 +34,16 @@ _STATUS_TEXT = {
 
 
 def parse_s1_reply(frame: bytes) -> dict:
+    """parse_s1 (crc-checked) + status decoding."""
     out = {"raw": frame, "raw_len": len(frame) if frame else 0}
     if not frame or len(frame) < 16 or frame[:2] != b"\x01\x00":
         return out
-    total = struct.unpack_from("<H", frame, 2)[0]
-    crc = struct.unpack_from("<I", frame, 4)[0]
-    body = frame[8:]
-    out["crc_ok"] = (zlib.crc32(body) & 0xFFFFFFFF) == crc
-    bodylen, seq, cmd, direction = struct.unpack_from("<IHBB", frame, 8)
-    payload = frame[16:total] if total >= 16 else b""
-    out.update(seq=seq, cmd=cmd, dir=direction, payload=payload)
+    try:
+        d = parse_s1(frame)
+    except Exception:
+        return out
+    payload = d["payload"]
+    out.update(seq=d["seq"], cmd=d["cmd"], dir=d["dir"], payload=payload, crc_ok=True)
     if len(payload) >= 5 and payload[0] == 0x15:
         out["status_raw"] = payload[4]
     elif len(payload) >= 1 and payload[0] == 0x06:

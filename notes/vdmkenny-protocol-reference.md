@@ -495,9 +495,10 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
 ### 2.7 Loader server = RTAS (full-decompile decode, 777 fns @ bb9900-ghidra)
 
 - Main server loop FUN_00010bcc (rel 0x10bcc): waits for **cmd 0xB0** (hello)
-  → replies **0xD0 + 4 B + device PIN as 8-hex** — the factory RTAS
-  handshake ("D0 Connected to BootImage @ PIN"). Our stage-2 attempt used
-  the bootrom hello (0x01) — wrong byte; hence silence.
+  → replies **0xD0 + 4 B**, then emits `D:` + 8 hex digits from the constant
+  DAT_000110c8 = 0x0001000F (a loader/device ID, not the PIN — corrected in
+  §2.8). The factory RTAS handshake. Our stage-2 attempt used the bootrom
+  hello (0x01) — wrong byte; hence silence.
 - Command families dispatched (cmd byte at +2 of the request object):
   0xE4-0xEB/0xE1/0xE7 → FUN_00001ef4; 0xF1-0xF6/0xF8-0xFB → FUN_00003264;
   0xC0/0xDC/0xEE/0xF3/0xFD → FUN_000132c4; **0xF7 present in the switch**
@@ -512,18 +513,55 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
 - PageReadEx flash-read strings in-driver (0x129f8 region): flash dump
   verb exists behind the RTAS session.
 
-### 2.8 RTAS request format (decompile-derived) + live status
+### 2.8 RTAS frame formats (fully decompile-derived) + live status
 
-- Incoming frames are magic-framed TLV chains, validated by FUN_00000408:
-  {u32 magic = 0x92be564a} {u32 header word} {TLV {type, len, payload}}...
-  {TLV {0x09, len, crc32}} — crc over all preceding bytes. Walker FUN_00000528
-  advances by len; stops on 0xFF or len 0. The "checksum" 0x92be564a in the
-  bootrom info block is this magic — the info block is one of these frames.
-- Replies (device->host) use encoder FUN_00018fcc: {total u16}{cmd u8}{seq u8}
-  {payload}{crc32}. Asymmetric to requests.
-- Live status: validator-correct 0xB0 frames sent on the loader's pair 2 are
-  ACCEPTED silently; pair 1 does not accept writes at all. Open fields, both
-  statically locatable: header word semantics (FUN_00000408: word[1]>>16 < 2
-  — suspected port/channel id) and the command TLV type mapping (server object
-  DAT_000110c0, cmd at +2; parser = caller chain of FUN_00000408).
-- Library: tools/bb9900/rtas.py (request/parse/RTASSession; endpoint-selectable).
+**Two frame classes.** Confirmed by independent code reads, not inference.
+
+**(a) COMMAND frames** — used by the RTAS command server:
+
+    {total u16}{cmd u8}{seq u8}{payload}{crc32 u32}     total = len(payload) + 8
+
+- Server loop FUN_00010bcc reads `cmd = *(byte*)(object + 2)` and
+  `seq = *(byte*)(object + 3)` — i.e. the received buffer uses this layout.
+- Reply builder FUN_00018fcc writes exactly those offsets and computes the
+  CRC over the PAYLOAD ONLY (`FUN_00001148(ctx, buf+4, payload_len, 0)`).
+- CRC = standard CRC-32: table at 0x40026fc0 (pointer stored at 0x1350),
+  seed 0xffffffff (FUN_00001128), step FUN_00001130, final `~crc`
+  (FUN_0000125c). Verified byte-exact against the image table and zlib.
+- **Hello = `08 00 b0 01 00 00 00 00`** (cmd 0xB0, seq 1, empty payload →
+  crc32(b"") = 0). The server loop blocks until a 0xB0 arrives, then replies
+  0xD0 with a 4-byte payload from RAM 0x4003002c.
+- The 8 hex digits in the hello reply come from DAT_000110c8 = 0x0001000F
+  ("0001000F"), emitted as `D:` + 8 hex — a device/loader ID constant, not
+  the PIN. (Corrects the §2.7 note.)
+- 0x15 = alive (1-byte payload 0x11); 0xD4 = error; 0xEF = session end.
+
+**(b) DATA frames** — the flash layout / image tier, validated by FUN_00000408:
+
+    {u32 magic 0x92be564a}{u32 header word}{TLV {type u8, len u8, payload}}...
+    {TLV {0x09, len, crc32}}        crc over all preceding bytes
+
+- Walker FUN_00000528: TLVs start at byte 8, advance by the len byte, stop on
+  type 0xFF or len 0. header word: high16 < 2 (port index; low half still open).
+- Field vocabulary (from FUN_000004e8/FUN_00000528 call sites): 0x09 = CRC,
+  0x18 = base range, 0x19/0x1a = single addr/len, 0x1b/0x1c/0x1f/0x20/0x21/
+  0x22/0x24 = (addr,size) pair lists (parser FUN_0001db2c, 50-entry table
+  DAT_0001df24), 0x26 = partition entries (sub-type 0/1), 0x29 = extra span,
+  0x32 = alternate layout, 0x2b/0x2c/0x31, 0x36, 0x1e/0x25/0x28.
+- The 512-byte frames FUN_00012428 reads (FUN_00006db0(channel 0x206c, buf,
+  0x200)) and validates with FUN_00000408 are this class.
+
+**Live status:** magic/TLV-framed 0xB0 frames are accepted silently on the
+loader's pair 2 (pair 1 does not accept writes). Root cause identified: they
+are the wrong frame class for commands, and the old compact attempt carried a
+bogus CRC. The corrected hello is queued for the next fresh enumeration.
+
+**Library:** tools/bb9900/ — `crc.py` (the single CRC-32), `usbdev.py`
+(device find/log/claim/reset, `EP_OUT/EP_IN`, `Session` base, `log_ev`/
+`start_buswatch`), `_s1_frames.py` (stage 0/1/2 framing, capture-derived),
+`frames.py` (control frames + personas), `sessions.py` (bootrom/loader state
+machines), `rtas.py` (`cmd_frame`/`parse_cmd_frame` commands,
+`data_frame`/`parse_data_frame` data tier, `RTASSession`), `status.py` (status
+decode over `parse_s1`), `regions.py` (info block + validator tables). CLI:
+`bb9900-cli {status,load,loader,rtas}`. Host tools import these; no module
+hand-rolls frames or CRC. (The scratch `usbtee.py` is a shim over `usbdev`.)

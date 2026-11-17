@@ -17,13 +17,13 @@ import usb.core
 
 from . import (PID_BOOTED_JVM, PID_BOOTROM_WAIT, PID_LOADER,
                UNIT_BOOTROM, STATUS_OK)
-from .usbdev import find, wait_pid, wait_gone, Logged, claim, port_reset, pid
+from .usbdev import (find, wait_pid, wait_gone, Logged, claim, port_reset, pid,
+                     EP_OUT, EP_IN, Session)
 from .frames import (control_frame, PERSONA_BOOTLOADER, PERSONA_RAMLOADER,
                      build_s1, s1_write_block, LENGTH_ANNOUNCE)
 
 STARTSEND = bytes([0x1, 0x0, 0x10, 0x0, 0x7B, 0x9, 0x2B, 0x96,
                    0xC, 0x0, 0x0, 0x0, 0x0, 0, 0x1, 0xF0])
-EP_OUT, EP_IN = 0x02, 0x82
 
 
 class SessionError(RuntimeError):
@@ -48,13 +48,11 @@ def reboot_to_bootrom(dev, log=None, settle: float = 10.0) -> usb.core.Device:
     return d
 
 
-class BootromSession:
+class BootromSession(Session):
     """Bootrom stage-1 data phase."""
 
     def __init__(self, dev, log_path="traffic.log"):
-        self.dev = dev
-        claim(dev)
-        self.t = Logged(dev, log_path)
+        super().__init__(dev, log_path=log_path)
         self.seq = 1
 
     def _rd(self, tmo=2500):
@@ -147,7 +145,7 @@ class BootromSession:
         return d
 
 
-class LoaderSession:
+class LoaderSession(Session):
     """Loader state (0x8001): mode tables, small-query tier, pipe budget."""
 
     MODE_TABLES = {  # setmode 0x07 replies
@@ -159,9 +157,7 @@ class LoaderSession:
     PIPE_BUDGET = 3  # exchanges per enumeration before the pipe wedges
 
     def __init__(self, dev, log_path="traffic.log"):
-        self.dev = dev
-        claim(dev, config=1)
-        self.t = Logged(dev, log_path)
+        super().__init__(dev, log_path=log_path, config=1)
         self.exchanges = 0
 
     def setmode(self, persona: bytes):

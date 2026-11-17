@@ -7,10 +7,14 @@
 """
 from __future__ import annotations
 import time, struct
+import threading
 import usb.core
 import usb.util
 
 from . import VID_RIM, PID_BOOTROM_WAIT, PID_LOADER, PID_BOOTED_JVM
+
+# Bulk endpoint pair used by every tier (bootrom, loader control, RTAS).
+EP_OUT, EP_IN = 0x02, 0x82
 
 
 def pid(dev=None) -> str:
@@ -113,3 +117,60 @@ def port_reset(dev):
         return True
     except Exception:
         return False
+
+
+# --- bus event log (every tier logs through one place) -----------------------
+
+_BUS_LOG = None
+_BUS_LOCK = threading.Lock()
+
+
+def log_ev(kind: str, detail: str = "", log_path: str = "traffic.log"):
+    """Append a timestamped event line to the traffic log."""
+    global _BUS_LOG
+    with _BUS_LOCK:
+        try:
+            if _BUS_LOG is None:
+                _BUS_LOG = open(log_path, "a", buffering=1)
+            _BUS_LOG.write(f"{time.strftime('%H:%M:%S')}.{int(time.time()*1000)%1000:03d} "
+                           f"EV  {kind} {detail}\n")
+        except Exception:
+            pass
+
+
+class BusWatch(threading.Thread):
+    """Background PID-transition logger (device appears/leaves states)."""
+
+    def __init__(self, log_path: str = "traffic.log", poll: float = 0.2):
+        super().__init__(daemon=True)
+        self.stop = False
+        self.last = None
+        self.log_path = log_path
+        self.poll = poll
+
+    def run(self):
+        while not self.stop:
+            try:
+                d = usb.core.find(idVendor=VID_RIM)
+                cur = f"0x{d.idProduct:04x}" if d else "off"
+            except Exception:
+                cur = "err"
+            if cur != self.last:
+                log_ev("BUS", cur, self.log_path)
+                self.last = cur
+            time.sleep(self.poll)
+
+
+def start_buswatch(log_path: str = "traffic.log"):
+    bw = BusWatch(log_path)
+    bw.start()
+    return bw
+
+
+class Session:
+    """Common device setup for every tier: claim + timestamped traffic log."""
+
+    def __init__(self, dev, log_path: str = "traffic.log", iface: int = 0, config: int = 1):
+        claim(dev, iface=iface, config=config)
+        self.dev = dev
+        self.t = Logged(dev, log_path)

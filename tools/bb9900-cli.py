@@ -5,6 +5,7 @@ Examples:
   bb9900-cli status
   bb9900-cli load loader-9900-2012.bin          # full bootrom cycle + stream
   bb9900-cli loader                               # cycle to 0x8001 and drop to facts
+  bb9900-cli rtas                                 # cycle + RTAS 0xB0 hello
   bb9900-cli probe-length-lie                     # brick-safe probes
 """
 import argparse, sys, time, os
@@ -84,6 +85,28 @@ def cmd_loader(args):
     return 0
 
 
+def cmd_rtas(args):
+    """RTAS command session against a fresh loader enumeration."""
+    from bb9900.rtas import RTASSession, cmd_frame
+    d = find(PID_BOOTED_JVM)
+    if d is None:
+        print("no 0x8004 — cycle the device first"); return 1
+    brd = reboot_to_bootrom(d, None)
+    s = BootromSession(brd)
+    s.handshake()
+    if args.image:
+        s.load(open(args.image, "rb").read())
+    ld = s.exec_and_reattach()
+    print(f"hello frame: {cmd_frame(0xB0, 1).hex()}")
+    rs = RTASSession(ld)
+    r = rs.hello()
+    print(f"hello reply: {r}")
+    if r and r[0] == 0xD0:
+        print(f"CONNECTED — payload {r[2].hex()}")
+        print(f"flash id: {rs.get_flash_id()}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(prog="bb9900-cli", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -95,8 +118,11 @@ def main():
     p_load.add_argument("--reattach", action="store_true", help="exec + deconfig -> 0x8001")
     p_loader = sub.add_parser("loader", help="cycle to the 0x8001 loader state")
     p_loader.add_argument("--image", help="optional image to load first")
+    p_rtas = sub.add_parser("rtas", help="cycle to loader + RTAS 0xB0 hello (cmd frame)")
+    p_rtas.add_argument("--image", help="optional image to load first")
     args = ap.parse_args()
-    return {"status": cmd_status, "load": cmd_load, "loader": cmd_loader}[args.cmd](args)
+    return {"status": cmd_status, "load": cmd_load, "loader": cmd_loader,
+            "rtas": cmd_rtas}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -9,15 +9,10 @@ are from the decompiled loader (loader-9900-2012.bin, SHA d86593b3...).
 Status: OFFLINE SKELETON — framing is decompiler-verified, command payload
 layouts need device confirmation. Nothing here talks to hardware yet.
 """
-import struct, sys
+import struct, sys, os
 
-def crc32_frame(data: bytes) -> int:
-    crc = 0xFFFFFFFF
-    for b in data:
-        crc ^= b
-        for _ in range(8):
-            crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
-    return crc ^ 0xFFFFFFFF
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bb9900.crc import crc32 as crc32_frame  # single CRC implementation
 
 class Frame:
     """[u16 LE total][u8 cmd][u8 seq][payload][u32 LE crc32]

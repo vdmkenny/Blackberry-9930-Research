@@ -27,9 +27,8 @@ Server command bytes (FUN_00010bcc): 0xB0 hello -> 0xD0 (4-byte payload);
 from __future__ import annotations
 import struct
 
-from .usbdev import Logged, claim
-
-EP_OUT, EP_IN = 0x02, 0x82
+from .crc import crc32 as crc32_reflected
+from .usbdev import EP_IN, EP_OUT, Session
 
 MAGIC = 0x92BE564A
 TLV_CRC = 0x09
@@ -41,16 +40,6 @@ CMD_ALIVE = 0x15
 CMD_FLASH_ID = 0xB1
 CMD_END = 0xEF
 CMD_ERROR = 0xD4
-
-
-def crc32_reflected(data: bytes) -> int:
-    """Standard CRC-32 (loader table @0x40026fc0; seed FFFFFFFF, final ~crc)."""
-    crc = 0xFFFFFFFF
-    for b in data:
-        crc ^= b
-        for _ in range(8):
-            crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
-    return crc ^ 0xFFFFFFFF
 
 
 # ---------- command frames (compact) ----------
@@ -109,13 +98,11 @@ def parse_data_frame(frame: bytes) -> dict:
     return out
 
 
-class RTASSession:
+class RTASSession(Session):
     """One RTAS session attempt against a fresh 0x8001 enumeration."""
 
     def __init__(self, dev, log_path="traffic.log"):
-        self.dev = dev
-        claim(dev, config=1)
-        self.t = Logged(dev, log_path)
+        super().__init__(dev, log_path=log_path, config=1)
         self.seq = 0
         self.exchanges = 0
 

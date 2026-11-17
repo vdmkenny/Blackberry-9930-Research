@@ -13,14 +13,11 @@ Three framings share the same bulk endpoints (0x02 OUT / 0x82 IN):
 All integers are little-endian. See docs/PROTOCOL.md for what is verified and what is guessed.
 """
 import struct
-import zlib
+
+from .crc import crc32
 
 DIR_REQUEST = 0xF0   # stage 1: host -> device
 DIR_RESPONSE = 0xFF  # stage 1: device -> host
-
-
-def crc32(data: bytes) -> int:
-    return zlib.crc32(data) & 0xFFFFFFFF
 
 
 class FrameError(ValueError):

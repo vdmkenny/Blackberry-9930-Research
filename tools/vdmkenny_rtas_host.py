@@ -32,15 +32,10 @@ WITHOUT the rate-set pre-step and WITHOUT retries. Test order:
 (a) rate-set then raw F009; (b) rate-set then SLIP F009; (c) SB-wrapped
 F009 on the JL-style channel.
 """
-import struct, sys
+import struct, sys, os
 
-def crc32_frame(data: bytes) -> int:
-    crc = 0xFFFFFFFF
-    for b in data:
-        crc ^= b
-        for _ in range(8):
-            crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
-    return crc ^ 0xFFFFFFFF
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bb9900.crc import crc32 as crc32_frame  # single CRC implementation
 
 # ---------------- TIER 1: control ----------------
 def ctl_frame(cmd, mode, pktid, data=b""):
@@ -84,24 +79,25 @@ def slip(fb: bytes) -> bytes:
     return bytes(out)
 
 # ---------------- TIER 3: RTAS (session-1 format) ----------------
-def rtas_frame(cmd: int, seq: int, payload: bytes = b"") -> bytes:
-    total = 8 + len(payload)
-    body = struct.pack("<HBB", total, cmd, seq) + payload
-    return body + struct.pack("<I", crc32_frame(body))
+# Frame building/parsing lives in the library (tools/bb9900/rtas.py), which is
+# the single source of truth: {total u16}{cmd u8}{seq u8}{payload}{crc32},
+# total = len(payload) + 8, CRC over the PAYLOAD ONLY (device builder
+# FUN_00018fcc). Re-exported here so existing call sites keep working.
+from bb9900.rtas import (  # noqa: E402
+    crc32_reflected as crc32_frame,
+    cmd_frame as rtas_frame,
+    parse_cmd_frame,
+)
 
-TAG_TIMEOUT, TAG_HOST_CRC, TAG_SECFAIL, TAG_NORTAS = 0x1F, 0x0F, 0x2E, 0x2D
-TAG_BUGDISP, TAG_CONNECTED, TAG_FLASHID = 0xB5, 0xD0, 0xC8
-CMD_GET_FLASH_ID = 0xB1
 
 def rtas_parse(raw: bytes):  # returns ("CRC_FAIL", None, None) on bad crc
-    total = struct.unpack_from("<H", raw, 0)[0]
-    if len(raw) < total or total < 8:
+    p = parse_cmd_frame(raw)
+    if p is None:
         return None
-    body, crc = raw[:total-4], struct.unpack_from("<I", raw, total-4)[0]
-    if crc32_frame(body) != crc:
+    if isinstance(p[0], str):
         return ("CRC_FAIL", None, None)
-    cmd, seq = raw[2], raw[3]
-    return (cmd, seq, raw[8:total-4])
+    cmd, seq, payload = p
+    return (cmd, seq, payload)
 
 if __name__ == "__main__":
     # self-test against decompile-derived constants
