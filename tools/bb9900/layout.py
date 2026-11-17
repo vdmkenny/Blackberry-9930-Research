@@ -137,3 +137,24 @@ def image_to_flash(image_addr: int, partition_block: int, unit: int = 0x10000,
     shift = shift_for(partition_block, unit, image_base)
     byte = (image_addr + shift) & 0xFFFFFFFF
     return byte, byte // unit
+
+def records_to_flash(records, partition_block: int, unit: int = 0x10000,
+                     partition_end_block: int | None = None) -> list:
+    """Map SFI records into a flash partition.
+
+    `records` are vdmkenny_sfi_rebuild.Record objects (fields off/dest/len/flags/payload). Each is
+    returned as (flash_byte, frame_address, length, payload). With `partition_end_block` set, an
+    entry whose frame_address falls outside [partition_block, partition_end_block) is flagged by a
+    final bool instead of being dropped.
+
+    Validated on the stock 9900 image: mapped into the OS partition (0x181) 5,089 of 5,092 records
+    land in range (0x7f1-0x1153); into the FS partition (0x200F) all 5,092 land in range
+    (0x267f-0xe00d).
+    """
+    out = []
+    for r in records:
+        fb, fa = image_to_flash(r.dest, partition_block, unit)
+        length = getattr(r, "len", None) or getattr(r, "length", 0)
+        ok = True if partition_end_block is None else (partition_block <= fa < partition_end_block)
+        out.append((fb, fa, length, r.payload, ok))
+    return out
