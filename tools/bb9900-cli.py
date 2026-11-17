@@ -801,14 +801,26 @@ def cmd_send(args):
 
 def cmd_flash(args):
     try:
+        table = None
+        if getattr(args, "table", None):
+            spec = args.table.split(":")
+            raw = open(spec[0], "rb").read()
+            off = int(spec[1], 0) if len(spec) > 1 else 0
+            table = raw[off:]
+            print(f"descriptor table: {spec[0]} @ {off:#x}")
         plan, rep = flash.FlashPlan.from_sfi(args.image, expect_hwid=args.expect_hwid,
                                              region=args.region, chunk=args.chunk,
-                                             require_verified=not args.allow_unverified)
+                                             require_verified=not args.allow_unverified,
+                                             descriptor_table=table)
     except ValueError as ex:
         print(f"REFUSED (verification): {ex}")
         return EXIT_VERIFY
     if args.region:
         token = f"{args.region[0]:x}:{args.region[1]:x}"
+    elif plan.ranges:
+        lo = min(a for a, _ in plan.ranges)
+        hi = max(a + n for a, n in plan.ranges)
+        token = f"{lo:x}:{hi - lo:x}"
     else:
         token = f"{rep['span'][0]:x}:{rep['span'][1]:x}"
     data = _load_file(args.data) if args.data else b""
@@ -1065,6 +1077,11 @@ def main():
     p.add_argument("--chunk", type=lambda x: int(x, 0), default=0x1000)
     p.add_argument("--expect-hwid", type=lambda x: int(x, 0))
     p.add_argument("--allow-unverified", action="store_true")
+    p.add_argument("--table", metavar="FILE[:OFFSET]",
+                   help="an MCT block supplying the descriptor's ranges (block indices). "
+                        "Without it the SFI's record ranges are used, and those are image LOAD "
+                        "addresses, so the descriptor they declare is rejected with 0xCE. "
+                        "e.g. recon/device-day/info-full.bin:0xF4")
 
     p = sub.add_parser("send",
                        help="send ONE arbitrary stage-2 frame (dry-run unless --commit --confirm)",
