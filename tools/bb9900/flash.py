@@ -307,13 +307,44 @@ def descriptor_frame_from_table(table: bytes, gate: bool = True) -> bytes:
 
 
 def erase_payload(addr: int, size: int) -> bytes:
-    """0xEE SHORT form {addr u32, size u32}.
+    """0xEE SHORT form {addr u32, size u32}: 8 bytes.
 
-    body_len = 0x10 < 0x24, so the device takes the length from COUNT (obj+8) and erases the
-    plain range (ARM §7.4). Use this form for a range erase; the long form (an alternate
-    length at obj+0x24 scaled by an unlocatable runtime global) is not the plain path.
+    body_len = 0x10 < 0x24, so the device takes the length from COUNT (obj+8) and erases the plain
+    range (ARM section 7.4). Kept because the device-side reader accepts it.
+
+    WARNING, measured: this is NOT the form the host sends, and with a byte-count `size` it is refused.
+    The host's erase sender (Loader-2012.exe FUN_005db960) calls
+    FUN_005db810(0xee, 0xde, 0, &status, 0x24, timeout) - a 36-byte payload - and fills nine dwords.
+    With our 8-byte form the validator range-checks `size` against the descriptor table, whose entries
+    top out around 0x1ffff, so a byte count like 0xF4700000 is out of range and the erase comes back
+    0xCE. Use erase_payload_long() for a real partition erase.
     """
     return struct.pack("<II", addr, size)
+
+
+def erase_payload_long(start: int, end: int, blocks: int = 0, mode: int = 0,
+                       extra=(0, 0, 0, 0, 0)) -> bytes:
+    """0xEE LONG form: 36 bytes, the form the host sends. Loader-2012.exe FUN_005db960.
+
+    Layout, read from that function's payload construction (device record offsets 0x24..0x44):
+
+        +0x00 u32 start     a byte address, or a BLOCK INDEX when the block-mode flag is set
+                            (the host divides by the block size in that case)
+        +0x04 u32 end
+        +0x08 u32 a         zero unless a second table is supplied with mode == 2
+        +0x0c u32 b
+        +0x10 u32 c
+        +0x14 u32 d
+        +0x18 u32 e
+        +0x1c u32 mode
+        +0x20 u32 blocks
+
+    `start` and `end` must be in the SAME units as the descriptor's range table, which is what the
+    device range-checks them against. For the OS partition that is (0x181, 0x200F) in block-index
+    units, not a byte address and a byte length.
+    """
+    a, b, c, d, e = (list(extra) + [0] * 5)[:5]
+    return struct.pack("<IIIIIIIII", start, end, a, b, c, d, e, mode, blocks)
 
 
 def program_payload(addr: int, data: bytes, pad: int = 0) -> bytes:
@@ -434,7 +465,7 @@ class FlashPlan:
         if self.descriptor_block:
             # The REAL delivery, and it comes FIRST: write the flash descriptor block, then 0xF1.
             daddr, dsize = self.descriptor_block
-            out.append((T_ERASE, erase_payload(daddr, dsize),
+            out.append((T_ERASE, erase_payload_long(daddr, daddr + dsize - 1, blocks=dsize),
                         "0xEE erase the FLASH descriptor block (BOOTSTRAP - the real delivery, FIRST)",
                         DIR_HOST))
             for off in range(0, len(self.descriptor_bytes), self.chunk):
@@ -456,8 +487,14 @@ class FlashPlan:
                         "to emit that bootstrap write FIRST.", DIR_HOST))
         if self.region:
             addr, size = self.region
-            out.append((T_ERASE, erase_payload(addr, size),
-                        "0xEE erase (short form) - device tag proven, host byte inferred", DIR_HOST))
+            # The erase range must be in the SAME units as the descriptor's range table, which is
+            # what the device range-checks it against. `addr` is a block index and `size` is the
+            # block count, so the range is [addr, addr + size - 1]; sending a byte count here is
+            # what produced 0xCE (see erase_payload's warning). The host's own sender uses this
+            # 36-byte long form (Loader-2012.exe FUN_005db960).
+            end = addr + size - 1
+            out.append((T_ERASE, erase_payload_long(addr, end, blocks=size),
+                        "0xEE erase (long form, block units) - the host's own payload shape", DIR_HOST))
             for off in range(0, len(image), self.chunk):
                 blk = image[off:off + self.chunk]
                 out.append((T_PROGRAM, program_payload(addr + off // self.unit, blk),
@@ -564,8 +601,11 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
         ranges = [(a, b - a + 1) for a, b in pairs]
     else:
         ranges = [(partition_block, (partition_end_block - partition_block) * unit)]
-    plan = FlashPlan(ranges, region=(partition_block, len(img)), chunk=chunk,
-                     unit=unit, descriptor_table=descriptor_table)
+    # region is (first block, BLOCK COUNT) - block units, matching the descriptor's range table.
+    # The count is the partition's span, not the image's byte length: the erase must cover the
+    # whole partition, and a byte length is what made the device answer 0xCE.
+    plan = FlashPlan(ranges, region=(partition_block, partition_end_block - partition_block + 1),
+                     chunk=chunk, unit=unit, descriptor_table=descriptor_table)
     return plan, rep, {"placed": placed, "zeroed": zeroed, "skipped": skipped,
                        "image_size": len(img)}
 

@@ -1288,6 +1288,41 @@ function is the right primitive for the frame trailer.
 - **Gate on the 0xDC reply, NOT on 0xF6**: 0xF6's status 1 comes from a branch that SKIPS FUN_0001db2c, so
   it does not prove the table was filled.
 
+### 7.4a The erase payload is 36 bytes in block units, not 8 in bytes
+
+MEASURED cause of the `0xCE` in 7.5b, and the fix. The host's erase sender (Loader-2012.exe
+FUN_005db960) calls
+
+    FUN_005db810(0xee, 0xde, 0, &status, 0x24, timeout)
+
+so its payload is 0x24 = 36 bytes, nine dwords, filled at device-record offsets 0x24..0x44:
+
+    +0x00 u32 start     a byte address, or a BLOCK INDEX when the block-mode flag is set (the host
+                        divides by the block size in that case: start = address / blocksize)
+    +0x04 u32 end
+    +0x08 u32 a         zero unless a second table is supplied with mode == 2
+    +0x0c u32 b
+    +0x10 u32 c
+    +0x14 u32 d
+    +0x18 u32 e
+    +0x1c u32 mode
+    +0x20 u32 blocks
+
+Our plan sent the 8-byte short form `{addr u32, size u32}` with `addr` a block index and `size` a byte
+count, because the builder set `region = (partition_block, len(image))`. The device range-checks that
+pair against the descriptor's range table, whose entries top out around 0x1ffff, so an end of
+`0x181 + 512,622,592` is out of range and the erase returns 0xCE. The two fields were in different
+units, and the check failed for the right reason.
+
+The fix, now in `flash.py`: the plan's `region` is `(first block, BLOCK COUNT)` and the erase is
+`erase_payload_long(start, end, blocks)` - the host's own 36-byte form with `start` and `end` in the
+descriptor table's units. For the OS partition that is `start 0x181, end 0x200F, blocks 7823`, and
+0x200F is inside the table's range. `erase_payload` (the 8-byte form) is kept and documented as the
+device-side-accepted variant, with a warning that a byte-count `size` will be refused.
+
+Note the contrast: the 8-byte short form is fine for 0xDC checksum and 0xE5 read, both proven live with
+small ranges. The erase failed because of the units, not the payload length.
+
 ### 7.5a The 0xF1 and 0xF2 payload forms, host vs ours
 
 The host's own senders give both payloads exactly (Loader-2012.exe FUN_005e09d0 and FUN_005e08f0):
