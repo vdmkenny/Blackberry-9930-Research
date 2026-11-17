@@ -1448,3 +1448,41 @@ to `msiexec`. Running the .exe under a dedicated Wine prefix with `/s /v"/qn"` d
 `BlackBerry 9900.msi` (231,270,080 B) into Wine's Temp - the full OS, decompressed. Wine's
 msiexec then stalls in RIM's InstallScript custom actions (so it never writes Loader Files
 itself), but `msiextract` on that MSI yields the whole tree.
+
+### 2.34 The loader tier sustains a full sequence (LIVE, 2026-11-17)
+
+**The "about 3 writes per enumeration" constraint is DEAD - it was a host-side artifact.** One
+enumeration carried the gate (2 frames), the hello, the descriptor install AND two range
+commands, all answered. Recorded run:
+
+    gate:  25B stage-0 cmd 7 + "RIM-RAMLoader" -> 49B reply (persona echoed)
+           8B stage-0 cmd 0x0A mode 2          -> 8B reply (port state 5)
+                                                12B device 0x13 ready frame
+    hello: stage-2 tag 0x00B0 -> (0xD0, 0, ff ff ff ff)
+    desc:  0xF1, 34 B, 2 ranges -> tag 0xF6, payload 01 00 00 00   (status 1 = ACCEPTED)
+    range: 0xDC {addr 0x41100000, count 0x1000} -> tag 0xCE, payload 1 byte 0x03
+    read:  0xE5 {addr 0x41100000, count 0x1000} -> 1 byte
+
+Readings:
+
+- The 0xF1 reply tag (0xF6) matches this reference exactly, so the descriptor upload path is
+  real and our frame reached it.
+- **Both range commands returning a ONE-BYTE reply is an error path**: tag 0xCE (not the 0xCC
+  this reference predicted) with payload 0x03. The likely cause is the range validator
+  rejecting 0x41100000 because our TLV did not register in its table - i.e. the descriptor's
+  TLV type/pairing is wrong, NOT the frame. Being settled statically
+  (`research/descriptor-format.md`); do not re-probe before reading it.
+- The pipe round-trips: 6+ writes in one enumeration with a reply to each.
+
+**The exec step matters.** Plain `exec()` leaves the bootrom unenumerated; `exec_and_reattach()`
+(exec + deconfig) is what makes the loader enumerate as 0x8001. Use the reattach - a plain exec
+left the device in the 0x0001 state.
+
+### 2.34a Correction to the 0x0001 table (section 1)
+
+The "wedged 0x0001" entry says "USB replug re-enumerates but does not reboot the RAMLoader
+persona. Recovery: battery pull." That is TOO STRONG. Observed 2026-11-17: a plain exec() left
+the device at 0x0001 with the persona frame unanswered (8 attempts) and a port reset changing
+nothing - matching the wedged description - but a USB replug brought the phone back to the
+0x8004/507 screen, from which the bootrom cycle then worked normally. A replug was sufficient;
+no battery pull was needed. Keep "battery pull" as the fallback, not the requirement.
