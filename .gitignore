@@ -8,3 +8,4 @@ fullwrite*.log
 fullwrite.progress
 catch-phone*.log
 traffic.log
+loader-mct.log
