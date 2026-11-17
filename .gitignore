@@ -1,2 +1,10 @@
 __pycache__/
 *.pyc
+
+# run artifacts: the assembled partition image is 512 MB, and the run logs are noise
+fullwrite-image.bin
+fullwrite*.out
+fullwrite*.log
+fullwrite.progress
+catch-phone*.log
+traffic.log
