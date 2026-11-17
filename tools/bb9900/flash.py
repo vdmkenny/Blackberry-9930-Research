@@ -387,6 +387,16 @@ def complete_direction(direction: int | None = None) -> int:
 
 
 # ---------------------------------------------------------------- the sequence
+MAX_FRAME_CHUNK = 0xFF00
+
+# The device's own chunk limit is *0x40030050, seeded 0x1000, and the program guard accepts a chunk
+# <= it or a power-of-two divisor of it. The frame-ADDRESS unit is *0x40030054 (0x80000), and the
+# program scales the address by << *0x40030058. So one frame ADDRESS covers unit/chunk frames, all
+# appending into the 0x80000-byte staging buffer.
+DEVICE_CHUNK_LIMIT = 0x1000
+DEVICE_UNIT = 0x80000
+
+
 class FlashPlan:
     """The ordered command list for one region. Building it touches nothing.
 
@@ -510,14 +520,6 @@ def sfi_records(path: str):
 
 # A stage-2 frame's length field is a u16. The frame is 8 bytes of header plus the payload, and a
 # 0xFD program payload is 8 bytes of header plus the chunk, so the chunk must leave 16 bytes of room.
-MAX_FRAME_CHUNK = 0xFF00
-
-# The device's own chunk limit is *0x40030050, seeded 0x1000, and the program guard accepts a chunk
-# <= it or a power-of-two divisor of it. The frame-ADDRESS unit is *0x40030054 (0x80000), and the
-# program scales the address by << *0x40030058. So one frame ADDRESS covers unit/chunk frames, all
-# appending into the 0x80000-byte staging buffer.
-DEVICE_CHUNK_LIMIT = 0x1000
-DEVICE_UNIT = 0x80000
 
 # A chunk must also DIVIDE the flash block size. Program addresses advance by off // unit, so a chunk
 # that is not a divisor leaves consecutive chunks pointing at the same block address, each
