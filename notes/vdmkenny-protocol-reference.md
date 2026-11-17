@@ -1748,3 +1748,38 @@ Note also that the captured 0xDC frame's tag is `dc00` - direction 0x00 - consis
 
 **Limit:** step 5 of the 2.40 test (RAW EP_OUT, no stage-2 wrapper) cannot be done by `send`, which
 always wraps. Step 3's 0xF2 payload form remains UNCONFIRMED - the source doc is ambiguous.
+
+### 2.42 LIVE TEST RESULT: a correctly-shaped descriptor still does NOT install
+
+Full evidence: `research/descriptor-live-test.md` + `.json` + `desc-test.log` (RAM-only run).
+
+| step | sent | reply | then 0xDC {0x41100000,0x1000} |
+|------|------|-------|------------------------------|
+| - | 0xB0 hello | 0xD0 | - |
+| 1 | 0xF6 + full frame (0x1b/0x24/0x1c) | 0xF9 status 1 | 0xCE + 03 |
+| 2 | 0xF1 + 0x19/0x1a frame | 0xF6 status 1 | 0xCE + 03 |
+| 3 | 0xF2 + selector payload | 0xF5 status 0 | 0xCE + 03 |
+| 4 | 0xF1 + full frame (control) | 0xF6 status 1 | skip, as predicted |
+| 5 | raw EP_OUT write of the frame | USBTimeoutError | STOPPED (safety rule) |
+
+**Root cause (strongly supported): the parser reads the descriptor from RAM 0x400304C0, and that
+buffer holds a DEVICE-RESIDENT descriptor - the bootrom's own info block - not our payload.** It
+carries 0x19 (`0x181`) + 0x1a (`0x200f`) and NO 0x1b/0x24/0x1c, which reproduces every observed
+status exactly: 0xF1 always takes the synth path (installing the bogus {0x181, 0x200f} entry), so
+0xF6/0xF2 always skip, and 0xDC rejects every real flash address.
+
+**Conclusion: the blocker is descriptor DELIVERY, not encoding.** The frame in 2.37 is correct; it
+never reaches 0x400304C0.
+
+**Caveat (the implementer's own, kept):** the resident-buffer identity is an INFERENCE from the
+matching descriptor shape/values plus the command behaviour. 0x400304C0 was not read directly, and
+the 0xF4/0xF5 table read-back (which would confirm the entry {0x181, 0x200f}) was not run because
+the step-5 raw-write timeout triggered the mandatory STOP.
+
+**Next question:** HOW does the host get the descriptor into 0x400304C0? Note that the address
+mapping research found F009/F004/F005 = BBCFPCOM's "UploadRamImage" carrying RAM addresses with base
+0x40000000 - i.e. the descriptor is plausibly uploaded as a RAM image through the data/stage-1
+tier (the same tier that uploads the loader), and 0xF1/0xF2/0xF6 only PARSE what is already there.
+
+Safety: only 0xB0/0xF1/0xF2/0xF6/0xDC were sent; never 0xEE/0xFD/0xC0/0xEF; no flash write. The
+device was left healthy at 0x8001.
