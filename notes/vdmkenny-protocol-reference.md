@@ -601,10 +601,28 @@ Consequences (all static, no device needed):
    byte 2. Our control-tier frame ({00 00}{len}{cmd}{mode}{00 00}{persona})
    has cmd at byte 4, so the engine reads byte 1 = 0 -> case 0 -> no-op.
    That is why the bulk arm answers (control tier) yet changes nothing.
-3. RIM's host does this with control transfers on EP0 (bRequest 7 for the
-   persona). The persona strings in the AppLoader Loader.exe (13,467,896 B,
-   strings only in corpus: recon/loader_exe_strings.txt lines 52184-52185)
-   confirm the host side knows these names; that binary is not on disk.
+3. **What is NOT settled statically (honest limits):**
+   - The byte the engine switches on (buf1+1) is written by the controller/DMA:
+     the only writer of buf1 (0x40101f34) is the hardware, and FUN_000183bc's
+     index space (0..0xc register writes) matches the switch's case range.
+     No code in the image writes it, so the packet framing cannot be derived
+     from the loader alone. Two readings remain open: (a) byte1 = a
+     controller/pipe index, (b) byte1 = a descriptor/command type with the
+     payload at byte 2.
+   - Case 10's payload (packet byte 5 == 2) is host-defined; the loader ships
+     no descriptor template (no `19 07 RIM-` sequence anywhere in the image).
+   - The host binary holding this logic is the AppLoader Loader.exe
+     (13,467,896 B); only its string dump is in the corpus
+     (recon/loader_exe_strings.txt lines 52184-52185). The BBOS host binaries
+     we do have (Loader.exe 11,077,720 B, loaderclient.dll, RimUsb.sys,
+     BbDevMgr.exe) contain no persona strings at all.
+   - A control transfer with the bare persona (bRequest 7, data = persona)
+     was sent to a spent enumeration and timed out; it was under-derived
+     anyway, since the engine reads a type byte the bare persona does not
+     supply. Do not repeat it as-is.
+4. Static work is therefore EXHAUSTED for this step with the artifacts on
+   disk. To close it, obtain one of: the AppLoader Loader.exe (13,467,896 B),
+   or a USB capture of a real Loader.exe flash session.
 
 Live status: one derived test of `set_persona_ctrl` (vendor control transfer,
 bRequest 7, persona data) on an already-spent 0x8001 enumeration timed out
