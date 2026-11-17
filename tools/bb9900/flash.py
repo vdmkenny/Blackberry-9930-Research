@@ -410,13 +410,14 @@ class FlashPlan:
 
     def __init__(self, ranges, region=None, chunk: int = 0x1000,
                  descriptor_block=None, descriptor_bytes: bytes = b"",
-                 unit: int = 0x10000):
+                 unit: int = 0x10000, descriptor_table: bytes | None = None):
         self.ranges = list(ranges)
         self.region = region          # (addr, size) to program, or None for setup-only
         self.chunk = chunk
         self.descriptor_block = descriptor_block      # (addr, size) of the flash descriptor block
         self.descriptor_bytes = descriptor_bytes      # the loader's re-encoded descriptor image
         self.unit = unit                              # flash block size: bytes per frame ADDRESS
+        self.descriptor_table = descriptor_table      # an MCT block the 0xF1 frame is built from
 
     def steps(self, image: bytes = b""):
         out = []
@@ -434,7 +435,11 @@ class FlashPlan:
             out.append((T_COMPLETE, complete_payload(),
                         "0xC0 COMMIT the descriptor block (BOOTSTRAP; durability commit)", DIR_HOST))
         else:
-            out.append((T_DESCRIPTOR_SETUP, descriptor_frame(self.ranges),
+            # An accepted 0xF1 programs what the frame describes, so a frame carrying only the gate
+            # types replaces the table's region chunks. Build it from the table when one is given.
+            frame = (descriptor_frame_from_table(self.descriptor_table) if self.descriptor_table
+                     else descriptor_frame(self.ranges))
+            out.append((T_DESCRIPTOR_SETUP, frame,
                         "0xF1 re-parse the FLASH-BACKED descriptor - the host payload is IGNORED and "
                         "0xF1 is FLASH-WRITING (programs 0x1000 B to the descriptor block). The "
                         "descriptor BLOCK must already be written; pass descriptor_block=(addr,size) "
@@ -539,7 +544,8 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
         ranges = [(a, b - a + 1) for a, b in pairs]
     else:
         ranges = [(partition_block, (partition_end_block - partition_block) * unit)]
-    plan = FlashPlan(ranges, region=(partition_block, len(img)), chunk=chunk)
+    plan = FlashPlan(ranges, region=(partition_block, len(img)), chunk=chunk,
+                     descriptor_table=descriptor_table)
     return plan, rep, {"placed": placed, "zeroed": zeroed, "skipped": skipped,
                        "image_size": len(img)}
 
