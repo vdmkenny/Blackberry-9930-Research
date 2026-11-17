@@ -116,6 +116,16 @@ dir      = 0xF0 host, 0xFF device
 - BB10 open question (their docs): a stage-0 cmd-0x0F authorization
   (4-B prefix + 64-B blob, sourced from the autoloader package) precedes
   the loader; no BBOS7 equivalent identified yet.
+- **Full observed BBOS7 sequence (verified live):** control flow →
+  startSend → info → s1 cmd 0x0B → s1 cmd 0x09 {base,size} → s1 cmd 0x0D →
+  88 cmd-04 blocks → s1 cmd 0x0A verify (**status 6**) → s1 cmd 0x05
+  {entry u32} (**status 6, accepted**). Post-accept: bootrom control tier
+  and stage-1 both dead; device drops off the bus on USB reset and boots
+  the normal chain (0x8004/507). Loader vector table confirms linked base
+  0x40000000 (entry = base+0; 0xD7D32D1F CRC-family value at vector 1).
+  Remaining variant: run the identical flow with SetMode("RIM-RAMLoader")
+  persona (current runs SetMode'd to RIM-BootLoader inside the armed
+  window) — persona may gate jump-vs-reboot on execute.
 
 ---
 
