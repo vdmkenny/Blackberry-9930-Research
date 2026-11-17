@@ -410,7 +410,7 @@ class FlashPlan:
 
     def __init__(self, ranges, region=None, chunk: int = 0x1000,
                  descriptor_block=None, descriptor_bytes: bytes = b"",
-                 unit: int = 0x10000, descriptor_table: bytes | None = None):
+                 unit: int = DEVICE_UNIT, descriptor_table: bytes | None = None):
         self.ranges = list(ranges)
         self.region = region          # (addr, size) to program, or None for setup-only
         self.chunk = chunk
@@ -563,7 +563,7 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
     else:
         ranges = [(partition_block, (partition_end_block - partition_block) * unit)]
     plan = FlashPlan(ranges, region=(partition_block, len(img)), chunk=chunk,
-                     descriptor_table=descriptor_table)
+                     unit=unit, descriptor_table=descriptor_table)
     return plan, rep, {"placed": placed, "zeroed": zeroed, "skipped": skipped,
                        "image_size": len(img)}
 
