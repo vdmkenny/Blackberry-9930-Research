@@ -194,5 +194,16 @@ def partition_image(records, partition_block: int, partition_end_block: int,
         else:
             skipped += 1
     # `skipped` counts records whose mapped address falls outside the partition. In the stock image
-    # that is 3 records, which map into the masked BootROM region and are never written.
+    # that is 3 records, all with dest 0xfffe6100..0xfffe6a0c: the masked BootROM region. Those are
+    # BootROM addresses rather than flash destinations, so the shift does not apply to them and they
+    # are never written (the BootROM is masked ROM).
     return bytes(buf), placed, skipped, zeroed
+
+
+# The masked BootROM region: never a flash destination.
+BOOTROM_LO, BOOTROM_HI = 0xFFFE6100, 0xFFFE6B88
+
+
+def is_bootrom_dest(image_addr: int) -> bool:
+    """True for an image address inside the masked BootROM region."""
+    return BOOTROM_LO <= image_addr <= BOOTROM_HI
