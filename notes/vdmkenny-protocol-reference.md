@@ -893,3 +893,44 @@ long-standing "silence at the loader" is fully explained by this one byte.
 Library: `bb9900/rtas.py` `message_frame(cmd, seq, payload)` (wire form) and
 `cmd_frame` (inner/object form); `RTASSession.send(..., wire=True)` sends the wire
 form by default. Hello on the wire = `02 00 0a 00 b0 01 00 00 00 00`.
+
+### 2.18 The loader's own command surface (engine, class 0) + a disclosure primitive
+
+Dispatch table decoded from the ARM (`ldrb r0,[r6,#4]; cmp r0,#0x14; addlo pc,pc,r0,lsl#2`
+at 0x40018c0c, table at 0x40018c38, 20 entries):
+
+| cmd | target | what it does |
+|-----|--------|--------------|
+| 0x01 | 0x18c88 | copy 0x4000 from RX to TX, reply type 0x0a, len = port[0xc] |
+| 0x03 | 0x18ca4 | same copy, reply type 04, sends + calls 0x18b3c |
+| 0x05 | 0x18ccc | copies 8 bytes of the frame, requires frame u16@+0x0a == 1, then memcpy 0x14 bytes from 0x19a70's return into TX+0xc (device id block) |
+| 0x07 | 0x18d2c | persona compare -> port state 1 (the gate, step 1) |
+| 0x0A | 0x18dcc | mode@+5 == 2 -> port state 5 (the gate, step 2) |
+| 0x0B | 0x18e0c | closes the port (state -> 0xc); reply type 0x0c / 0x0d |
+| 0x0E/0x10/0x11 | 0x18e78 | ECHO: fixed 0x3ff8 (16376) byte copy RX+4 -> TX+8, reply length = **host frame's u16@+2 + 4**, clamped only at 0x3ffc (16380) |
+| others | 0x18ec4 | no-op (pop; bx lr) |
+
+**Disclosure primitive (exploit-relevant):** cmd 0x0E/0x10/0x11 takes the response
+length from the host frame while the copy source is the fixed RX buffer. The RX
+buffer is ~0x200-0x210 bytes, so the host can request up to ~16 KB and receive
+loader RAM adjacent to the RX buffer (0x40101f34 onward). The case body contains
+**no port-state check**, so it is reachable at port state 0 — before the gate, with
+no authentication of any kind. Frame: `{00 00}{len u16}{0E}{..}` with len up to
+0x3ff8. Not yet exercised live.
+
+Note also: no engine case takes a host-supplied *address*; the only host-influenced
+length is the echo's reply length (clamped). The gate itself is a plain 16-byte
+string compare with no signature or password.
+
+### 2.19 Image-descriptor (data tier) trust surface
+
+FUN_0001db2c parses host TLVs (0x1c, 0x22, 0x1b, 0x1f, 0x24, ...) into a 50-entry
+(address,size) table (DAT_0001df24, count at DAT_0001df28). It first verifies the
+frame CRC (TLV 0x09 via FUN_00001128/1148/125c) and the table is capped at 50
+entries, so there is no blind corruption and no table overflow. The addresses and
+sizes themselves are copied from host data **without validation**. The write path
+consults them through FUN_0001da14 (rejects a range not covered by the host
+descriptor -> error 0xCE) and FUN_0001daf8 (range check against a fixed region
+DAT_0001df30 + *DAT_0001df34). Open question: whether that fixed region confines
+programming to flash, i.e. whether a host descriptor naming RAM addresses would be
+accepted by the program path.

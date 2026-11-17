@@ -179,13 +179,35 @@ class LoaderSession(Session):
     #   cmd 0x0A (case 10 @0x18dcc): byte+5 (the control frame's mode) == 2 and
     #          port state == 1 -> port state 5, reply len 8 type 0x10.
     # State 5 is the only state in which the RTAS server (FUN_00010bcc) polls.
-    def open_rtas_port(self, persona: bytes = PERSONA_RAMLOADER, mode: int = 2):
-        """cmd 7 + persona, then cmd 0x0A with mode 2. Returns (r1, r2)."""
+    def open_rtas_port(self, persona: bytes = PERSONA_RAMLOADER, mode: int = 2,
+                       wait_ready: bool = True, ready_wait: float = 3.0):
+        """cmd 7 + persona (state 0->1), cmd 0x0A mode 2 (state 1->5), then wait for
+        the loader's own 0x13 ready frame before the host may speak.
+
+        Returns (r1, r2, ready). r1/r2 are the engine replies; ready is the 0x13
+        frame if it arrived. The loader emits 0x13 ~1 s after the gate, i.e. after
+        the gate replies — sending a command before it appears is what kept the
+        server from answering.
+        """
         r1 = self.query(0x07, persona)
         self.t.write(EP_OUT, control_frame(0x0A, b"", mode))
         self.exchanges += 1
         r2 = self.t.read(EP_IN, timeout=3000)
-        return r1, r2
+        ready = None
+        if wait_ready:
+            t0 = time.time()
+            while time.time() - t0 < ready_wait:
+                try:
+                    f = self.t.read(EP_IN, timeout=700)
+                except Exception:
+                    continue
+                if not f:
+                    continue
+                if len(f) >= 5 and f[4] == 0x13:
+                    ready = f
+                    break
+                ready = ready or f
+        return r1, r2, ready
 
     def unwedge(self):
         """Port-reset the spent pipe; phone reboots through to 0x8004."""
