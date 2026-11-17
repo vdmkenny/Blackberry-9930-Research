@@ -1511,3 +1511,31 @@ only-inferred values with what would confirm each.
 **Staleness corrected:** the catalogue snapshotted its logs at 16:21, before that day's successful
 run, so its "never seen live" list wrongly includes 0xF1/0xF6, 0xDC/0xCE and 0xE5, all of which
 were observed live afterwards (2.34). A correction section was appended to the catalogue itself.
+
+### 2.34b The 1-byte 0x03 reply explained, and a correction
+
+**The 0x03 payload IS the range validator's rejection status.** `tools/bb9900/regions.py`
+already documents it: "Loader validator: FUN_0001da14 over region table DAT_0001df24, unit
+DAT_0001df2c; rejection status 3." So the 0xDC/0xE5 failures were the VALIDATOR rejecting the
+range, not a malformed frame. The same file carries a port of the validator math - entries are
+`{u32 base, s32 count}` with bounds `base .. base + (count+1)*unit` - and a BOOTROM_WRITABLE list
+of (0x00000000,0x0FFFFFFF), (0x20000000,0x2FFFFFFF), (0x40000000,0x4FFFFFFF). Note 0x41100000 IS
+inside that last bootrom window, so the bootrom windows are NOT what the loader validator uses.
+
+**Correction to 2.34.** That section says the descriptor's TLV contents are "the likely cause"
+and that the frame is fine. Half right: the VALIDATOR is the cause (status 3), but I then
+over-claimed that "the descriptor's TLV was never the issue" - that is NOT established and is
+probably wrong.
+
+**Why: the validator's table is RUNTIME, not static.** At VA 0x4001df24 the loader holds the
+literal **0x4010ad8c**, and at 0x4001df2c the literal **0x40030054** - both RAM addresses beyond
+the 176,688-byte loader image (0x40000000..0x4002b230). The bytes 0x4001df00..0x4001df4c are a
+literal pool (0xe12fff1e = bx lr, then 0x4010ad8c, 0x40030460, 0x40030054, 0x41100000, 0x4002802c,
+0x40030070, 0x000001cd, 0x07001204, 0x40030464, 0x4003005c, 0x4003046c) and 0x4001df50 onward is
+code. Reading those literals as a table produces nonsense (which is what happened here first).
+
+So the region map CANNOT be read statically from the image, and the open question is exactly
+**what populates that table** - the host descriptor install (FUN_0001db2c via 0xF1/0xF2/0xF6) or
+something else (a device query, a flash probe at init). If the descriptor populates it, the TLV
+types/values are the bug and the 0xF1 reply's status 1 only meant "the frame parsed". Being
+settled statically (research/descriptor-format.md).
