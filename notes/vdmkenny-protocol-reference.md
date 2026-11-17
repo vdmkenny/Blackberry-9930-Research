@@ -911,13 +911,19 @@ it. This is distinct from the flash BLOCK SIZE (the erase/address geometry unit,
 captured table). The plan is built by flash.mct_repair_plan() and driven by the CLI's repair-mct
 verb, whose frames are, in order:
 
-    F3  ERASE_ALL_MCT      device FUN_00012cd8(*0x40030070); no address needed
+    F3  ERASE_ALL_MCT      device FUN_00011b74(void) -> FUN_00012cd8(DAT_00012008); takes NO
+                           parameters, so the frame payload is empty
     EE  erase block 0x10   1000000001000000
     FD  program 0x10       the 0x1000-byte table, 4a56be92 19000100 at offset 8
     C0  commit             a1d2b792
     EF  exit               cceaab80
 
 Every write verb is dry-run unless --commit is given with --confirm matching exactly.
+
+The table is also carried in the device's own state reply: traffic.log @ 17:17:01.130, a 756-byte
+reply with the MCT at offset 0xF4 - the same offset as recon/device-day/info-full.bin - carrying
+the same 19 chunks and the same CRC (4cb591c1 little-endian = 0xC191B54C). So the table on disk is
+the device's own table, not a reconstruction.
 
 Bootstrap: the primary MCT read is flash BLOCK INDEX 0 (byte 0), one block, from image-baked
 defaults. The loader's reset code copies 0x568 bytes from image file 0x29F48 into RAM 0x4002FF48
