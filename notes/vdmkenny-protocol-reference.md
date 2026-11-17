@@ -803,12 +803,19 @@ Shared case bodies, with the handler each calls:
 | 0x40010fa8 | FUN_00001ef4 | 0xE4, 0xE5, 0xE6, 0xEB |
 | 0x40010fbc | FUN_000021e8 | many across all three tables |
 | 0x40010fc8 | FUN_00003264 | 0xF0 and neighbours |
-| 0x40010fd4 | (not yet read) | 0xAF, 0xE9 |
-| 0x40010fec | (not yet read) | 0xF1 |
-| 0x40011008 | the default / unhandled path | any tag outside the ranges |
+| 0x40010fd4 | FUN_0000287c | 0xAF, 0xE9, 0xB3 |
+| 0x40010fec | the EXIT path: `mov r0, #0xc7` then the RTAS send | 0xF1 and the exit family |
+| 0x40011008 | the DEFAULT: `mov r0, #0x15` then the RTAS send | any tag outside the three ranges |
 
-The default handler at 0x40011008 is what a tag outside the ranges reaches, so sending 0xC1, 0xE2 or
-0xE3 to a loader session is not expected to do anything useful.
+Every case body is three or four instructions: load the command byte, load the context pointer, call
+the handler, and store the handler's result. None of them checks the descriptor before calling, so the
+range checks live in the handlers.
+
+The default handler at 0x40011008 sets the reply status to **0x15**, the generic-failure status of
+section 10.3, and sends it. So an unhandled tag is answered, not ignored, and the handled/unhandled
+split is externally observable: 0xC1, 0xE2 and 0xE3 (the three host commands in the gaps) draw 0x15
+from a loader session. The exit path at 0x40010fec sets 0xC7, which is the R_EXIT value already
+recorded for 0xEF.
 
 ### 5.7 Handler semantics
 
