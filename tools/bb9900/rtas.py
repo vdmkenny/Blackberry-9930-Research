@@ -28,6 +28,7 @@ from __future__ import annotations
 import struct
 
 from .crc import crc32 as crc32_reflected
+from ._s1_frames import build_s2
 from .usbdev import EP_IN, EP_OUT, Session
 
 MAGIC = 0x92BE564A
