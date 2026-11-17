@@ -571,7 +571,7 @@ def plan_from_mapped_image(path: str, partition_block: int, partition_end_block:
 
 
 def run(session, plan: FlashPlan, image: bytes = b"", dry_run: bool = True, verbose: bool = True,
-        drain_ms: int = 0):
+        drain_ms: int = 500):
     """Drive the plan over an open RTAS session.
 
     `session` = bb9900.rtas.RTASSession (unused when dry_run=True, so pass None).
