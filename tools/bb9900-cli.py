@@ -363,8 +363,19 @@ def cmd_repair_mct(args):
         print("  SILENT - the loader dropped the frame. Stopping; do not send further commands.")
         return EXIT_VERIFY
     results = flash.run(rs, plan, dry_run=False)
-    bad = [(t, r) for t, r, _ in results if r is not None and reply_tag(r) in
-           (flash.R_RANGE_INVALID, flash.R_ERROR, flash.R_COMMIT_FAIL, flash.R_PROGRAM_OVERFLOW)]
+    bad = []
+    for t, r, _ in results:
+        if r is None or reply_tag(r) not in (flash.R_RANGE_INVALID, flash.R_ERROR,
+                                             flash.R_COMMIT_FAIL, flash.R_PROGRAM_OVERFLOW):
+            continue
+        if t == 0xEE and reply_tag(r) == flash.R_RANGE_INVALID:
+            # Expected: the resident descriptor does not cover block 0x10, which is the condition
+            # being repaired. 0xF3 has already erased that block via *0x40030070, so this erase is
+            # redundant - note it and continue to the program.
+            print("  note: 0xEE refused (0xCE) - expected, the descriptor does not cover block 0x10; "
+                  "0xF3 already erased it")
+            continue
+        bad.append((t, r))
     if bad:
         print(f"repair FAILED: {len(bad)} step(s) rejected")
         return EXIT_FAIL
