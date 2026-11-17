@@ -1347,6 +1347,38 @@ Consequences worth holding on to:
 - **Gate on the 0xDC reply, NOT on 0xF6**: 0xF6's status 1 comes from a branch that SKIPS FUN_0001db2c, so
   it does not prove the table was filled.
 
+### 7.4b2 0xF1 is a ONE-SHOT conversion, and that is why the table is empty
+
+`FUN_00000804` returns **1 when the block already carries 0x1b AND 0x24 AND 0x1c**, 0 otherwise. The
+0xF1 and 0xF2 cases test it with OPPOSITE polarity:
+
+    case 0xf1:
+        iVar2 = FUN_00000804();
+        if (iVar2 == 0) { local_20 = FUN_00000c7c(); if (local_20 == 1) FUN_0001db2c(); }
+        else            { local_20 = 1; }                       // SKIP - table not filled
+    case 0xf2:
+        iVar2 = FUN_00000804();
+        if (iVar2 != 0) { local_20 = FUN_00000870(...); if (local_20 == 1) FUN_0001db2c(); }
+
+So 0xF1 installs ONLY when the block still LACKS the fixed chunks - i.e. while it is still in the
+factory shape with 0x19/0x1a. That is why the FIRST 0xF1 worked and every later one does not: after the
+conversion the gate returns 1, 0xF1 takes the skip branch, replies 0xF6 with status 1, and the table
+stays EMPTY. 0xF2 runs on the opposite condition, which is why it is the one that still reaches
+FUN_0001db2c.
+
+**This is the mechanism behind "gate on the 0xDC reply, NOT on 0xF6"** (7.3): the 0xF6 status 1 is
+literally the skip branch, so it proves nothing about the table.
+
+Measured, with 0xF1 then 0xF2 then the probes:
+
+    0xF1 -> 0xF6 status 1 (skip, expected)
+    0xF2 -> 0xF5 payload 01 (FUN_0001db2c ran)
+    0xDC (0x181, 1 block) / (0x182, 1 block) / (0x183, 7821) / (0x181, 7823)  -> ALL 0xCE
+
+So even with the parser reached, a request exactly matching a table entry is refused. **The
+FUN_0001da14 accept rule in 7.4b is therefore still not right**, and the refusals are not explained by
+an empty table either. Treat the validator's semantics as OPEN.
+
 ### 7.4c The descriptor block is FROZEN once 0x19/0x1a are consumed (measured)
 
 Measured on the brick, in a serving session. The resident table is rebuilt only by the 0xF1/F2/F6 path:
