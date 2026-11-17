@@ -43,6 +43,23 @@ MSG_ECHO_REQUEST = 0x01
 MSG_ECHO_REPLY = 0x02
 MSG_RESET_REPLY = 0x04
 MSG_INFO_REQUEST = 0x05
+# verified: the open-request path tests `byte [msg+4] == 7` and requires the
+# frame length (u16 at +2) to be >= 0x18 (BbDevMgr 0x411a2d).
+MSG_OPEN_REQUEST = 0x07
+
+# open ack/nak path (BbDevMgr 0x411e30): frame length >= 0x1a, and a 16-byte
+# block at +4 is memcmp'd against the pending channel's stored name (chan+0x14),
+# while byte +3 is compared with chan+0x28.
+OPEN_REQ_MIN = 0x18
+OPEN_ACK_MIN = 0x1A
+OPEN_NAME_LEN = 0x10
+
+# channel events (dispatcher BbDevMgr 0x405f9e..0x406101, name per constant)
+EVENT_NOTIFY_CHANNEL = 0x20003
+EVENT_CHANNEL_CONNECT = 0x20004
+EVENT_CHANNEL_CLOSE = 0x20005
+EVENT_NOTIFY_QUEUEDEAD = 0x20006
+EVENT_TRIGGER_READ = 0x30000
 
 # message types (send path, 32-bit codes)
 MSG_SEND_RESET_REPLY = 0xFFFF0003
@@ -72,7 +89,10 @@ ERR_UNEXPECTED_TRANSPORT = 0x80044005  # index >= 6 fallback (-0x7fffbffb)
 ERR_TEXT = {
     0x80040001: "ramimage channel not supported!",
     0x80040002: "ramimage channel already open",
+    0x80040006: "channel open timeout",          # BbDevMgr 0x4104ce, "Got a timeout on channel"
 }
+ERR_OPEN_ABORTED = 0x80004004   # "ControlChannel::OpenChannel failed, aborting open on %ls"
+ERR_ALLOW_OPEN_FALSE = 0x80004005  # allowOpenChannelReqs == FALSE path
 
 
 def err_text(code: int) -> str:

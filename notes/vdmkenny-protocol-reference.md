@@ -729,5 +729,22 @@ result. Library: tools/bb9900/channel.py (build/parse/NAK_CODE_TABLE/err_text).
 **Driver interface:** DeviceIoControl against RimUsb.sys uses 0x222044
 (GET_DRIVER_KEY, out "USB\\"+key) and 0x222048 (SET_DRIVER_KEY, in = devnode/
 parent string); registry key SYSTEM\CurrentControlSet\Services\RimUsb\Parameters.
-Still open: which message type value carries OPEN_REQUEST on the wire, byte +1
-semantics, and the trailer contents.
+
+**OPEN_REQUEST = message type 7** (verified: the open-request path tests
+`byte [msg+4] == 7` and requires the u16 length at +2 to be >= 0x18, BbDevMgr
+0x411a2d). The OPEN ACK/NAK path (0x411e30) requires length >= 0x1a, memcmp's a
+16-byte block at +4 against the pending channel's stored name (chan+0x14), and
+compares byte +3 with chan+0x28.
+
+**Channel events** (dispatcher BbDevMgr 0x405f9e..0x406101):
+0x20003 EVENT_NOTIFY_CHANNEL, 0x20004 EVENT_CHANNEL_CONNECT,
+0x20005 EVENT_CHANNEL_CLOSE, 0x20006 EVENT_NOTIFY_QUEUEDEAD,
+0x30000 EVENT_TRIGGER_READ (plus EVENT_DATA_IN/OUT, EVENT_CALLBACK_*).
+
+**More error codes:** 0x80040006 = channel open timeout (set on "Got a timeout
+on channel %ls"); 0x80004004 = "ControlChannel::OpenChannel failed, aborting
+open"; the open path is also gated by a flag ("CtrlChan: OpenChannel failed:
+allowOpenChannelReqs = FALSE").
+
+Still open: the trailer contents, byte +1 semantics, and how the 16-byte channel
+name at +4 relates to the type byte in the same slot.
