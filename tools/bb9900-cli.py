@@ -935,8 +935,7 @@ def _add_device_args(p):
                    help=f"stage-2 host-request direction byte (obj+3 / frame+7), default "
                         f"{DIR_HOST:#04x}. The 0xC0 commit needs bit 6 set; pass 0 to reproduce "
                         f"the captured 0x00 frames")
-    p.add_argument("--skip-cycle", action="store_true",
-                   help="use a loader already enumerated at 0x8001 (no reboot)")
+
 
 
 def _add_commit_args(p):
@@ -989,8 +988,7 @@ def main():
     p.add_argument("--settle", type=float, default=10.0, help="seconds to settle before cycling")
     p.add_argument("--dir", type=lambda x: int(x, 0), default=DIR_HOST,
                    help=f"stage-2 host-request direction byte (default {DIR_HOST:#04x})")
-    p.add_argument("--skip-cycle", action="store_true",
-                   help="use a loader already enumerated at 0x8001 (no reboot)")
+
 
     p = sub.add_parser("store", help="scan/describe a module-store dump (READ, format unvalidated)")
     p.add_argument("dump")

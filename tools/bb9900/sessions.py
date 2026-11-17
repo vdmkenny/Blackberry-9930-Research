@@ -83,13 +83,31 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
     from .rtas import RTASSession, DIR_HOST, reply_tag
     from .flash import R_HELLO
 
+    # Auto-detect. The caller never says where the device is; all three states are handled here.
+    #   0x8004 recovery JVM  -> reboot into a 0x0001 window, then upload + exec
+    #   0x0001 bootrom       -> upload + exec from the window already open
+    #   0x8001 loader        -> already running, go straight to the gate
+    d_jvm = find(PID_BOOTED_JVM)
+    d_boot = find(PID_BOOTROM_WAIT)
+    d_loader = find(PID_LOADER)
+    if d_loader is not None and not skip_cycle:
+        ls = LoaderSession(d_loader, log_path=log_path)
+        ls.open_rtas_port(wait_ready=True)
+        rs = RTASSession(d_loader, log_path=log_path,
+                         direction=DIR_HOST if direction is None else direction)
+        hr = rs.hello() if hello else None
+        if hello and require_hello and reply_tag(hr) != R_HELLO:
+            raise SessionError(
+                f"loader did not answer the 0xB0 hello with 0xD0 (got {reply_tag(hr)!r}) - the "
+                f"session is NOT serving; its port state is likely already consumed.")
+        return d_loader, ls, rs
     if skip_cycle:
-        dev = find(PID_LOADER)
+        dev = d_loader
         if dev is None:
             raise SessionError(f"skip_cycle=True but no loader at 0x8001 (pid={pid()})")
     else:
-        d = find(PID_BOOTED_JVM)
-        at_bootrom = find(PID_BOOTROM_WAIT)
+        d = d_jvm
+        at_bootrom = d_boot
         if d is not None:
             # --- the proven sequence, in order ----------------------------
             dev = reboot_to_bootrom(d, None, settle=settle)   # -> 0x0001 bootrom window
@@ -106,7 +124,8 @@ def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
             bs.handshake()
         else:
             raise SessionError(
-                f"no 0x8004 to cycle and no 0x0001 bootrom window (pid={pid()})")
+                f"no RIM device to open a session against (pid={pid()}). Expected one of: "
+                f"0x8004 recovery JVM, 0x0001 bootrom window, 0x8001 loader.")
         if loader_image:
             bs.load(loader_image, base=base)              # stage-1 stream (0x0B/0x09/0x0D/04)
         bs.verify()                                       # the proven recipe verifies ...
