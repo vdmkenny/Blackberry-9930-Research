@@ -1783,3 +1783,49 @@ tier (the same tier that uploads the loader), and 0xF1/0xF2/0xF6 only PARSE what
 
 Safety: only 0xB0/0xF1/0xF2/0xF6/0xDC were sent; never 0xEE/0xFD/0xC0/0xEF; no flash write. The
 device was left healthy at 0x8001.
+
+### 2.43 The descriptor lives in FLASH - and 0xF1/F2/F6 are FLASH-WRITING commands
+
+Full evidence: `research/descriptor-delivery.md`. This overturns 2.42's MECHANISM (though not its
+conclusion) and contains a safety correction about our own testing.
+
+**The buffer is flash-backed, and the host payload is never read.**
+
+- **0x400304C0 is NOT the RX buffer.** The RTAS RX buffer is **0x40101f34** (`_DAT_00018fa0`) - which
+  is exactly what the 0x0E echo disclosure reads, so that is consistent. Replies live at 0x40102f34;
+  the port state object is at 0x400302c4.
+- **0x400304C0 has exactly two writers** (whole-image grep): FUN_00000354 -> FUN_00000318(mode 1,
+  0x400304C0, 0x1000) = a lazy one-shot FLASH BLOCK READ (behind flag 0x4002ff48); and
+  FUN_000007f4/FUN_000007fc = memset+memcpy a re-encoded descriptor into it then FUN_00000318(mode 2)
+  = PROGRAM 0x1000 B BACK TO THE FLASH DESCRIPTOR BLOCK.
+- **Every descriptor-path reader calls FUN_00000354()** - the gate FUN_00000804, the walker
+  FUN_000004e8, the header gate FUN_000117fc, the parser FUN_0001db2c, and the synths
+  FUN_00000c7c/FUN_00000e7c/FUN_00000870. **The host stage-2 payload is NEVER consulted by
+  0xF1/F2/F6.** Our descriptor frames were always irrelevant; 2.42's inference is confirmed
+  statically, and more strongly: the delivery is via FLASH, and no RAM-only delivery path exists.
+- None of the three candidate delivery mechanisms works: the RX buffer is a different address; the
+  F009/F004/F005 RAM-upload path cannot write RAM at a host-chosen address (the loader has no such
+  tag); and 0xFD stages to 0x40071E00 at a RUNNING offset, not address-derived.
+
+**SAFETY CORRECTION - our own error.** `0xF1`/`0xF2`/`0xF6` are **flash-writing**, not RAM-only. An
+accepted 0xFx makes FUN_000007f4 program 0x1000 B to the flash descriptor block. The 2.42 run was
+briefed as RAM-only and was NOT: its `0xF1 -> 0xF6 status 1` reply implies that write ran. The
+content was a re-encoded copy of the already-resident entry, and the phone has cycled normally
+since, so the practical harm appears minimal - but the claim "nothing was written" in 2.42 was
+wrong and must not be repeated. Treat 0xF1/F2/F6 as mutating from now on.
+
+**Correction to a task premise:** 0xF5 does NOT read the descriptor region table. Case 0xf5 indexes
+a 0x2b8-stride record table at 0x4003e5c0 + id*0x2b8 and returns 52+12 B, so it will never show
+{0x181, 0x200f}.
+
+**What this means for the plan.** The resident entry is {0x181, 0x200f}, and the validator bound is
+(limit+1)*unit with unit 0x80000 - so only addresses up to ~0x200f are currently accepted. The ONLY
+way to register our ranges is to write the descriptor FLASH BLOCK, i.e. the delivery IS the flash
+write path (erase -> 0xFD -> 0xC0 order) applied to the descriptor block, BEFORE any 0xF1. That is
+flash-mutating and boot-critical (the descriptor is read at boot), so it is deliberately out of
+scope until the write path has been proven on a scratch range.
+
+**Decisive next live test (genuinely read-only):** fresh cycle -> gate -> hello, then gate on 0xDC
+only: `checksum 181:1000` must return 0xCC (inside the resident pair) while
+`checksum 41100000:1000` must return 0xCE 03. That asymmetry proves the table is device-resident
+and that host frames never fed it. 0xF4/0xF5 are diagnostics only.
