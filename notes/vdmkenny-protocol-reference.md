@@ -972,3 +972,42 @@ packet.
 Remaining unknown is therefore runtime state only — the port state at the instant a
 message arrives — not the frame. That is what the armed run tests: gate, then wait
 for the loader's own 0x13 ready frame, then the message-class hello.
+
+### 2.21 The hello is a STAGE-2 frame (tag 0x00B0) — from PROTOCOL.md, not inferred
+
+`bb10-autoloader-protocol/docs/PROTOCOL.md` (verified there against a full capture of a
+successful flash) defines three framings distinguished by the first u16:
+
+    stage 0  Bootrom    00 00 | len u16 | type u8 | flag u8 | b6 u8 | seq u8 | payload
+    stage 1  RAM loader 01 00 | len u16 | crc32 u32 | body_len u32 | seq u16 | cmd u8 | dir u8 | payload
+    stage 2  flasher    02 00 | len u16 | body_len u16 | tag u16 | payload | crc32 u32
+                         crc32 = zlib.crc32(frame[4:-4]), body_len = len - 4
+
+PROTOCOL.md lists the observed stage-2 host request tags: `0x00F7` (data write),
+`0x00DF` (device ack), `0x00C8` (device read reply), and command tags
+`b0, b4, b2, bd, bf, cb, d3, d8, d9, de, e1, e9, ee` — **`b0` is the hello**.
+Tags are a single byte in the low half; direction is not encoded in a stage-2 tag.
+
+That closes the loop with the loader's own code:
+- the port poll (FUN_00018ecc) routes `buf[0] == 0` to the descriptor engine and
+  `buf[0] == 2 && port_state == 5` to the RTAS server — i.e. stage-0 and stage-2 frames;
+- the server (FUN_00010bcc) reads the command at object+2, which for a stage-2 frame is
+  frame+6 = the tag's low byte, and immediately replies FUN_00018fcc(0xD0, ...) — the
+  device's tag `0x00D0` for a `0x00B0` request.
+
+So the hello on the wire is `02 00 0c 00 08 00 b0 00 <crc32>` (12 bytes).
+
+Validation: `build_s2_chunk(0, data)` reproduces PROTOCOL.md's captured data-write frame
+byte-for-byte (`02 00 00 40 fc 3f f7 00`, 16,384 bytes), which is the same builder used
+for the hello. Library: `rtas.tag(cmd)` + `_s1_frames.build_s2`; `RTASSession.send`
+now sends the stage-2 framing by default.
+
+Note: the earlier class-2 attempt used a hand-invented layout
+(`02 00 | 0a 00 | b0 01 | 0000 0000`) — wrong length, `body_len` where the tag belongs,
+no CRC — so the stack dropped it and the server never saw it.
+
+**This also answers open question 4 in PROTOCOL.md** ("Stage 2 command tags: disassemble
+the loader and find its dispatch table"): the loader's stage-2 dispatch is the server loop
+FUN_00010bcc (cmd 0xB0 -> 0xD0, then the "D:" + 8 hex identity string, no CRC or length
+validation of the incoming message), and stage-0 frames are handled by the descriptor
+engine FUN_00018c00 whose 20-case table is recorded in 2.18.

@@ -50,33 +50,43 @@ CMD_ERROR = 0xD4
 # command frames must start with 0x02. The server then reads cmd at object+2,
 # where object = frame+2 = {total u16}{cmd}{seq}{payload}{crc} — i.e. the same
 # layout as the reply builder FUN_00018fcc produces.
-MSG_CLASS_CONTROL = 0x00
-MSG_CLASS_MESSAGE = 0x02
+# Wire framings (see _s1_frames.py): stage 0 `00 00` = bootrom framing, accepted by
+# the loader's descriptor ENGINE (its switch is on byte 4 = `type`, persona at byte 8);
+# stage 2 `02 00` = flasher framing, routed by the port poll to the RTAS SERVER
+# (`buf[0] == 2 && port_state == 5 -> return 1`). Stage 1 `01 00` is what the bootrom
+# accepts to receive the RAM loader.
+#
+# The server reads the command at object+2 and replies FUN_00018fcc(0xD0, seq, 4, ...)
+# immediately, with no CRC/length validation of the incoming message. The object layout
+# equals the reply layout: {total u16}{cmd}{seq}{payload}{crc32}.
+#
+# Tag convention (corpus): {dir, cmd} -> a request carries {0xF0, cmd} and the device
+# answers {0xFF, cmd} (observed: request tag 0x09F0 -> reply tag 0xFF09).
+DIR_REQUEST = 0xF0
+DIR_RESPONSE = 0xFF
+
+
+def tag(cmd: int) -> int:
+    """Stage-2 command tag: the command in the low byte, high byte 0 (PROTOCOL.md [V]).
+
+    Observed host request tags are single bytes: 0x00F7 data write, 0x00B0 hello, and
+    the device answers with its own tag (0x00DF ack, 0x00D0 hello reply). Direction is
+    NOT encoded in a stage-2 tag (that is the stage-1 `dir` field).
+    """
+    return cmd & 0xFF
 
 
 # ---------- command frames (compact) ----------
 
 def cmd_frame(cmd: int, seq: int, payload: bytes = b"") -> bytes:
-    """{total u16}{cmd u8}{seq u8}{payload}{crc32-over-payload}.
+    """{total u16}{cmd u8}{seq u8}{payload}{crc32-over-payload} — the *inner/object* form.
 
-    NOTE: this is the *inner* (object) layout. On the wire an RTAS command must be
-    prefixed with the message class — use message_frame() for live sends.
+    This is the layout the server reads (cmd at object+2, seq at object+3) and the
+    layout the reply builder FUN_00018fcc writes. On the wire a command goes inside
+    the stage-2 framing: build_s2(tag(cmd), payload).
     """
     total = len(payload) + 8
     return struct.pack("<HBB", total, cmd, seq) + payload + struct.pack("<I", crc32_reflected(payload))
-
-
-def message_frame(cmd: int, seq: int, payload: bytes = b"", cls: int = MSG_CLASS_MESSAGE,
-                  sub: int = 0x00) -> bytes:
-    """Wire frame for an RTAS command: {class u8}{sub u8}{total u16}{cmd}{seq}{payload}{crc32}.
-
-    total = the whole packet length (the port poll compares buf[2..3] against the
-    received length). class 0x02 routes the packet to the server, class 0x00 to
-    the descriptor engine.
-    """
-    total = 10 + len(payload)
-    return (bytes([cls, sub]) + struct.pack("<HBB", total, cmd, seq) + payload
-            + struct.pack("<I", crc32_reflected(payload)))
 
 
 def parse_cmd_frame(frame: bytes):
@@ -161,7 +171,7 @@ class RTASSession(Session):
              ep_out: int = EP_OUT, ep_in: int = EP_IN, wire: bool = True):
         self.seq += 1
         self._drain(500, ep=ep_in)
-        frame = message_frame(cmd, self.seq, payload) if wire else cmd_frame(cmd, self.seq, payload)
+        frame = build_s2(tag(cmd), payload) if wire else cmd_frame(cmd, self.seq, payload)
         self.t.write(ep_out, frame)
         self.exchanges += 1
         r = self.t.read(ep_in, timeout=tmo)
