@@ -1432,7 +1432,35 @@ already recorded.
 This narrows two unknowns: the 0xF1 payload form is a TLV list terminated by 0xFF (an empty one is
 legal), and the 0xF2 payload is two u32s.
 
-### 7.5b MEASURED: our 0xF1 is acked but does NOT install the range table
+### 7.5b MEASURED: the 0xF1 install DID take effect, and the erase failed on units
+
+CORRECTED by evidence. An earlier reading of this section concluded that the 0xF1 ack was hollow and no
+table was installed, on the strength of a following erase being refused `0xCE`. A capture taken after
+those writes shows otherwise: `recon/device-day/mct-readback.bin`, 244 bytes, parses at offset 0 as a
+valid MCT, `crc_ok=True`, with 20 chunks and header length 0x1A - and 0x1A is exactly what the host's
+own builder writes (`_Dst[1] = 0x1001a`, section 10.5), where the factory table carries 0x19.
+
+| | header len | chunks | gate types 0x1b/0x24/0x1c |
+|---|---|---|---|
+| the factory table (`info-full.bin` @0xF4) | 0x19 | 19 | absent, it carries 0x19 and 0x1A |
+| the readback after our 0xF1 | 0x1A | 20 | **present**, and 0x19/0x1A are gone |
+
+And the ranges the readback yields cover the partition:
+
+    (0x51,0xD0) (0xD1,0x150) (0x181,0x181) (0x182,0x182) (0x183,0x200F) (0x2010,0x1FFFF)
+
+0x181, 0x182 and 0x183-0x200F together cover the OS partition, which is what the erase targets.
+
+So the install worked and the table is usable. The `0xCE` had a different cause, found in 7.4a: our
+erase payload paired a block index with a BYTE count, so its end (`0x181 + 512,622,592`) was far outside
+the table, and the refusal was correct for what we sent. Both readings agreed that the erase was refused;
+only the attribution was wrong, and it was wrong in the direction of doubting working code.
+
+One open question the readback raises: the range 0x181-0x200F is covered by THREE entries, not one.
+Whether the validator accepts a range that spans entries, or requires it to sit inside a single entry,
+is not established. The erase we now send is the whole partition in one range.
+
+
 
 The caveat that "an accepted 0xF1 does not prove the region table filled" now has a mechanism and a
 measurement. A run that sent our 260-byte descriptor frame and then the erase:
@@ -2421,7 +2449,7 @@ Things not yet established. (Section references point at the consuming topic.)
 | 11 | ~~Flash block size~~ CLOSED: 0x10000, read directly from the factory MCT's FS Dynamic unit (both 9900mfi.exe tables), so MCT index 0x10 is byte address 0x100000. The pre-0x40030070 MCT read is still open | §7.1, §7.1e |
 | 12 | Partition names → addresses. Narrowed: the FACTORY MCT (legacy flavour) gives them as byte addresses - Flash Chip 0x01000000..0x017FFFFF, FS Dynamic 0x00010000..0x017EFFFF unit 0x10000, OS NV 0x017F0000..0x017F3FFF unit 0x2000 - so the names-to-addresses mapping is available statically from 9900mfi.exe for the legacy flavour. The device's own NAND-flavour table still needs a read | §7.1e, §7.6 |
 | 13 | How the host delivers the descriptor into the descriptor flash block. Narrowed: the host's 0xF1 carries only 0xFF (an empty TLV list), so the vendor route never supplies a table - the table comes from the device. Our 260-byte 0xF1 is the host-route variant, and both are accepted | §7.2, §7.5a |
-| 14 | Which tag actually reaches FUN_0001db2c (descriptor install). MEASURED: our 0xF1 is acked 0xF6 yet the following 0xEE erase is refused 0xCE, so our frame does not install the table. The host's form is a single 0xFF byte (an empty TLV list) - untried | §5.4, §7.5a, §7.5b |
+| 14 | ~~Which tag actually reaches FUN_0001db2c (descriptor install)~~ CLOSED: the install takes effect. The post-write readback (`mct-readback.bin`) is a valid MCT with the host builder's header length 0x1A, 20 chunks, the gate types 0x1b/0x24/0x1c present and 0x19/0x1A gone, and ranges covering the partition (0x181, 0x182, 0x183-0x200F). The erase's 0xCE was our units, not the table | §7.4a, §7.5b |
 | 15 | The store-vs-flash span tension (record carries both a load and a flash address?) | §7.6, §9 |
 | 16 | ~~0xF2 payload form~~ CLOSED: 8 bytes, two u32s (base, size); reply byte 0x01 on success | §7.5a |
 | 17 | ~~The 0xF1/0xF2/0xF6 host cmd byte~~ CLOSED: 0xF1 UPGRADE_MCT_TO_RESIZABLE, 0xF2 RESIZE_MCT_PARTITION, 0xF6 DOWNGRADE_MCT_FROM_RESIZABLE (host literals) | §10.3 |
@@ -2432,6 +2460,7 @@ Things not yet established. (Section references point at the consuming topic.)
 | 22 | store.py output (never run against real flash - no dump exists) | §9 |
 | 23 | `regions.parse_info_block` checksum offset (reports the descriptor magic) | §11.2 |
 | 24 | The frame header's first two words: the host's send order vs the captured wire order (§10.6) | §2.1, §10.6 |
+| 26 | Whether the range validator accepts a range SPANNING table entries, or requires it inside one. The readback covers 0x181-0x200F with three entries, and the erase we send is one range over all three | §7.5b |
 | 25 | Whether the host's request trailer being zero (vs the reply's ~CRC) is enforced by the device | §10.6 |
 
 Boot-chain note: the forced-download-mode counter is threshold N = 0x400 = 1024 failed boots (flash
