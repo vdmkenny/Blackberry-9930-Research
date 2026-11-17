@@ -2288,6 +2288,33 @@ READ is a parser or gate state, a silent WRITE is the device's USB stack.
 Every cycle should end with `usbdev.release()` - leaked handles are what turn a later claim into the
 misleading USBError 13.
 
+### 11.3 The restore path, complete
+
+    bb9900-cli flash <585 sfi> --table recon/device-day/info-full.bin:0xF4 --region 0x181:0x1E8F
+
+`--table FILE:OFFSET` takes the MCT out of the bootrom capture directly (it lives at 0xF4 in the
+768-byte info block). `--region ADDR:SIZE` is in BLOCK units - first block, block count - the same units
+the descriptor's range table uses, and the same units the erase needs. Without `--data` the programs
+come from the SFI itself.
+
+Dry-run output for the real 7.0.0.585 image, verified:
+
+| step | count | payload |
+|---|---|---|
+| 0xF1 descriptor | 1 | 272 B, the whole table plus the gate types |
+| 0xEE erase | 1 | 36 B long form: start 0x181, end 0x200F, blocks 7823 |
+| 0xFD program | 125,152 | 512,622,592 B total, equal to the image |
+| 0xC0 commit | 1 | zero-length payload |
+| 0xDC verify | 1 | {addr, block count} |
+| 0xEF exit | 1 | zero-length, sent last |
+
+Order: 0xF1, 0xEE, 0xFD x N, 0xC0, 0xDC, 0xEF. 125,157 frames. The erase range is inside the descriptor
+table's range, which is the measured fix for the 0xCE of section 7.4a.
+
+What is still unproven is the run itself: the plan is coherent and every constant in it now traces to
+either the host's own code or a live measurement, but no complete write has been executed against a
+device since the erase form was corrected. The next live attempt is the first real test of it.
+
 ## 12. Exploit surface
 
 Consolidated catalogue of every lead (current and closed/negative): **`notes/exploit-leads.md`** (the
