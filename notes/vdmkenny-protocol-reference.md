@@ -413,10 +413,14 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
   176-KB loader verifies status 6; the 69-MB SFI verifies status 10
   (different code — format or hash mismatch). Execute refuses (8/5) in both
   cases → jump condition ≠ verify alone; an additional gate exists.
-- **Candidate primitives (untested, named for measurement not guessing)**:
-  cmd-04 frame with declared len > supplied data (write-length confusion);
-  seq desync/replay after counter advance; 0xA5/0xA8 vendor queries as a
-  state oracle in post-exec mode.
+- **Candidate primitives — measured 2026-11-17 (safeprobe, brick-safe)**:
+  - cmd-04 declared len 0x1000 w/ 0x400 data → reply `ff 15 .. 03` = the
+    range validator rejection (FUN_0001da14 port); session SURVIVES. Write-
+    length confusion CLOSED (validated).
+  - cmd-04 edge-exact {0x4FFFF000, 0x1000} (ends on last legal byte
+    0x4FFFFFFF, no crossing) → SILENT + hard session hang; phone enumerates
+    fine. Edge writes kill the session (DoS-class, not a lever, not a brick).
+  - seq replay: not reached (session died at edge probe) — still open.
 - Post-exec enumeration vendor channel: 0xC0/0xA5 → `20 00`; 0xC0/0xA8(5) →
   `0b 00 01 01 02`; 0xA8(11) → `0b 00 01 01 02 00 01 02 01 02 02`;
   0x40/0xAC accepted. Semantics unknown; BB10 capture shows the same
