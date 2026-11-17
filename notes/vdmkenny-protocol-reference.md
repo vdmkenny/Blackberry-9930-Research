@@ -1672,3 +1672,53 @@ would fail THAT gate. Both remain knobs; neither is confirmed as "the" value.
 **Flagged, not fixed:** `regions.parse_info_block` reports a checksum of 0x92be564a for
 info-full.bin - that is the descriptor magic, so the parser likely has a stale offset. Out of
 scope for this pass; needs its own look.
+
+### 2.40 Why the byte-correct descriptor is still rejected: the command GATE
+
+Full evidence: `research/descriptor-followup.md` + `research/desc_recipe_sim.py` (a simulation of
+FUN_00000804 / c7c / e7c / db2c / da14 that reproduces our failure and both fixes).
+
+**The descriptor frame is right; it never reaches the parser.** FUN_0001db2c is reachable ONLY via
+FUN_00003264, and every command there is gated on a frame SHAPE. The gate is:
+
+    FUN_00000804() == magic present + header >= 0x10011 + 0x1b AND 0x24 AND 0x1c ALL present
+
+and the three install commands branch on it differently:
+
+| tag | reply | condition to actually install |
+|-----|-------|-------------------------------|
+| 0xF1 | 0xF6 | FUN_00000804()==0 AND its synth FUN_00000c7c returns 1 -> requires **0x19 + 0x1a** |
+| 0xF2 | 0xF5 | FUN_00000804()!=0 plus payload {selector@+4, u32@+8} |
+| 0xF6 | 0xF9 | FUN_00000804()!=0 AND **0x1b + 0x1c** present |
+
+FUN_0001db2c takes NO arguments - it re-reads the shared buffer at RAM **0x400304C0**.
+
+**Why our 0xF1 returned 0xF6 with status 1:** the SKIP branch. Status 1 is neither an error nor a
+success and proves nothing; gate on the 0xDC reply instead. Note the caveat in the doc: a
+0x1C-only frame should have produced status 0, so the descriptor DELIVERY path (the magic landing
+at 0x400304C0) is itself suspect - hence test step 5 below.
+
+**The unit hypothesis is RULED OUT.** The unit is written only by FUN_00013dc0 (the boot geometry
+probe, default **0x80000**) and FUN_00015528 (measured block size in [0x4000,0x80000]). It is never
+touched by the host path, so it is not zero, and field2=base+size is unit-independent for unit>=1.
+
+**Companions:** 0x18 = optional count-derived words at 0x4003046C/70; 0x19/0x1A = the 0xF1 synth
+input plus a one-entry parser path. Range-only + CRC is sufficient for the PARSER itself - the
+blocker is purely the command gate.
+
+**No host-side prerequisite exists.** The table is written only by the parser and emptied at boot;
+the device-side geometry probe must simply have succeeded.
+
+#### Decisive ordered RAM-only test (full bytes in the doc)
+
+Gate on the 0xDC reply after each step, NEVER on the 0xFx status.
+
+1. **0xF6** with
+   `4a56be921a0001001b0c00000000104100001041240c000000001041000010411c0c0000000010410010104109080000814a9b78`
+   then 0xDC {0x41100000, 0x1000} -> expect **0xCC** (this installs exactly
+   {0x41100000, 0x41101000}).
+2. Still 0xCE? **0xF1** with `...19080000000010411a08000000101041...` (0x19{base} + 0x1a{end}).
+3. Still 0xCE? **0xF2** with the FULL frame plus payload {selector=2, pad, u32}.
+4. Control: **0xF1** with the FULL frame -> status 1 + skip.
+5. All failed? Send the frame RAW (magic first at 0x400304C0), then trigger.
+6. A correctly-flavoured install still failing -> suspect unit==0; check with 0xF5/0xF4.
