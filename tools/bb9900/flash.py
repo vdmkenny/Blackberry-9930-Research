@@ -459,13 +459,21 @@ class FlashPlan:
 
     @classmethod
     def from_sfi(cls, path: str, expect_hwid: int | None = None, region=None,
-                 chunk: int = 0x1000, require_verified: bool = True):
+                 chunk: int = 0x1000, require_verified: bool = True,
+                 descriptor_table: bytes | None = None):
         """Build a plan from an SFI image, VERIFYING it first.
 
-        The image's own record stream supplies the (address,size) ranges, so the descriptor
-        declared is the image's own declaration. A file that fails verification raises
-        unless require_verified=False — the point is that flashing an unverified image takes
-        a deliberate act.
+        A file that fails verification raises unless require_verified=False. Flashing an
+        unverified image takes a deliberate act.
+
+        `descriptor_table` supplies the (address,size) ranges the descriptor declares. Pass an MCT
+        block (tools/bb9900/mct.py); its ranges are BLOCK indices, which is what the loader
+        validates against.
+
+        With no `descriptor_table` the image's own record ranges are used. Those are IMAGE LOAD
+        addresses: parse_sfi restricts them to 0x40000000..0x50000000 and 0xFFFE0000.., where the
+        loader itself runs. They are not flash regions, and a descriptor declaring them is rejected
+        with 0xCE. Pass a table for any real write.
 
         Returns (plan, verification_report).
         """
@@ -473,6 +481,12 @@ class FlashPlan:
         rep = _sfi.verify(path, expect_hwid=expect_hwid)
         if require_verified and rep["verdict"] == "fail":
             raise ValueError("SFI failed verification: " + "; ".join(rep["errors"]))
+        if descriptor_table is not None:
+            from . import mct as _mct
+            pairs = _mct.ranges(_mct.parse(descriptor_table))
+            if not pairs:
+                raise ValueError("descriptor_table carries no range chunks")
+            return cls([(a, b - a + 1) for a, b in pairs], region=region, chunk=chunk), rep
         return cls(rep["ranges"], region=region, chunk=chunk), rep
 
 
