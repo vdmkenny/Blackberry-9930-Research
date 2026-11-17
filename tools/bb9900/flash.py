@@ -409,12 +409,14 @@ class FlashPlan:
     """
 
     def __init__(self, ranges, region=None, chunk: int = 0x1000,
-                 descriptor_block=None, descriptor_bytes: bytes = b""):
+                 descriptor_block=None, descriptor_bytes: bytes = b"",
+                 unit: int = 0x10000):
         self.ranges = list(ranges)
         self.region = region          # (addr, size) to program, or None for setup-only
         self.chunk = chunk
         self.descriptor_block = descriptor_block      # (addr, size) of the flash descriptor block
         self.descriptor_bytes = descriptor_bytes      # the loader's re-encoded descriptor image
+        self.unit = unit                              # flash block size: bytes per frame ADDRESS
 
     def steps(self, image: bytes = b""):
         out = []
@@ -426,7 +428,7 @@ class FlashPlan:
                         DIR_HOST))
             for off in range(0, len(self.descriptor_bytes), self.chunk):
                 blk = self.descriptor_bytes[off:off + self.chunk]
-                out.append((T_PROGRAM, program_payload(daddr + off, blk),
+                out.append((T_PROGRAM, program_payload(daddr + off // self.unit, blk),
                             "0xFD stage descriptor-block bytes (BOOTSTRAP; the loader's re-encoded "
                             "descriptor, supplied by the caller)", DIR_HOST))
             out.append((T_COMPLETE, complete_payload(),
@@ -443,7 +445,7 @@ class FlashPlan:
                         "0xEE erase (short form) - device tag proven, host byte inferred", DIR_HOST))
             for off in range(0, len(image), self.chunk):
                 blk = image[off:off + self.chunk]
-                out.append((T_PROGRAM, program_payload(addr + off, blk),
+                out.append((T_PROGRAM, program_payload(addr + off // self.unit, blk),
                             "0xFD program - COUNT = 0xFF pad bytes; declared addr IS the flash addr", DIR_HOST))
             out.append((T_COMPLETE, complete_payload(),
                         "0xC0 COMMIT - durability commit; direction bit 6 must be set", DIR_HOST))
