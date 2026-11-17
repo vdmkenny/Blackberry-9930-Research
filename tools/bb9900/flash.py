@@ -307,24 +307,39 @@ def descriptor_frame_from_table(table: bytes, gate: bool = True) -> bytes:
 
 
 def erase_payload(addr: int, size: int) -> bytes:
-    """0xEE SHORT form {addr u32, size u32}: 8 bytes.
+    """0xEE payload: {start u32, length u32}, 8 bytes. THIS is the form to use.
 
-    body_len = 0x10 < 0x24, so the device takes the length from COUNT (obj+8) and erases the plain
-    range (ARM section 7.4). Kept because the device-side reader accepts it.
+    The device's erase handler (loader FUN_000132c4, ARM at 0x400134e0) branches on the BODY LENGTH,
+    the u16 at msg+0, where msg is the stage-2 body (frame+4):
 
-    WARNING, measured: this is NOT the form the host sends, and with a byte-count `size` it is refused.
-    The host's erase sender (Loader-2012.exe FUN_005db960) calls
-    FUN_005db810(0xee, 0xde, 0, &status, 0x24, timeout) - a 36-byte payload - and fills nine dwords.
-    With our 8-byte form the validator range-checks `size` against the descriptor table, whose entries
-    top out around 0x1ffff, so a byte count like 0xF4700000 is out of range and the erase comes back
-    0xCE. Use erase_payload_long() for a real partition erase.
+        ldrh r0, [r4]            r0 = *(u16*)(msg+0)      the body length
+        cmp  r0, #0x24
+        ldrlo ip, [r4, #8]       SHORT (body < 0x24):  length = *(u32*)(msg+8) = payload+4
+        ldrhs r0, [r4, #0x24]    LONG  (body >= 0x24): r0 = *(u32*)(msg+0x24) = payload+0x20
+        mulhs ip, r0, r1         LONG: length = r0 * *0x40030054, a POINTER to the unit register
+        ldr  r0, [r4, #4]        start = *(u32*)(msg+4) = payload+0
+
+    msg+4 is payload+0, so the payload is {start, length} and `size` is the LENGTH, in the same units as
+    the descriptor table. An 8-byte payload gives body_len 0x10, which is < 0x24, so the SHORT branch
+    runs and the length is used as given.
+
+    That is the whole point: the LONG branch multiplies a blocks field by the unit (0x80000) and so
+    produces a BYTE count, which cannot be validated against a table measured in block indices. Sending
+    a 36-byte payload selects the long branch and the erase is refused 0xCE. Sending 8 bytes with the
+    length in block units is what works. `size` is therefore a block count, not a byte count.
     """
     return struct.pack("<II", addr, size)
 
 
 def erase_payload_long(start: int, end: int, blocks: int = 0, mode: int = 0,
                        extra=(0, 0, 0, 0, 0)) -> bytes:
-    """0xEE LONG form: 36 bytes, the form the host sends. Loader-2012.exe FUN_005db960.
+    """0xEE LONG form: 36 bytes. This is the form the HOST sends, and the WRONG one for us.
+
+    Kept for reference and for driving a device whose descriptor table is in BYTE addresses, which is
+    the host's own situation (its table comes from the factory MCT, Flash Chip 0x01000000..0x017FFFFF).
+    A 36-byte payload makes body_len 0x2C, so the device takes the LONG branch and computes
+    length = blocks * *0x40030054, a byte count. That is in range for a byte-address table and out of
+    range for ours, whose entries are block indices. See erase_payload.
 
     Layout, read from that function's payload construction (device record offsets 0x24..0x44):
 
@@ -465,7 +480,7 @@ class FlashPlan:
         if self.descriptor_block:
             # The REAL delivery, and it comes FIRST: write the flash descriptor block, then 0xF1.
             daddr, dsize = self.descriptor_block
-            out.append((T_ERASE, erase_payload_long(daddr, daddr + dsize - 1, blocks=dsize),
+            out.append((T_ERASE, erase_payload(daddr, dsize),
                         "0xEE erase the FLASH descriptor block (BOOTSTRAP - the real delivery, FIRST)",
                         DIR_HOST))
             for off in range(0, len(self.descriptor_bytes), self.chunk):
@@ -492,9 +507,9 @@ class FlashPlan:
             # block count, so the range is [addr, addr + size - 1]; sending a byte count here is
             # what produced 0xCE (see erase_payload's warning). The host's own sender uses this
             # 36-byte long form (Loader-2012.exe FUN_005db960).
-            end = addr + size - 1
-            out.append((T_ERASE, erase_payload_long(addr, end, blocks=size),
-                        "0xEE erase (long form, block units) - the host's own payload shape", DIR_HOST))
+            out.append((T_ERASE, erase_payload(addr, size),
+                        "0xEE erase: {start, length} in BLOCK units, 8 B so the body stays under "
+                        "0x24 and the device takes the short branch", DIR_HOST))
             for off in range(0, len(image), self.chunk):
                 blk = image[off:off + self.chunk]
                 out.append((T_PROGRAM, program_payload(addr + off // self.unit, blk),

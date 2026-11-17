@@ -1347,61 +1347,46 @@ Consequences worth holding on to:
 - **Gate on the 0xDC reply, NOT on 0xF6**: 0xF6's status 1 comes from a branch that SKIPS FUN_0001db2c, so
   it does not prove the table was filled.
 
-### 7.4a The erase payload is 36 bytes in block units, not 8 in bytes
+### 7.4a The erase payload: 8 bytes, and the BODY LENGTH picks the branch
 
-MEASURED cause of the `0xCE` in 7.5b, and the fix. The host's erase sender (Loader-2012.exe
-FUN_005db960) calls
+The erase handler is loader FUN_000132c4, and its 0xEE branch starts at 0x400134E0. `r4` is the message
+pointer, and it is the stage-2 BODY (frame+4, i.e. after the 2-byte prefix and the u16 total length), so
+`msg+4` is payload+0. Read from the instructions:
 
-    FUN_005db810(0xee, 0xde, 0, &status, 0x24, timeout)
+    ldrh r0, [r4]             r0 = *(u16*)(msg+0)     the BODY LENGTH
+    cmp  r0, #0x24
+    ldrlo ip, [r4, #8]        SHORT (body < 0x24):  length = *(u32*)(msg+8) = payload+4
+    ldrhs r0, [r4, #0x24]     LONG  (body >= 0x24): r0 = *(u32*)(msg+0x24) = payload+0x20
+    ldrhs r1, [pc, #0x214]    LONG: r1 = &0x40030054
+    ldrhs r1, [r1]            LONG: r1 = *(u32*)0x40030054, the frame-ADDRESS unit (0x80000)
+    mulhs ip, r0, r1          LONG: length = r0 * unit, a BYTE count
+    ldrb  r1, [r4, #3]        the mode byte
+    ldr   r0, [r4, #4]        start = *(u32*)(msg+4) = payload+0
+    bl    0x4001dacc          the range validator: (start, 0, length, 0, mode)
 
-so its payload is 0x24 = 36 bytes, nine dwords, filled at device-record offsets 0x24..0x44:
+Two things follow, and the first is the one that matters.
 
-    +0x00 u32 start     a byte address, or a BLOCK INDEX when the block-mode flag is set (the host
-                        divides by the block size in that case: start = address / blocksize)
-    +0x04 u32 end
-    +0x08 u32 a         zero unless a second table is supplied with mode == 2
-    +0x0c u32 b
-    +0x10 u32 c
-    +0x14 u32 d
-    +0x18 u32 e
-    +0x1c u32 mode
-    +0x20 u32 blocks
+1. **The body length selects the branch, and only the short branch is usable here.** A 36-byte payload
+   makes body_len 0x2C, so the device takes the LONG branch and computes `blocks * unit` - with the unit
+   being 0x80000, a byte count in the billions. Our installed table is in block indices (its entries top
+   out near 0x1FFFF), so that range is out of bounds and the erase is refused `0xCE`. The host can use
+   the long form because ITS table is in byte addresses (section 7.1e, Flash Chip
+   0x01000000..0x017FFFFF); ours is not.
+2. The payload itself is `{start u32, length u32}`, start at payload+0 and the length at payload+4. An
+   8-byte payload gives body_len 0x10, under 0x24, so the short branch runs and the length is used as
+   given.
 
-Our plan sent the 8-byte short form `{addr u32, size u32}` with `addr` a block index and `size` a byte
-count, because the builder set `region = (partition_block, len(image))`. The device range-checks that
-pair against the descriptor's range table, whose entries top out around 0x1ffff, so an end of
-`0x181 + 512,622,592` is out of range and the erase returns 0xCE. The two fields were in different
-units, and the check failed for the right reason.
+So the payload is 8 bytes and `length` is in the descriptor table's units - a BLOCK COUNT, not a byte
+count. For the OS partition that is start 0x181, length 7823 blocks, giving the range [0x181, 0x2010),
+which is the partition and is inside the table whether the device reads the second field as a length or
+as an end.
 
-The fix, now in `flash.py`: the plan's `region` is `(first block, BLOCK COUNT)` and the erase is
-`erase_payload_long(start, end, blocks)` - the host's own 36-byte form with `start` and `end` in the
-descriptor table's units. For the OS partition that is `start 0x181, end 0x200F, blocks 7823`, and
-0x200F is inside the table's range. `erase_payload` (the 8-byte form) is kept and documented as the
-device-side-accepted variant, with a warning that a byte-count `size` will be refused.
+`erase_payload_long` is kept and marked as the form NOT to use, because a byte-address table is the one
+case where the long branch is right and the host is that case.
 
-Note the contrast: the 8-byte short form is fine for 0xDC checksum and 0xE5 read, both proven live with
-small ranges. The erase failed because of the units, not the payload length.
-
-### 7.4b The COMPLETE frame's exact parameters
-
-The host's commit call, read from Loader-2012.exe FUN_005de580:
-
-    FUN_005db810(0xc0, 6, 0x40, &status, 0, timeout)
-
-Mapping onto that function's signature (this, cmd, expected_reply, mode, status_out, payload_len,
-timeout):
-
-| field | value |
-|---|---|
-| cmd | 0xC0 |
-| expected reply | 0x06, matching R_COMPLETE |
-| mode byte | 0x40 |
-| payload length | 0 (the commit carries no payload) |
-
-So the mode byte is exactly 0x40, not the 0xF0 our plan sends. Both satisfy the case's own test, which
-is `tst obj+3, #0x40` - bit 6 - so our form passes the same check and has been answered live. Recorded
-because 0x40 is the vendor's value and is the one to use if a future revision ever tightens the test to
-an equality.
+This supersedes an earlier revision of this section which read the 36-byte host payload as the form to
+copy and the 8-byte form as merely device-tolerated. The structure was never the problem: the 8-byte
+payload was always right, and the original fault was that its second field was a byte count.
 
 ### 7.5a The 0xF1 and 0xF2 payload forms, host vs ours
 

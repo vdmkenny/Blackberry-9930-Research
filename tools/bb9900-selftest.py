@@ -87,12 +87,17 @@ def main():
           f"programmed bytes {sum(len(p) - 8 for _, p, _, _ in progs):,} == image")
     check(max(len(p) + 8 for _, p, _, _ in progs) <= 0xFFFF, "frames fit the u16 length")
     er = [s for s in plan.steps(img) if s[0] == 0xEE][0]
-    check(len(er[1]) == 36, f"erase payload is the host's 36-byte long form ({len(er[1])} B)")
-    ea, ee, _, _, _, _, _, _, eblocks = struct.unpack("<IIIIIIIII", er[1])
-    check(ea == OS_PARTITION and ee == OS_END,
-          f"erase start {ea:#x} end {ee:#x} in BLOCK units (the descriptor table's own units)")
-    check(eblocks == OS_END - OS_PARTITION + 1, f"erase blocks {eblocks}")
-    check(ee <= 0x1FFFF, f"erase end {ee:#x} is inside the descriptor table's range (<= 0x1ffff)")
+    ea, elen = struct.unpack("<II", er[1])
+    check(len(er[1]) == 8, f"erase payload is 8 B ({len(er[1])} B) - the device's SHORT branch")
+    body_len = 8 + len(er[1])
+    check(body_len < 0x24,
+          f"body length {body_len:#x} < 0x24, so FUN_000132c4 takes the short branch and uses "
+          f"payload+4 as the length directly")
+    check(ea == OS_PARTITION, f"erase start {ea:#x} (a block index)")
+    check(elen == OS_END - OS_PARTITION + 1,
+          f"erase length {elen} BLOCKS (not bytes) - {OS_END - OS_PARTITION + 1} expected")
+    check(ea + elen <= 0x1FFFF,
+          f"erase range [{ea:#x}, {ea + elen:#x}) is inside the descriptor table's range (<= 0x1ffff)")
 
     print("7. descriptor frame carries the whole table plus the gate types")
     rt = mct.parse(flash.descriptor_frame_from_table(table))
