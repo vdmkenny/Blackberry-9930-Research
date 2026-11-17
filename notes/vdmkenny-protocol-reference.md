@@ -2346,8 +2346,8 @@ Things not yet established. (Section references point at the consuming topic.)
 | 8 | BootROM 0x11/0x12 semantics | 0x11 answers `00000c000000010011010300` |
 | 9 | JL unhandled dispatcher arms | §6.1 |
 | 10 | MFGAUX decode | MML package |
-| 11 | Flash block size (turns MCT index 0x10 into a byte address); the pre-0x40030070 MCT read | §7.1 |
-| 12 | Partition names → addresses (needs a non-destructive device read) | §7.6 |
+| 11 | ~~Flash block size~~ CLOSED: 0x10000, read directly from the factory MCT's FS Dynamic unit (both 9900mfi.exe tables), so MCT index 0x10 is byte address 0x100000. The pre-0x40030070 MCT read is still open | §7.1, §7.1e |
+| 12 | Partition names → addresses. Narrowed: the FACTORY MCT (legacy flavour) gives them as byte addresses - Flash Chip 0x01000000..0x017FFFFF, FS Dynamic 0x00010000..0x017EFFFF unit 0x10000, OS NV 0x017F0000..0x017F3FFF unit 0x2000 - so the names-to-addresses mapping is available statically from 9900mfi.exe for the legacy flavour. The device's own NAND-flavour table still needs a read | §7.1e, §7.6 |
 | 13 | How the host delivers the descriptor into the descriptor flash block. Narrowed: the host's 0xF1 carries only 0xFF (an empty TLV list), so the vendor route never supplies a table - the table comes from the device. Our 260-byte 0xF1 is the host-route variant, and both are accepted | §7.2, §7.5a |
 | 14 | Which tag actually reaches FUN_0001db2c (descriptor install). MEASURED: our 0xF1 is acked 0xF6 yet the following 0xEE erase is refused 0xCE, so our frame does not install the table. The host's form is a single 0xFF byte (an empty TLV list) - untried | §5.4, §7.5a, §7.5b |
 | 15 | The store-vs-flash span tension (record carries both a load and a flash address?) | §7.6, §9 |
