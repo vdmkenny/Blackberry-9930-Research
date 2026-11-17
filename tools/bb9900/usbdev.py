@@ -37,6 +37,17 @@ def find(pid_value: int):
     return d
 
 
+def find_any():
+    """Find the RIM device at whatever PID it currently presents."""
+    d = usb.core.find(idVendor=VID_RIM)
+    if d is not None:
+        try:
+            usb.util.dispose_resources(d)
+        except Exception:
+            pass
+    return d
+
+
 def wait_pid(pid_value: int, timeout: float = 120.0, poll: float = 0.25):
     """Wait for the device to appear at pid_value. Returns device or None."""
     t0 = time.time()
@@ -106,8 +117,56 @@ def claim(dev, iface=0, config=1):
     return dev
 
 
+def release(dev, iface: int = 0):
+    """Release the interface and dispose the handle. The host's 'close channel' half.
+
+    Loader.exe FUN_005b6610 resets a device it finds stuck in the ramimage state by closing the
+    channel; on this side that means releasing the interface and disposing the device handle so the
+    next open starts clean. Leaked handles are what produce the misleading USBError 13 on a later
+    claim, so every cycle should end with this.
+    """
+    try:
+        usb.util.release_interface(dev, iface)
+    except Exception:
+        pass
+    try:
+        usb.util.dispose_resources(dev)
+    except Exception:
+        pass
+
+
+def close_channel(dev, iface: int = 0, settle: float = 0.6, log_path: str = "traffic.log"):
+    """The vendor's channel reset (Loader.exe FUN_005b6610, 'reset by closing channel').
+
+    Release, drop the configuration (which makes the device re-init its channel state), then
+    re-establish and re-find. Returns the device or None if it left the bus. This is a SOFTWARE
+    reset: it does not power-cycle the device, so a device whose USB engine has stopped servicing
+    transfers will still be silent afterwards. port_reset() is the heavier tool.
+    """
+    release(dev, iface)
+    try:
+        dev.set_configuration(0)
+    except Exception:
+        pass
+    time.sleep(settle)
+    log_ev("CLOSE_CHANNEL", "", log_path)
+    d = usb.core.find(idVendor=VID_RIM)
+    if d is None:
+        return None
+    try:
+        d.set_configuration(1)
+    except Exception:
+        pass
+    claim(d, iface=iface)
+    return d
+
+
 def port_reset(dev):
-    """Unwedge a spent pipe: host port reset; the device reboots."""
+    """Unwedge a spent pipe: host port reset; the device reboots.
+
+    On this hardware a port reset lands the device in a fresh 0x0001 bootrom window within about a
+    second, which is the reliable entry for a device that will not answer at 0x8001.
+    """
     try:
         usb.util.dispose_resources(dev)
     except Exception:

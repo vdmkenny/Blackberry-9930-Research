@@ -20,7 +20,7 @@ import usb.core
 
 from . import (PID_BOOTED_JVM, PID_BOOTROM_WAIT, PID_LOADER,
                UNIT_BOOTROM, STATUS_OK)
-from .usbdev import (find, wait_pid, wait_gone, Logged, claim, port_reset, pid,
+from .usbdev import (find, find_any, wait_pid, wait_gone, Logged, claim, port_reset, pid,
                      EP_OUT, EP_IN, Session)
 from .frames import (control_frame, PERSONA_BOOTLOADER, PERSONA_RAMLOADER,
                      build_s1, s1_write_block, LENGTH_ANNOUNCE)
@@ -161,6 +161,71 @@ def capture_info_block(dev=None, reset: bool = True, log_path: str = "traffic.lo
         if dev is None:
             raise SessionError("no 0x0001 window after reset")
     return BootromSession(dev, log_path=log_path).handshake(), dev
+
+
+def probe_responsive(dev=None, log_path: str = "traffic.log", timeout: int = 2000):
+    """Is the device answering at all? Sends the benign ping (cmd 0x01) and reports the reply.
+
+    Non-destructive: cmd 0x01 on the stage-1 control frame is answered with reply cmd 0x02 by any
+    live tier. Returns (responding, pid, detail). A device that enumerates but answers nothing is in
+    the state the vendor calls 'stuck in ramimage' (Loader.exe FUN_005b6610).
+    """
+    from .frames import control_frame
+    from .usbdev import EP_IN, EP_OUT, Logged, pid as _pid
+
+    dev = dev or find_any()
+    if dev is None:
+        return False, "off", "no RIM device on the bus"
+    p = _pid(dev)
+    t = Logged(dev, log_path)
+    f = control_frame(0x01, b"")
+    last = "no attempt"
+    for ep_out, ep_in in ((EP_OUT, EP_IN), (0x01, 0x81)):
+        try:
+            t.write(ep_out, f, timeout=timeout)
+        except Exception as ex:
+            last = f"EP{ep_out:02x} write {type(ex).__name__}"
+            continue
+        r = t.read(ep_in, timeout=timeout)
+        if r:
+            return True, p, f"EP{ep_out:02x}/{ep_in:02x} replied {r.hex()[:40]}"
+        last = f"EP{ep_out:02x}/{ep_in:02x} silent"
+    return False, p, last
+
+
+def recover(log_path: str = "traffic.log", settle: float = 1.0, window_timeout: float = 30.0):
+    """Escalate through the recovery ladder and report where the device ends up.
+
+    Order, cheapest first:
+      1. probe as-is
+      2. close_channel (Loader.exe FUN_005b6610's reset-by-closing-channel)
+      3. probe again
+      4. port_reset, then wait for a fresh 0x0001 bootrom window
+    Returns (state, detail) where state is 'responsive', 'bootrom-window' or 'silent'.
+    """
+    from .usbdev import close_channel, pid as _pid, port_reset
+
+    ok, p, detail = probe_responsive(log_path=log_path)
+    if ok:
+        return "responsive", f"{p}: {detail}"
+
+    dev = find_any()
+    if dev is None:
+        return "silent", "device off the bus"
+    dev = close_channel(dev, settle=settle, log_path=log_path)
+    if dev is not None:
+        time.sleep(settle)
+        ok, p, detail = probe_responsive(dev, log_path=log_path)
+        if ok:
+            return "responsive", f"after close_channel: {p}: {detail}"
+
+    dev = find_any()
+    if dev is not None:
+        port_reset(dev)
+    d = wait_pid(PID_BOOTROM_WAIT, timeout=window_timeout, poll=0.02)
+    if d is not None:
+        return "bootrom-window", f"0x0001 window after port_reset (addr {d.address})"
+    return "silent", f"still {_pid()} after close_channel and port_reset"
 
 
 class BootromSession(Session):

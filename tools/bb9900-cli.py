@@ -495,6 +495,46 @@ def cmd_status(args):
     return EXIT_OK
 
 
+def cmd_cmds(args):
+    """Print the loader's command and status tables (offline, from Loader-2012.exe)."""
+    from bb9900 import hostcmd as H
+    print("loader command table (Loader-2012.exe; see reference 10.3)")
+    print()
+    print("  cmd   reply  name                          notes")
+    for cmd in sorted(H.COMMANDS):
+        rep, name, note = H.COMMANDS[cmd]
+        flag = " [direct send]" if cmd in H.DIRECT_SEND else ""
+        print(f"  {cmd:#04x}  {rep:#04x}   {name:<28}  {note}{flag}")
+    print()
+    print("status bytes")
+    for b in sorted(H.STATUS_NAMES):
+        tag = "  (non-terminal, exchange retries)" if H.is_nonterminal(b) else ""
+        print(f"  {b:#04x}  {H.STATUS_NAMES[b]}{tag}")
+    print()
+    print(f"host-side codes: unexpected={H.HOST_UNEXPECTED:#04x} timeout={H.HOST_TIMEOUT:#04x} "
+          f"removed={H.HOST_REMOVED:#04x} security={H.HOST_SECURITY:#04x} "
+          f"no-rtas={H.HOST_NO_RTAS:#04x} no-permission={H.HOST_NO_PERMISSION:#04x} "
+          f"not-supported={H.HOST_NOT_SUPPORTED:#04x} flash-failure={H.HOST_FLASH_FAILURE:#04x}")
+    print(f"retry: exchange re-sends on {H.STATUS_RETRY:#04x}; callers re-send on "
+          f"{H.HOST_UNEXPECTED:#04x} after {H.RETRY_SLEEP_MS} ms")
+    return EXIT_OK
+
+
+def cmd_recover(args):
+    """Probe the device, then escalate through the recovery ladder."""
+    from bb9900.sessions import probe_responsive, recover
+    if args.probe_only:
+        ok, p, detail = probe_responsive()
+        print(f"device {p}: {'RESPONDING' if ok else 'silent'} - {detail}")
+        return EXIT_OK if ok else EXIT_FAIL
+    print("ladder: probe -> close_channel -> probe -> port_reset -> wait 0x0001")
+    state, detail = recover()
+    print(f"result: {state} - {detail}")
+    if state == "bootrom-window":
+        print("next: `loader` or `flash` to open a fresh session from the bootrom window")
+    return EXIT_OK if state != "silent" else EXIT_FAIL
+
+
 PROBE_READONLY = "probe is READ-ONLY: only 0xDC (checksum) and 0xE5 (read) are sent - no flash is written."
 
 _PROBE_EPILOG = """\
@@ -966,6 +1006,13 @@ def main():
 
     # offline
     sub.add_parser("status", help="device PID and state (no session)")
+    sub.add_parser("cmds", help="print the loader command and status tables (offline, READ)")
+
+    p = sub.add_parser("recover",
+                       help="probe the device and escalate: close_channel, then port_reset "
+                            "(READ; close_channel drops and re-establishes the configuration)")
+    p.add_argument("--probe-only", action="store_true",
+                   help="just report whether the device answers the benign 0x01 ping")
 
     p = sub.add_parser("sfi", help="verify an SFI image before flashing (READ)")
     p.add_argument("image")
@@ -1115,7 +1162,8 @@ def main():
 
     args = ap.parse_args()
     table = {
-        "status": cmd_status, "sfi": cmd_sfi, "store": cmd_store, "regions": cmd_regions,
+        "status": cmd_status, "cmds": cmd_cmds, "recover": cmd_recover,
+        "sfi": cmd_sfi, "store": cmd_store, "regions": cmd_regions,
         "mct": cmd_mct,
         "capture": cmd_capture,
         "repair-mct": cmd_repair_mct,

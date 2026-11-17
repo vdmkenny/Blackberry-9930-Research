@@ -1885,6 +1885,43 @@ Verbs:
 
 ---
 
+### 11.1 Command and status tables in the tooling
+
+`tools/bb9900/hostcmd.py` holds the loader's command set and status bytes, named from Loader-2012.exe
+(section 10.3). Every reply constant in `flash.py` was cross-checked against it and all match. Use it
+rather than bare hex:
+
+    from bb9900 import hostcmd as H
+    H.name(0xEE)            -> 'ERASE_SECTOR'
+    H.reply_for(0xEE)       -> 0xDE
+    H.status_name(0xCE)     -> 'flash region out of range'
+    H.is_nonterminal(0x19)  -> True      (the exchange re-sends on this)
+
+`bb9900-cli cmds` prints both tables offline.
+
+### 11.2 Recovery verbs
+
+`bb9900-cli recover` probes the device with the benign 0x01 ping and escalates:
+
+    1. probe as-is                                    (0x01 -> 0x02 expected)
+    2. close_channel    release + set_configuration(0) + re-establish
+                        the vendor's reset-by-closing-channel, Loader.exe FUN_005b6610
+    3. probe again
+    4. port_reset       then wait for a fresh 0x0001 bootrom window
+    -> 'responsive' | 'bootrom-window' | 'silent'
+
+`--probe-only` reports just the ping result. `port_reset` is the reliable route to a 0x0001 window on
+a device that enumerates but will not answer: a USB port reset lands the bootrom window within about a
+second, and `wait_pid(PID_BOOTROM_WAIT, poll=0.02)` catches it.
+
+`close_channel` is a SOFTWARE reset and does not power-cycle the device. A device whose USB engine has
+stopped completing transfers stays silent through it; a bulk-OUT write timeout in particular means the
+endpoint is not being serviced at all, which no host-side reset fixes. Distinguish the two: a silent
+READ is a parser or gate state, a silent WRITE is the device's USB stack.
+
+Every cycle should end with `usbdev.release()` - leaked handles are what turn a later claim into the
+misleading USBError 13.
+
 ## 12. Exploit surface
 
 Consolidated catalogue of every lead (current and closed/negative): **`notes/exploit-leads.md`** (the
