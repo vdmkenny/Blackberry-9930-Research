@@ -1340,6 +1340,42 @@ unusable and the table is never replaced, which is exactly what `0xCE` says.
 Not tried, and not to be tried without a deliberate decision: a `0xF1` carrying the single byte 0xFF
 from a bootrom-opened session, then the erase, then the programs.
 
+### 7.5c The descriptor installer, FUN_0001db2c, read in full
+
+This is the function the range table comes from, and it explains the silent failure in 7.5b. Its
+structure:
+
+    *count = 0
+    range = FUN_000117fc(&start, &end)          resolve the payload's own span
+    if (!range) return
+    crc_chunk = FUN_000004e8(9, 0)              find the CRC chunk, type 0x09
+    if (!crc_chunk) return                      no CRC chunk -> NOTHING IS INSTALLED
+    FUN_0001148(state, start, crc_chunk - start)  CRC over [start, crc_chunk)
+    if (*(u32*)(crc_chunk + 4) != computed) return   CRC MISMATCH -> NOTHING IS INSTALLED
+    base = FUN_00000528(0x18, 0)                chunk 0x18 supplies the base/limit pair
+    for t in (0x1c, 0x22, 0x1b, 0x1f, 0x24, 0x20, 0x21):
+        for each chunk of type t: append (value@+4, value@+8) to the table; count++
+        stop at count >= 0x32                      50 entries, the table's cap
+
+Three things follow.
+
+1. The payload is walked BY TYPE, not sequentially: FUN_000004e8(type, index) returns the Nth chunk of
+   a given type. So the order of chunks in our frame does not matter, but the presence of each type
+   does. `mct.py`'s RANGE_CHUNK_TYPES = (0x1B, 0x1C, 0x24, 0x22, 0x1F, 0x20, 0x21) matches this list
+   exactly, and the 50-entry cap matches the table's 50 entries.
+2. **The install is gated on the CRC.** A missing CRC chunk, or a stored CRC that does not equal the
+   CRC over [start, crc_chunk), makes the function return having installed nothing, with no error and
+   no reply beyond the `0xF6` ack. That is the most likely reason our frame is acked yet the following
+   erase is refused `0xCE` (7.5b): the ack comes from the frame parser, while the table install is a
+   separate step that quietly did nothing.
+3. It reads chunk 0x18 (MCT_BOOTROM_NAND) for the base/limit pair it stores at record[3] and
+   record[4], so a frame without 0x18 has no base.
+
+The immediate check, and it is static: recompute the CRC over our 260-byte frame's payload from the
+payload start to the CRC chunk's offset and compare with the value we put there. `mct.py`'s selftest
+reports `crc_ok` for that frame, so if the CRC is right the gate is elsewhere, and the next candidate
+is the range FUN_000117fc resolves for the payload.
+
 ### 7.6 Address mapping
 
 - **There is NO RAM→flash translation in the loader.** The program chain
