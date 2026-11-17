@@ -54,38 +54,64 @@ def reboot_to_bootrom(dev, log=None, settle: float = 10.0) -> usb.core.Device:
 def open_loader_rtas(loader_image: bytes, base: int = 0x40000000, *,
                      settle: float = 10.0, log_path: str = "traffic.log",
                      direction: int | None = None, hello: bool = True,
-                     skip_cycle: bool = False):
+                     require_hello: bool = True, skip_cycle: bool = False):
     """Bring the RTAS command session up the ONE way: cycle -> gate -> hello.
 
-       0x8004 --reboot_to_bootrom--> 0x0001 --handshake + load--> exec_and_reattach
-              -> 0x8001 --open_rtas_port--> port state 5 --wait 0x13--> hello (0xB0)
+       0x8004 --reboot_to_bootrom--> 0x0001 --handshake + load + verify--> exec_and_reattach
+              -> 0x8001 --open_rtas_port(wait_ready=True)--> port state 5 --wait 0x13--> hello (0xB0)
+
+    This is the PROVEN sequence, verbatim, and it is the only one that has opened a
+    serving session on this device (§2.34/§2.42). The frames it emits, in order:
+
+        gate 1   0000190007ff000052494d2d52414d4c6f6164657200000001   (cmd 7 + RIM-RAMLoader)
+        gate 2   000008000a020000                                     (cmd 0x0A mode 2)
+        hello    02000c000800b0f057ab88bd  (direction 0xF0)  /  02000c000800b0004b593500 (--dir 0)
 
     `loader_image` is the RAM-loader blob to stream (176,688 B for the 9900). Pass
-    `skip_cycle=True` to drive a loader already enumerated at 0x8001.
+    `skip_cycle=True` to drive a loader already enumerated at 0x8001 (note: an already-open
+    loader is SPENT — its port state is consumed and the gate times out; take a fresh cycle
+    unless you know otherwise).
 
-    `direction` sets the stage-2 host-request direction byte on the RTAS session
-    (default bb9900.rtas.DIR_HOST = 0xF0). Returns (dev, loader_session, rtas_session).
+    `direction` sets the stage-2 host-request direction byte on the RTAS session (default
+    bb9900.rtas.DIR_HOST = 0xF0; every captured RIM frame used 0x00, and `--dir 0` reproduces
+    them byte for byte — both are answered).
+
+    The hello reply is CHECKED: if the loader does not answer 0xB0 with 0xD0 the session is not
+    serving, so this raises SessionError instead of handing back a silent session that a caller
+    would only discover one wasted write later (that silence — not a frame bug — is what made the
+    first real CLI run look like a session-open failure; §2.44). Pass require_hello=False to skip
+    the check. Returns (dev, loader_session, rtas_session).
     """
-    from .rtas import RTASSession, DIR_HOST
+    from .rtas import RTASSession, DIR_HOST, reply_tag
+    from .flash import R_HELLO
 
-    dev = find(PID_LOADER) if skip_cycle else None
-    if dev is None:
+    if skip_cycle:
+        dev = find(PID_LOADER)
+        if dev is None:
+            raise SessionError(f"skip_cycle=True but no loader at 0x8001 (pid={pid()})")
+    else:
         d = find(PID_BOOTED_JVM)
         if d is None:
-            raise SessionError(f"no 0x8004 device (pid={pid()}) and no loader at 0x8001")
-        brd = reboot_to_bootrom(d, None, settle=settle)
-        bs = BootromSession(brd, log_path=log_path)
-        bs.handshake()
+            raise SessionError(f"no 0x8004 device to cycle (pid={pid()})")
+        # --- the proven sequence, in order --------------------------------
+        dev = reboot_to_bootrom(d, None, settle=settle)   # -> 0x0001 bootrom window
+        bs = BootromSession(dev, log_path=log_path)
+        bs.handshake()                                    # setmode BootLoader + info block
         if loader_image:
-            bs.load(loader_image, base=base)
-        dev = bs.exec_and_reattach(base=base)
-
+            bs.load(loader_image, base=base)              # stage-1 stream (0x0B/0x09/0x0D/04)
+        bs.verify()                                       # the proven recipe verifies ...
+        dev = bs.exec_and_reattach(base=base)             # ... then exec + SET_CONFIGURATION(0)
+                                                          #     + re-find 0x8001 (NOT plain exec)
     ls = LoaderSession(dev, log_path=log_path)
-    ls.open_rtas_port()
+    ls.open_rtas_port(wait_ready=True)                    # gate; waits for the device's 0x13
     rs = RTASSession(dev, log_path=log_path,
                      direction=DIR_HOST if direction is None else direction)
-    if hello:
-        rs.hello()
+    hr = rs.hello() if hello else None
+    if hello and require_hello and reply_tag(hr) != R_HELLO:
+        raise SessionError(
+            f"loader did not answer the 0xB0 hello with 0xD0 (got {reply_tag(hr)!r}) — the session "
+            f"is NOT serving. A silent/served-out port or an unsettled cycle; do not send further "
+            f"commands (they wedge the pipe). See notes/vdmkenny-protocol-reference.md §2.44.")
     return dev, ls, rs
 
 

@@ -17,6 +17,27 @@ TWO DISTINCT REGION STRUCTURES — do not conflate them:
 The bootrom masks (BOOTROM_WRITABLE) are decoded from the 768-B bootrom info block. They are
 the BOOTROM's own windows and are NOT what the loader validator uses: 0x41100000 sits inside
 the last bootrom window, yet the loader still rejected it with 0xCE/0x03.
+
+THE DESCRIPTOR IS FLASH-BACKED, AND 0xF1/F2/F6 ARE FLASH-WRITING (§2.43)
+------------------------------------------------------------------------
+The (address,limit) table is not a host buffer and not a stage-2 payload: it lives in a FLASH
+BLOCK. RAM **0x400304C0** is a flash-backed descriptor BUFFER — read lazily via FUN_00000354 ->
+FUN_00000318(mode 1, 0x400304C0, 0x1000), and written back by FUN_000007f4/FUN_000007fc, which
+re-encode the descriptor and PROGRAM 0x1000 B to the flash descriptor block. Every descriptor-path
+reader goes through that read (the gate FUN_00000804, the walker FUN_000004e8, the header gate
+FUN_000117fc, the parser FUN_0001db2c, the synths FUN_00000c7c/0e7c/0870). An ACCEPTED 0xF1/0xF2/
+0xF6 therefore makes the loader write flash; the host payload it carries is NEVER read.
+
+The RESIDENT descriptor today holds the single entry **{0x181, 0x200f}** with unit
+**0x80000** (seeded by the boot probe FUN_00013dc0). The validator bound is ``(limit + 1) * unit``
+with NO base term (see loader_region_ok), so with that entry only addresses up to **~0x200f** are
+accepted — every real flash address (0x41100000 included) answers 0xCE/0x03.
+
+BOOTSTRAP CONSEQUENCE: because the resident ceiling is ~0x200f, there is NO writable scratch range
+until the descriptor BLOCK is rewritten. The ONLY way to register our ranges is a flash write of
+the descriptor block — erase (0xEE) -> stage (0xFD) -> commit (0xC0) — issued BEFORE any 0xF1, and
+that block is boot-critical (the descriptor is read at boot). So the descriptor write IS the
+bootstrap, and it is deliberately out of scope until the write path is proven on a scratch range.
 """
 from __future__ import annotations
 import struct
@@ -27,6 +48,15 @@ LOADER_TABLE_COUNT = 0x40030460     # entry count for the table above
 LOADER_TABLE_UNIT = 0x40030054      # runtime page/sector unit; written by no code in the image
 LOADER_RESIDENT_TABLE = 0x40101E00  # a SEPARATE fixed 4-entry table (flash probe FUN_00013dc0)
 LOADER_REJECT_STATUS = 0x03         # the validator's rejection status byte
+
+# --- the flash-backed descriptor (§2.43) --------------------------------------
+LOADER_DESCRIPTOR_BUFFER = 0x400304C0   # flash-backed descriptor buffer (FUN_00000354 lazy read);
+                                        # NOT the RX buffer (0x40101F34); NEVER host-fed
+LOADER_DESCRIPTOR_BLOCK_SIZE = 0x1000   # bytes an accepted 0xF1/F2/F6 programs to the flash block
+LOADER_RESIDENT_ENTRY = (0x181, 0x200F) # the (base, limit) pair the flash descriptor block holds
+LOADER_UNIT_BOOT_PROBE = 0x80000        # the unit FUN_00013dc0 seeds (the default)
+# With the resident entry and unit 0x80000 the biggest accepted address is the entry's limit:
+LOADER_RESIDENT_MAX_ADDR = LOADER_RESIDENT_ENTRY[1]
 
 # --- bootrom info-block registry (cmd -> expected reply size) -----------------
 BOOTROM_CMD_SIZES = {

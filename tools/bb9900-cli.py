@@ -8,29 +8,33 @@ Offline (no device at all):
   plan    <image> [--region ADDR:SIZE] [--chunk N]    build a FlashPlan and print its
           [--data FILE] [--json FILE]                 ordered steps + exact frames       DRY
 
-Device, read-only (cycle -> gate -> hello, then read/checksum/probe):
+Device, READ-ONLY (cycle -> gate -> hello, then ONLY 0xDC/0xE5 range reads; no flash touched):
   status                                              device PID and state               READ
-  probe   [--range ADDR:SIZE ...] [--tlv-type B]      descriptor install, flash-id, then
-                                                      0xDC + 0xE5 per range, cross-checked READ
+  probe   [--range ADDR:SIZE ...]                     0xDC + 0xE5 per range, cross-checked READ
   read    <addr:size> [...]                           0xE5 read (hex + printable)        READ
   checksum <addr:size> [...]                          0xDC device CRC vs our crc32 of a
                                                       follow-up 0xE5 read                READ
-  descriptor <addr:size> [...] [--tlv-type B]         0xF1 install the host descriptor   READ (RAM only)
 
 Device, WRITE PATH — every one is a DRY RUN unless --commit AND --confirm TOKEN are given:
+  descriptor <addr:size> [...] [--tlv-type B]         0xF1 descriptor command            WRITES FLASH
   erase   <addr:size>                                0xEE erase a range                 WRITES FLASH
   program <addr:size> <file>                         0xFD stage file bytes (no commit)  WRITES FLASH
   complete                                          0xC0 THE durability commit         WRITES FLASH
   end                                               0xEF exit the loader's loop        WRITES (state)
   flash   <image> [--region ADDR:SIZE] [--data FILE] the whole plan via flash.run       WRITES FLASH
   send    <TAG> <PAYLOAD> | <TAG> --file FILE        ONE arbitrary stage-2 frame        ARBITRARY
-                                                      (RAM-only for the §2.40 test)
+
+**0xF1/F2/F6 ARE FLASH-WRITING, NOT READ-ONLY (§2.43).** The loader's (address,size) descriptor
+lives in a FLASH BLOCK — not in loader RAM and not in any stage-2 frame. An accepted 0xF1/F2/F6
+makes the loader program 0x1000 B to its flash descriptor block, and the loader NEVER reads the
+host payload. `descriptor` is therefore under WRITE PATH, not read-only. The real delivery is a
+flash write of the descriptor block (erase -> 0xFD -> 0xC0) performed BEFORE any 0xF1.
 
 `send` fires EXACTLY ONE stage-2 frame with any tag/payload you give it (framing and CRC come
-from bb9900.rtas.request_frame / _s1_frames.build_s2 — nothing is hand-rolled). It is RAM-only
-whenever the tag is one of the descriptor/query commands; its --help epilog carries the six-step
-RAM-ONLY descriptor test from reference §2.40 (no flash write). Same safety as every write verb:
-dry run prints the exact frame; the --confirm token is the full tag hex (e.g. `f0b0`).
+from bb9900.rtas.request_frame / _s1_frames.build_s2 — nothing is hand-rolled). A `send` of a
+descriptor-family tag (0xF1/F2/F6) is FLASH-WRITING, NOT RAM-only — the earlier "RAM-only for the
+§2.40 test" label was WRONG (§2.43). Same safety gate as every write verb: dry run prints the
+exact frame; the --confirm token is the full tag hex (e.g. `f0b0`).
 
 Existing device verbs (unchanged arguments):
   load <image>, loader, rtas
@@ -137,17 +141,24 @@ def _loader_image(args):
 
 
 def _open_rtas(args):
-    """The ONE session-open path (cycle -> gate -> hello) via bb9900.sessions."""
+    """The ONE session-open path (cycle -> gate -> hello) via bb9900.sessions.open_loader_rtas.
+
+    open_loader_rtas follows the proven sequence (exec_and_reattach, open_rtas_port(wait_ready),
+    hello) and CHECKS the hello: if the loader is silent the opener raises, so a dead session is
+    never handed back as a healthy one (§2.44).
+    """
     from bb9900.sessions import open_loader_rtas, SessionError
     image = _loader_image(args)
     print(f"opening RTAS session (cycle -> gate -> hello, direction {args.dir:#04x})…")
     try:
-        return open_loader_rtas(image, settle=args.settle, direction=args.dir,
-                                skip_cycle=getattr(args, "skip_cycle", False))
+        dev, ls, rs = open_loader_rtas(image, settle=args.settle, direction=args.dir,
+                                       skip_cycle=getattr(args, "skip_cycle", False))
     except SessionError as ex:
         raise SystemExit(f"session open FAILED: {ex}")
     except Exception as ex:                                   # noqa: BLE001
         raise SystemExit(f"session open FAILED: {type(ex).__name__}: {ex}")
+    print("  session open: the loader answered the 0xB0 hello with 0xD0 — the port is serving")
+    return dev, ls, rs
 
 
 def _show(label, r):
@@ -367,8 +378,10 @@ def cmd_plan(args):
     if region and not data:
         print("  NOTE: --region given without --data, so no 0xFD program steps are included.")
         print("        Pass --data FILE (the raw bytes to program into the region) to add them.")
-    print("  NOTE: the descriptor's TLV type is a knob (unconfirmed); 0xF1 -> 0xF6 only means the")
-    print("        frame parsed, not that the region table filled.")
+    print("  NOTE: 0xF1/F2/F6 are FLASH-WRITING and the host payload is IGNORED (§2.43); the plan's")
+    print("        0xF1 step only re-parses the flash-backed descriptor. The REAL descriptor")
+    print("        delivery is a write of the descriptor BLOCK (erase -> 0xFD -> 0xC0) BEFORE any")
+    print("        0xF1 — pass FlashPlan(descriptor_block=(addr,size), descriptor_bytes=...) for it.")
     if args.json:
         doc = {"image": rep["file"], "verdict": rep["verdict"], "range_count": rep["range_count"],
                "span": rep["span"], "ranges": rep["ranges"], "region": region, "chunk": args.chunk,
@@ -393,27 +406,49 @@ def cmd_status(args):
     return EXIT_OK
 
 
+PROBE_READONLY = "probe is READ-ONLY: only 0xDC (checksum) and 0xE5 (read) are sent — no flash is written."
+
+_PROBE_EPILOG = """\
+probe is READ-ONLY (reference §2.43)
+====================================
+After cycle -> gate -> hello, probe sends ONLY the two READ-ONLY range commands:
+
+  0xDC checksum   {addr u32}{count u32} -> 0xCC + 4-byte CRC, or 0xCE + 1 byte 0x03 when the
+                  descriptor does not cover the range.   READ-ONLY (no flash write).
+  0xE5 read       the IDENTICAL payload -> 0xE9 + {u32 cap}{data}.   READ-ONLY (no flash write).
+
+Neither mutates flash. The descriptor command 0xF1/F2/F6 is deliberately NOT here: those are
+FLASH-WRITING (an accepted one programs 0x1000 B to the flash descriptor block) and live under the
+WRITE PATH as `descriptor`.
+
+Expected today — the resident descriptor holds {0x181, 0x200f} with unit 0x80000, so only
+addresses up to ~0x200f are covered:
+  checksum 181:1000        -> covered (the resident pair)
+  checksum 41100000:1000   -> 0xCE + 03 (NOT covered until the descriptor BLOCK is rewritten)
+
+A SILENT reply is not an error reply: it means the loader dropped the frame. probe then STOPS
+instead of sending another command, because a second write to a silent loader wedges the pipe.
+"""
+
+
 def cmd_probe(args):
     ranges = args.range or [DEFAULT_PROBE_RANGE]
     dev, ls, rs = _open_rtas(args)
     from bb9900.usbdev import pid
     print(f"connected: pid {pid(dev)}")
+    print(PROBE_READONLY)
+    print("  (the 0xF1 descriptor command is FLASH-WRITING and lives under WRITE PATH as "
+          "`descriptor`; §2.43. 0xB1 metrics is gone from probe — get it from `rtas`/`send`.)")
 
-    print("\n[1] descriptor install (0xF1, RAM only)")
-    r = rs.descriptor(ranges, tlv_type=args.tlv_type, direction=args.dir)
-    _show("0xF1", r)
-    print("    (0xF6 + 01000000 = parsed; it does NOT prove the region table filled)")
-
-    print("\n[2] flash-id read (0xB1)")
-    r = rs.get_flash_id(direction=args.dir)
-    _show("0xB1", r)
-    print("    (NEGATIVE RESULT §2.36: this is not a 4-byte flash ID — do not use it as a chip ID)")
-
-    print("\n[3] checksum (0xDC) + read (0xE5) per range, cross-checked")
+    print("\n[1] checksum (0xDC) + read (0xE5) per range, cross-checked")
     mismatches = 0
     for addr, count in ranges:
         cr = rs.checksum(addr, count, direction=args.dir)
         t = _show(f"0xDC {addr:#x}+{count:#x}", cr)
+        if cr is None:
+            print("    NO REPLY — the loader dropped the frame (silence is not an error reply).")
+            print("    STOPPING here: a second write to a silent loader wedges the pipe (§2.44).")
+            return EXIT_VERIFY
         dev_crc = flash.verify_reply_crc(cr)
         rr = rs.read_range(addr, count, direction=args.dir)
         _show(f"0xE5 {addr:#x}+{count:#x}", rr)
@@ -443,6 +478,10 @@ def _read_or_checksum(args, mode):
         if mode == "checksum":
             cr = rs.checksum(addr, count, direction=args.dir)
             t = _show(f"0xDC {addr:#x}+{count:#x}", cr)
+            if cr is None:
+                print("    NO REPLY — the loader dropped the frame. STOPPING here: another write "
+                      "to a silent loader wedges the pipe (§2.44).")
+                return EXIT_VERIFY
             dev_crc = flash.verify_reply_crc(cr)
             if t == flash.R_RANGE_INVALID:
                 bad += 1
@@ -462,6 +501,10 @@ def _read_or_checksum(args, mode):
         else:
             r = rs.read_range(addr, count, direction=args.dir)
             t = _show(f"0xE5 {addr:#x}+{count:#x}", r)
+            if r is None:
+                print("    NO REPLY — the loader dropped the frame. STOPPING here: another write "
+                      "to a silent loader wedges the pipe (§2.44).")
+                return EXIT_VERIFY
             if t == flash.R_RANGE_INVALID:
                 bad += 1
                 continue
@@ -483,11 +526,28 @@ def cmd_checksum(args):
 
 
 def cmd_descriptor(args):
+    """0xF1 descriptor command — FLASH-WRITING, so it uses the same write gate as erase/program."""
+    tag = (args.dir << 8) | flash.T_DESCRIPTOR_SETUP
+    token = f"{tag:04x}"
+    payload = flash.descriptor_frame(args.range, tlv_type=args.tlv_type)
+    frame = request_frame(flash.T_DESCRIPTOR_SETUP, payload, args.dir)
+    print("descriptor — 0xF1 descriptor command  (WRITES FLASH)")
+    print(f"  ranges   : {', '.join(f'{a:#x}:{s:#x}' for a, s in args.range)}")
+    print(f"  frame [{len(frame)} B]: {_fmt_frame(frame)}")
+    print("  !! FLASH WRITE: 0xF1/F2/F6 are NOT read-only. An ACCEPTED one makes the loader")
+    print("     program 0x1000 bytes to its FLASH descriptor block (FUN_000007f4 -> FUN_00000318")
+    print("     mode 2). The host payload above is IGNORED — the loader reads the descriptor from")
+    print("     flash (buffer 0x400304C0), never from this frame. The REAL delivery is a descriptor-")
+    print("     block write (erase 0xEE -> 0xFD -> 0xC0) BEFORE any 0xF1 (reference §2.43).")
+    print("     0xF6/0xF9 only mean the frame parsed; they do NOT prove the region table filled.")
+    send = _commit_gate(args, token, f"descriptor tag {tag:#06x}")
+    if send is None:
+        _dry_banner(token)
+        return EXIT_OK
     dev, ls, rs = _open_rtas(args)
     r = rs.descriptor(args.range, tlv_type=args.tlv_type, direction=args.dir)
     _show("0xF1", r)
-    print("  (RAM only — the descriptor lives in loader RAM, not flash)")
-    print("  (0xF6 means the frame parsed; it does NOT prove the region table filled)")
+    print("  (the loader re-parsed its flash-backed descriptor; the host payload was not read)")
     return EXIT_OK if reply_tag(r) == flash.R_DESCRIPTOR else EXIT_FAIL
 
 
@@ -584,11 +644,16 @@ def cmd_end(args):
 
 
 _SEND_EPILOG = """\
-RAM-ONLY descriptor test (reference §2.40 / research/descriptor-followup.md §6)
-=============================================================================
-No flash is written: every frame is a RAM-only descriptor/query install. Gate EVERY
-step on the 0xDC reply (0xCC = covered, 0xCE + 1 byte 0x03 = still not covered),
-NEVER on the 0xFx status. Add --dir 0 to reproduce the captured host frames (the
+FLASH DESCRIPTOR NOTE (reference §2.43) — READ BEFORE RUNNING ANY 0xFx
+=====================================================================
+0xF1 / 0xF2 / 0xF6 are FLASH-WRITING, not RAM-only. An ACCEPTED one makes the loader
+program 0x1000 B to its FLASH descriptor block. The descriptor is flash-backed; the host
+stage-2 payload is NEVER consulted, so no `send` of a descriptor frame delivers a table.
+The only real delivery is a flash write of the descriptor block (erase -> 0xFD -> 0xC0)
+before any 0xF1. The earlier "RAM-only" label on the test below was WRONG.
+
+Gate EVERY step below on the 0xDC reply (0xCC = covered, 0xCE + 1 byte 0x03 = still not
+covered), NEVER on the 0xFx status. Add --dir 0 to reproduce the captured host frames (the
 default --dir is 0xf0). Each line below is a plain CLI call.
 
 Single range: base=0x41100000, size=0x1000, end=0x41101000.
@@ -616,7 +681,7 @@ Steps:
   6) send f4                  # -> 0xF7, 8 B: read the descriptor tables back
      send f5 00000000         # -> 0xF8, 68 B: read entry 0
 
-Diagnostics (RAM-only): `checksum 41101000:1000` (just past the declared range) must
+Diagnostics (read-only): `checksum 41101000:1000` (just past the declared range) must
 return 0xCE/0x03 - a cheap proof the validator is using YOUR table.
 """
 
@@ -632,7 +697,8 @@ def cmd_send(args):
     print(f"  frame [{len(frame)} B]: {frame.hex()}")
     print("  (framing + CRC from bb9900.rtas.request_frame — stage-2, not hand-rolled)")
     if tag & 0xFF in (flash.T_DESCRIPTOR_SETUP, flash.T_DESCRIPTOR_SETUP_2, flash.T_DESCRIPTOR_SETUP_3):
-        print("  (descriptor-family tag — RAM only; see the §2.40 test in --help)")
+        print("  (descriptor-family tag 0xF1/F2/F6 — FLASH-WRITING, NOT RAM-only: an accepted one "
+              "programs 0x1000 B to the flash descriptor block; §2.43)")
     token = f"{tag:04x}"                                   # what --confirm must equal
     send = _commit_gate(args, token, f"send tag {tag:#06x}")
     if send is None:
@@ -827,24 +893,27 @@ def main():
     p.add_argument("--json", metavar="FILE")
 
     # device, read-only
-    p = sub.add_parser("probe", help="descriptor install + flash-id + 0xDC/0xE5 cross-check (READ)")
+    p = sub.add_parser("probe", help="READ-ONLY: 0xDC checksum + 0xE5 read per range, cross-checked",
+                       epilog=_PROBE_EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
     _add_device_args(p)
     p.add_argument("--range", type=_parse_range, action="append", metavar="ADDR:SIZE",
                    help=f"a range to checksum/read (repeatable; default {DEFAULT_PROBE_RANGE[0]:#x}:"
                         f"{DEFAULT_PROBE_RANGE[1]:x})")
-    p.add_argument("--tlv-type", type=lambda x: int(x, 0), default=0x1C,
-                   help="descriptor TLV type (UNCONFIRMED; default 0x1c)")
 
-    p = sub.add_parser("read", help="0xE5 validated-range read (READ)")
+    p = sub.add_parser("read", help="0xE5 validated-range read (READ-ONLY)")
     _add_device_args(p)
     p.add_argument("range", type=_parse_range, nargs="+", metavar="ADDR:SIZE")
 
-    p = sub.add_parser("checksum", help="0xDC device CRC vs our crc32 of a 0xE5 read (READ)")
+    p = sub.add_parser("checksum", help="0xDC device CRC vs our crc32 of a 0xE5 read (READ-ONLY)")
     _add_device_args(p)
     p.add_argument("range", type=_parse_range, nargs="+", metavar="ADDR:SIZE")
 
-    p = sub.add_parser("descriptor", help="0xF1 install the host descriptor (READ, RAM only)")
+    # device, WRITE PATH — descriptor is FLASH-WRITING (§2.43), NOT read-only
+    p = sub.add_parser("descriptor",
+                       help="0xF1 descriptor command (WRITES FLASH: programs 0x1000 B to the flash "
+                            "descriptor block; dry-run unless --commit --confirm)")
     _add_device_args(p)
+    _add_commit_args(p)
     p.add_argument("range", type=_parse_range, nargs="+", metavar="ADDR:SIZE")
     p.add_argument("--tlv-type", type=lambda x: int(x, 0), default=0x1C,
                    help="descriptor TLV type (UNCONFIRMED; default 0x1c)")

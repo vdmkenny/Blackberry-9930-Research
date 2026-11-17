@@ -1859,3 +1859,41 @@ order) - which is now a requirement on the tool.
 The fix is in flight (steered into the CLI task, together with the descriptor/probe
 reclassification). The phone is in a spent loader state and needs a replug before the read-only
 asymmetry test (2.43) can run.
+
+### 2.45 INCIDENT: the phone is nuked, and the bootrom path is OPEN
+
+**What happened.** After the 0xF1 descriptor writes (which 2.43 established are FLASH-WRITING and
+which the 2.42 run was wrongly briefed as RAM-only), the phone degraded and then showed a red LED
+(double blink, no screen) - a boot failure. Evidence from the last exchange before it dropped off
+the bus:
+
+    17:20:18.416 >> 0000190007ff000052494d2d52414d4c6f6164657200000001   cmd 7 + persona
+    17:20:18.417 << 00001a000800000000000000000000000000000000000000000000  type 08, payload ALL ZEROS
+
+versus a healthy run, which echoes the persona with full fields:
+
+    << 00001a0009ff000052494d2d52414d4c6f616465720000000100
+
+So the boot state was already degraded before it dropped. **Cause: our 0xF1 writes to the
+boot-critical flash descriptor block. Our error, recorded as such.**
+
+**The bootrom path is OPEN.** With the battery out (USB-powered), the phone enumerates at
+**0x0001** and the bootrom handshake SUCCEEDS, returning the full 768-byte info block with the
+device's hardware ID intact (`04 12 00 07` LE = 0x07001204 = 9900). The bootrom is masked ROM and
+independent of the flash contents - which is why this is recoverable at all.
+
+    handshake -> 768 bytes: 0100f402f414f0f4f0020000000001ff060000000000008019000600dc0200001300170504120007...
+
+**Consequences for the plan:**
+
+- The flash is no longer merely the goal - it IS the repair. The standard BBOS recovery for a
+  nuked device is the RIM loader plus a stock flash, i.e. our toolchain.
+- The "preserve the current flash" concern is now moot: the goal is to replace it with the stock
+  image, which we hold and have verified (2.33).
+- The write path is therefore the critical path, and it is still UNPROVEN on hardware. The 507
+  work had the luxury of caution; a nuked device does not.
+- The descriptor bootstrap (2.43) still applies: the descriptor block must be written before any
+  range is accepted, and it is boot-critical.
+
+**Immediate next steps:** upload the loader via the bootrom (RAM-only, proven) to reach 0x8001,
+then attack the write path with the stock image.
