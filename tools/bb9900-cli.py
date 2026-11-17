@@ -848,10 +848,23 @@ def cmd_flash(args):
             off = int(spec[1], 0) if len(spec) > 1 else 0
             table = raw[off:]
             print(f"descriptor table: {spec[0]} @ {off:#x}")
-        plan, rep = flash.FlashPlan.from_sfi(args.image, expect_hwid=args.expect_hwid,
-                                             region=args.region, chunk=args.chunk,
-                                             require_verified=not args.allow_unverified,
-                                             descriptor_table=table)
+        if args.region and not args.data:
+            # A full partition write from the SFI itself. --region is ADDR:SIZE in BLOCK units
+            # (first block, block count), the same units the descriptor's range table uses, so the
+            # erase that comes out is the host's 36-byte long form over [ADDR, ADDR+SIZE-1].
+            part, count = args.region
+            part_end = part + count - 1
+            plan, rep, _stats = flash.plan_from_mapped_image(
+                args.image, part, part_end, chunk=args.chunk, unit=flash.DEVICE_UNIT,
+                expect_hwid=args.expect_hwid, descriptor_table=table)
+            from bb9900 import layout as _lay
+            _img, _, _, _ = _lay.partition_image(flash.sfi_records(args.image), part, part_end)
+            data = _img
+        else:
+            plan, rep = flash.FlashPlan.from_sfi(args.image, expect_hwid=args.expect_hwid,
+                                                 region=args.region, chunk=args.chunk,
+                                                 require_verified=not args.allow_unverified,
+                                                 descriptor_table=table)
     except ValueError as ex:
         print(f"REFUSED (verification): {ex}")
         return EXIT_VERIFY
@@ -863,7 +876,10 @@ def cmd_flash(args):
         token = f"{lo:x}:{hi - lo:x}"
     else:
         token = f"{rep['span'][0]:x}:{rep['span'][1]:x}"
-    data = _load_file(args.data) if args.data else b""
+    if args.data:
+        data = _load_file(args.data)
+    elif not args.region:
+        data = b""
     print(f"flash plan: {rep['file']}  verdict={rep['verdict'].upper()}  "
           f"{rep['range_count']} ranges  span {rep['span'][0]:#x}..{rep['span'][1]:#x}")
     if rep["verdict"] == "warn":
