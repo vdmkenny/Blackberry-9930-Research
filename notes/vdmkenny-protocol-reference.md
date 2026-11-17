@@ -480,6 +480,10 @@ Door-1 counter (resolved): threshold N = 0x400 = 1024 failed boots (flash @0x466
   hello answered with full 756-B info, FRESH session CRC (`91ca2cca`), and
   its RAMLoader-mode reply declared write units of 0x1fc = 508 B. The
   loader is itself a RAM writer: bootrom loads loader → loader loads the
-  real image. Next live step (when confirmed statically): run the COMPLETE
-  stage-1 sequence at 0x8001 (hello → 0x0B → 0x09 → 0x0D → 508-B blocks →
-  verify → exec) and chain the second-stage load.
+  real image. **Static correction before first live run**: the startSend
+  magic `7b092b96` is ABSENT from the loader image (both endiannesses) —
+  the loader inherited the block protocol WITHOUT the bootrom's session
+  gate. Corrected 0x8001 second-stage sequence: hello → 0x0B → 0x09 setup
+  → 0x0D → 508-B blocks → verify → exec — NO startSend step. Evidence:
+  live hello answer with own info block; 0x1fc units in mode table; r49
+  host-side ramimage classes.
