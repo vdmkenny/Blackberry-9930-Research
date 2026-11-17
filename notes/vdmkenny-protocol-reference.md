@@ -1228,3 +1228,37 @@ Command <-> device tag, with provenance:
 Verified: the descriptor frame carries magic 0x92be564a and its TLVs; a 0x4000-byte region
 plans as setup -> erase -> 4x program -> complete -> verify -> exit, and the first frame parses
 as a stage-2 frame with tag 0xF1.
+
+### 2.28 SFI verification before flashing (implemented)
+
+`tools/bb9900/sfi.py` verifies an image before a single byte is sent. It does NOT reimplement
+the record parser: it imports the proven `tools/vdmkenny_sfi_rebuild.py` (byte-identical
+round-trip) and adds the container decode + the checks.
+
+Checks, in order:
+1. **Structural integrity** — parse + rebuild must be byte-identical. A file that cannot be
+   rebuilt exactly is inconsistent, whatever else it says.
+2. **Identity** — header magic 0x59ab797d; the model/version field in the first 0x400 bytes
+   decoded against a known table (`0x07001204` = 9900 Dakota UMTS, `0x05001204` = 9930 Dakota
+   CDMA); the build date; the "RIM BlackBerry Device" string. `verify(path, expect_hwid=...)`
+   turns a mismatch into a hard ERROR, so a 9930 image cannot be flashed onto a 9900 by accident.
+3. **What it would write** — the record stream coalesced into disjoint (address,size) spans.
+   This IS the descriptor the flasher must declare.
+4. **Payloads** — component-directory entries (magic 0x5770a1a9): name, size, ELF check, and a
+   per-component payload sha256; plus the code/load blocks (0xd7a82d1f) with load address and
+   entry point. A component payload that runs past EOF is an ERROR.
+5. **Signatures** — the 18 signature records (tags 0xb5a60bfd / 0xc6b71c0e / 0xd7c82d1f) and
+   the signer manifests (RIMOS-ECC-SHA512/SHA256, RIMOSSA1, RIMUMP-*) with blob fingerprints.
+   Presence and fingerprint only: RIM's SFI keys are not in our corpus, so no signature VERDICT
+   is claimed.
+
+Verdict is `ok` / `warn` / `fail`. `flash.FlashPlan.from_sfi(path, expect_hwid=...)` runs the
+verification first and refuses to build a plan from a `fail` image (the image's own ranges
+become the descriptor). CLI: `bb9900-cli sfi <image> [--expect-hwid 0x07001204] [--json out.json]`,
+exit 1 on a failed verification.
+
+Verified output: the 9900 image -> OK, 5,637 records, byte-identical, 15 spans
+0x46605190..0xfffe6b88, "9900 (Dakota, UMTS) / build Mar 10 2012", 4 ELF components with
+hashes, 2 code/load blocks, 18 signature records + 19 manifests. The 9930 image -> OK,
+"9930 (Dakota, CDMA) / build Aug 24 2011", 15 spans from 0x45d04d90. Passing the 9930's field
+as `expect_hwid` for the 9900 image is refused.

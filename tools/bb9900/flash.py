@@ -153,6 +153,24 @@ class FlashPlan:
         """The wire frames (stage-2), without sending anything."""
         return [(t, build_s2(tag(t), p), n) for t, p, n in self.steps(image)]
 
+    @classmethod
+    def from_sfi(cls, path: str, expect_hwid: int | None = None, region=None,
+                 chunk: int = 0x100, require_verified: bool = True):
+        """Build a plan from an SFI image, VERIFYING it first.
+
+        The image's own record stream supplies the (address,size) ranges, so the descriptor
+        we declare is the image's own declaration. A file that fails verification raises
+        unless require_verified=False — the point is that flashing an unverified image takes
+        a deliberate act.
+
+        Returns (plan, verification_report).
+        """
+        from . import sfi as _sfi
+        rep = _sfi.verify(path, expect_hwid=expect_hwid)
+        if require_verified and rep["verdict"] == "fail":
+            raise ValueError("SFI failed verification: " + "; ".join(rep["errors"]))
+        return cls(rep["ranges"], region=region, chunk=chunk), rep
+
 
 def run(session, plan: FlashPlan, image: bytes = b"", dry_run: bool = True, verbose: bool = True):
     """Drive the plan over an open RTAS session.

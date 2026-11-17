@@ -107,6 +107,19 @@ def cmd_rtas(args):
     return 0
 
 
+def cmd_sfi(args):
+    """Verify an SFI image before flashing it."""
+    from bb9900 import sfi as _sfi
+    rep = _sfi.verify(args.image, expect_hwid=args.expect_hwid)
+    print(_sfi.format_report(rep))
+    if args.json:
+        import json
+        with open(args.json, "w") as f:
+            json.dump(rep, f, indent=1)
+        print(f"  report -> {args.json}")
+    return 0 if rep["verdict"] != "fail" else 1
+
+
 def main():
     ap = argparse.ArgumentParser(prog="bb9900-cli", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -120,9 +133,14 @@ def main():
     p_loader.add_argument("--image", help="optional image to load first")
     p_rtas = sub.add_parser("rtas", help="cycle to loader + RTAS 0xB0 hello (cmd frame)")
     p_rtas.add_argument("--image", help="optional image to load first")
+    p_sfi = sub.add_parser("sfi", help="verify an SFI image before flashing (no device needed)")
+    p_sfi.add_argument("image")
+    p_sfi.add_argument("--expect-hwid", type=lambda x: int(x, 0),
+                       help="model/version field the image must carry, e.g. 0x07001204 for the 9900")
+    p_sfi.add_argument("--json", metavar="FILE", help="write the report as JSON")
     args = ap.parse_args()
     return {"status": cmd_status, "load": cmd_load, "loader": cmd_loader,
-            "rtas": cmd_rtas}[args.cmd](args)
+            "rtas": cmd_rtas, "sfi": cmd_sfi}[args.cmd](args)
 
 
 if __name__ == "__main__":
