@@ -489,6 +489,49 @@ class FlashPlan:
         return cls(rep["ranges"], region=region, chunk=chunk), rep
 
 
+def sfi_records(path: str):
+    """The SFI's records, via the proven parser (tools/vdmkenny_sfi_rebuild.py)."""
+    import importlib.util
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    spec = importlib.util.spec_from_file_location(
+        "_vdmkenny_sfi_rebuild", os.path.join(here, os.pardir, "vdmkenny_sfi_rebuild.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.parse(open(path, "rb").read()).records
+
+
+def plan_from_mapped_image(path: str, partition_block: int, partition_end_block: int,
+                           descriptor_table: bytes | None = None, unit: int = 0x10000,
+                           chunk: int = 0x10000, expect_hwid: int | None = None):
+    """Plan a full partition write: verify the image, map it, and lay out the frames.
+
+    The SFI's records are mapped into the partition with layout.image_to_flash, the partition's
+    bytes are assembled by layout.partition_image (gaps 0xFF), and the result becomes one erase plus
+    one program per `chunk` bytes at consecutive block addresses.
+
+    `descriptor_table` supplies the ranges the descriptor declares; pass an MCT block. Without it
+    the plan declares the partition itself.
+
+    Returns (plan, verification_report, stats) where stats is a dict with placed/skipped/image_size.
+    """
+    from . import layout as _layout
+    from . import sfi as _sfi
+    rep = _sfi.verify(path, expect_hwid=expect_hwid)
+    if rep["verdict"] == "fail":
+        raise ValueError("SFI failed verification: " + "; ".join(rep["errors"]))
+    recs = sfi_records(path)
+    img, placed, skipped = _layout.partition_image(recs, partition_block, partition_end_block, unit)
+    if descriptor_table is not None:
+        from . import mct as _mct
+        pairs = _mct.ranges(_mct.parse(descriptor_table))
+        ranges = [(a, b - a + 1) for a, b in pairs]
+    else:
+        ranges = [(partition_block, (partition_end_block - partition_block) * unit)]
+    plan = FlashPlan(ranges, region=(partition_block, len(img)), chunk=chunk)
+    return plan, rep, {"placed": placed, "skipped": skipped, "image_size": len(img)}
+
+
 def run(session, plan: FlashPlan, image: bytes = b"", dry_run: bool = True, verbose: bool = True):
     """Drive the plan over an open RTAS session.
 
